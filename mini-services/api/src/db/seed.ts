@@ -417,7 +417,7 @@ export async function runSeed(
       .bind(devUser.email)
       .first<{ id: string }>();
     const userId = existing?.id ?? uuid();
-    userRows.push([userId, devUser.email, devUser.phone ?? null, passwordHash, devUser.fullName, 'en', 'active', now, now, now]);
+    userRows.push([userId, devUser.email, devUser.phone ?? null, passwordHash, devUser.fullName, 'en', 'active', now, now, now, now]);
     const roleId = roleIdBySlug.get(devUser.role);
     if (roleId) userRoleRows.push([userId, roleId, now]);
   }
@@ -428,8 +428,8 @@ export async function runSeed(
       db
         .prepare(
           `INSERT OR IGNORE INTO users
-             (id, email, phone, password_hash, full_name, locale, status, email_verified_at, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?)`
+             (id, email, phone, password_hash, full_name, locale, status, email_verified_at, created_at, updated_at, password_set_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)`
         )
         .bind(...v)
     ),

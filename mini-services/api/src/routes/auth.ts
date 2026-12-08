@@ -561,7 +561,16 @@ auth.patch('/me', requireAuth, async (c) => {
       normalizedPhone = normalizeNepaliPhone(body.phone);
       if (!normalizedPhone) throw new AppError('VALIDATION_ERROR', 'A valid Nepali mobile number is required');
     }
-    if (normalizedPhone) {
+    /* An unchanged phone is a no-op: keep the existing (possibly
+       verified) value and do NOT reset phone_verified_at. Only a
+       real number change requires re-verification. */
+    const current = await db
+      .prepare('SELECT phone FROM users WHERE id = ?')
+      .bind(user.id)
+      .first<{ phone: string | null }>();
+    if ((current?.phone ?? null) === (normalizedPhone ?? null)) {
+      normalizedPhone = undefined;
+    } else if (normalizedPhone) {
       const taken = await db
         .prepare('SELECT id FROM users WHERE phone = ? AND id != ?')
         .bind(normalizedPhone, user.id)

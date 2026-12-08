@@ -47,6 +47,11 @@ const BS_WEEKDAYS: [string, string][] = [
 const CATEGORY_COLORS = ["var(--brand)", "var(--brand-2)", "var(--brand-3)", "#f59e0b", "var(--crimson)", "var(--ks-muted)"];
 
 /* ── Sidebar config ─────────────────────────────────────────── */
+/* NOTE — the prototype "Templates" and "Team / Sub-users" pages were
+   removed (fake shells, nothing depended on them). The Process Tracker
+   is real but hidden from the sidebar: its page stays reachable from
+   My Companies / the overview progress widget, and its backend feeds
+   the per-company process progress used there. */
 const NAV = [
   {
     group: ["Workspace", "कार्यक्षेत्र"], items: [
@@ -54,12 +59,6 @@ const NAV = [
       { id: "wizard", icon: "sparkles", l: ["Generate Document", "कागजात बनाउनुहोस्"], accent: true },
       { id: "documents", icon: "file-stack", l: ["My Documents", "मेरा कागजात"], count: 42 },
       { id: "companies", icon: "building", l: ["My Companies", "मेरा कम्पनी"], count: 4 },
-      { id: "templates", icon: "scroll", l: ["Templates", "टेम्प्लेट"], count: 9 },
-    ],
-  },
-  {
-    group: ["Process", "प्रक्रिया"], items: [
-      { id: "tracker", icon: "clipboard-check", l: ["Process Tracker", "प्रक्रिया ट्र्याकर"] },
       { id: "notifications", icon: "info", l: ["Notifications", "सूचना"], count: 3 },
     ],
   },
@@ -67,7 +66,6 @@ const NAV = [
     group: ["Account", "खाता"], items: [
       { id: "billing", icon: "wallet", l: ["Billing & Plans", "बिलिङ र योजना"] },
       { id: "payments", icon: "receipt", l: ["Payments History", "भुक्तानी इतिहास"] },
-      { id: "team", icon: "users", l: ["Team / Sub-users", "टोली / उप-प्रयोगकर्ता"] },
       { id: "support", icon: "handshake", l: ["Support", "सहायता"] },
       { id: "settings", icon: "pen", l: ["Settings", "सेटिङ"] },
     ],
@@ -97,15 +95,10 @@ function Sidebar({ active, go, open, setOpen, collapsed, toggle }: {
   collapsed: boolean; toggle: () => void;
 }) {
   const { p, lang, navigate, toast, setLoggedIn } = useApp();
-  /* real sidebar counts (companies + active processes) */
+  /* real sidebar counts (companies) */
   const companiesCount = useQuery({
     queryKey: ["my-companies-count"],
     queryFn: async () => (await api.get<unknown[]>("/companies", { per_page: 1 })).meta?.total ?? null,
-    retry: 1,
-  });
-  const processesCount = useQuery({
-    queryKey: ["my-processes-count"],
-    queryFn: async () => (await api.get<unknown[]>("/processes", { per_page: 1 })).meta?.total ?? null,
     retry: 1,
   });
   /* Phase 8 — real plan quota for the plan card */
@@ -124,9 +117,8 @@ function Sidebar({ active, go, open, setOpen, collapsed, toggle }: {
     ? p("आजको सीमा", "today's limit")
     : quota?.window === "monthly" ? p("मासिक सीमा", "monthly limit") : p("असीमित", "unlimited");
   const realCount = (id: string, fallback: number | undefined, real: number | null): number | undefined =>
-    real === null ? fallback : id === "companies" || id === "tracker" ? real : fallback;
+    real === null ? fallback : id === "companies" ? real : fallback;
   const cpCount = companiesCount.data ?? null;
-  const prCount = processesCount.data ?? null;
 
   return (
     <>
@@ -168,10 +160,9 @@ function Sidebar({ active, go, open, setOpen, collapsed, toggle }: {
                         {it.count !== undefined && !collapsed && (
                           <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-bold", on ? "bg-white/25" : "bg-[color-mix(in_srgb,var(--ks-muted)_18%,transparent)] text-[var(--ks-muted)]")}>
                             {it.id === "companies" ? realCount("companies", it.count, cpCount)
-                              : it.id === "tracker" ? realCount("tracker", it.count, prCount)
-                                : it.id === "documents" ? (docsTotal ?? it.count)
-                                  : it.id === "notifications" ? (unreadCount ?? it.count)
-                                    : it.count}
+                              : it.id === "documents" ? (docsTotal ?? it.count)
+                                : it.id === "notifications" ? (unreadCount ?? it.count)
+                                  : it.count}
                           </span>
                         )}
                       </button>
@@ -330,7 +321,6 @@ function Topbar({ onMenu, go }: { onMenu: () => void; go: (id: string) => void }
           <div className="glass absolute right-0 top-[calc(100%+8px)] z-50 w-56 rounded-2xl p-2 anim-sheet">
             {([
               ["pen", p("प्रोफाइल सेटिङ", "Profile settings"), "settings"],
-              ["users", p("टोली व्यवस्थापन", "Team management"), "team"],
               ["wallet", p("बिलिङ", "Billing"), "billing"],
             ] as [string, string, string][]).map(([ic, l, id]) => (
               <button key={l} onClick={() => { setOpenProfile(false); go(id); }}
@@ -784,10 +774,10 @@ function Overview({ go }: { go: (id: string) => void }) {
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               {[
                 ["building", p("कम्पनी थप्नुहोस्", "Add company"), "companies"],
-                ["copy", p("प्रतिलिपि", "प्रतिलिपि"), "wizard"],
+                ["copy", p("प्रतिलिपि", "Certified copy"), "wizard"],
                 ["notebook", p("निर्णय लेख्नुहोस्", "Write minute"), "wizard"],
                 ["receipt", p("भ्याट रिटर्न", "VAT return"), "wizard"],
-                ["scroll", p("टेम्प्लेट", "Templates"), "templates"],
+                ["file-stack", p("मेरा कागजात", "My documents"), "documents"],
                 ["wallet", p("बिल भुक्तानी", "Pay bill"), "billing"],
               ].map(([ic, l, id], i) => (
                 <button key={i} onClick={() => go(id as string)}
@@ -1610,15 +1600,300 @@ function PaymentsHistoryPage() {
   );
 }
 
+/* ── Settings — real profile, security, preferences & sessions ── */
+interface SessionRow {
+  id: string;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+  expires_at: string;
+  current: boolean;
+}
+
+function deviceLabel(ua: string | null): string {
+  if (!ua) return "Unknown device";
+  const os = /Windows/i.test(ua) ? "Windows" : /Mac OS X|Macintosh/i.test(ua) ? "macOS"
+    : /Android/i.test(ua) ? "Android" : /iPhone|iPad|iOS/i.test(ua) ? "iOS"
+      : /Linux/i.test(ua) ? "Linux" : "Unknown OS";
+  const browser = /Edg\//i.test(ua) ? "Edge" : /OPR\//i.test(ua) ? "Opera"
+    : /Firefox\//i.test(ua) ? "Firefox" : /Chrome\//i.test(ua) ? "Chrome"
+      : /Safari\//i.test(ua) ? "Safari" : "Browser";
+  return `${browser} · ${os}`;
+}
+
+function SettingsPage() {
+  const { p, lang, setLang, theme, setTheme, toast } = useApp();
+  const user = useAuthStore((s) => s.user);
+  const refreshAuth = useAuthStore((s) => s.refresh);
+
+  /* ── profile form ── */
+  const [fullName, setFullName] = useState(user?.full_name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [accountType, setAccountType] = useState<string>(user?.account_type ?? "individual");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
+
+  /* ── password form ── */
+  /* must_change_password === 1 → the account has no password yet
+     (phone-OTP registration); the API lets the first one be set
+     without presenting a current password. */
+  const firstPasswordMode = user?.must_change_password === 1;
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwErr, setPwErr] = useState<string | null>(null);
+
+  /* ── active sessions ── */
+  const sessionsQ = useQuery({
+    queryKey: ["auth-sessions"],
+    queryFn: async () => (await api.get<SessionRow[]>("/auth/sessions")).data,
+    retry: 1,
+  });
+  const [revokeId, setRevokeId] = useState<string | null>(null);
+
+  const saveProfile = async () => {
+    setProfileErr(null);
+    const name = fullName.trim();
+    if (name.length < 2) { setProfileErr(p("कृपया पूरा नाम राख्नुहोस्।", "Please enter your full name.")); return; }
+    if (phone && !/^(97|98)\d{8}$/.test(phone.trim())) {
+      setProfileErr(p("मान्य नेपाली मोबाइल नम्बर (९७/९८ बाट सुरु हुने १० अंक) राख्नुहोस्।", "Enter a valid Nepali mobile number (10 digits starting with 97/98)."));
+      return;
+    }
+    setProfileBusy(true);
+    try {
+      /* only send the phone when it actually changed — a PATCH with an
+         unchanged phone would otherwise flag it for re-verification */
+      const phoneChanged = (phone.trim() || null) !== (user?.phone ?? null);
+      await api.patch("/auth/me", {
+        full_name: name,
+        ...(phoneChanged ? { phone: phone.trim() || null } : {}),
+        account_type: accountType,
+        locale: lang,
+      });
+      await refreshAuth();
+      toast(p("प्रोफाइल सुरक्षित भयो।", "Profile saved."));
+    } catch (e) {
+      setProfileErr(e instanceof Error ? e.message : p("सुरक्षित गर्न असफल भयो।", "Could not save your profile."));
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const changePassword = async () => {
+    setPwErr(null);
+    if (newPw.length < 8) { setPwErr(p("नयाँ पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।", "New password must be at least 8 characters.")); return; }
+    if (newPw !== confirmPw) { setPwErr(p("नयाँ पासवर्ड र पुष्टि मिलेन।", "New password and confirmation do not match.")); return; }
+    if (!firstPasswordMode && !currentPw) { setPwErr(p("हालको पासवर्ड आवश्यक छ।", "Your current password is required.")); return; }
+    setPwBusy(true);
+    try {
+      await api.post("/auth/change-password", {
+        ...(firstPasswordMode ? {} : { current_password: currentPw }),
+        new_password: newPw,
+      }, { skipUnauthorizedEvent: true });
+      setCurrentPw(""); setNewPw(""); setConfirmPw("");
+      await refreshAuth();
+      await sessionsQ.refetch();
+      toast(p("पासवर्ड परिवर्तन भयो — अन्य सेसनहरू स्वतः बन्द भए।", "Password changed — other sessions were signed out."));
+    } catch (e) {
+      setPwErr(e instanceof Error ? e.message : p("पासवर्ड परिवर्तन असफल भयो।", "Could not change your password."));
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const revokeSession = async (id: string) => {
+    setRevokeId(id);
+    try {
+      await api.del(`/auth/sessions/${id}`);
+      await sessionsQ.refetch();
+      toast(p("सेसन बन्द गरियो।", "Session revoked."));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : p("सेसन बन्द गर्न असफल भयो।", "Could not revoke the session."), "warn");
+    } finally {
+      setRevokeId(null);
+    }
+  };
+
+  const sessions = sessionsQ.data ?? [];
+  const errCls = "rounded-xl border border-[color-mix(in_srgb,var(--crimson)_35%,var(--line))] bg-[color-mix(in_srgb,var(--crimson)_7%,transparent)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--crimson-fg)]";
+  const sect = (ic: string, ne: string, en: string) => (
+    <div className="mb-4 flex items-center gap-2.5">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl grad-fill text-white"><Icon n={ic} className="h-4 w-4" /></span>
+      <div>
+        <h2 className="font-display text-[14px] font-extrabold text-[var(--ink)]">{p(ne, en)}</h2>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="font-display text-[clamp(1.4rem,3vw,1.9rem)] font-extrabold tracking-tight text-[var(--ink)]">{p("सेटिङ", "Settings")}</h1>
+        <p className="mt-1 text-[12.5px] text-[var(--ks-muted)]">{p("प्रोफाइल, सुरक्षा, भाषा र सक्रिय सेसन व्यवस्थापन", "Profile, security, language and active sessions")}</p>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {/* ── Profile ── */}
+        <Reveal>
+          <Card className="p-5">
+            {sect("user-check", "प्रोफाइल", "Profile")}
+            <div className="space-y-3.5">
+              <Field label={p("पूरा नाम", "Full name")} required>
+                <input value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputCls} placeholder={p("नाम थापा", "Ram Thapa")} maxLength={120} />
+              </Field>
+              <Field label={p("मोबाइल नम्बर", "Mobile number")}
+                hint={p("९७/९८ बाट सुरु हुने १० अंकको नेपाली नम्बर। परिवर्तन गरेपछि पुनः प्रमाणीकरण आवश्यक हुन्छ।", "10-digit Nepali number starting with 97/98. Changing it requires re-verification.")}>
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} placeholder="98XXXXXXXX" inputMode="tel" maxLength={14} />
+                {user?.phone_verified_at && user.phone && (
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--success)]"><Icon n="check" className="h-3.5 w-3.5" />{p("प्रमाणित", "Verified")}</span>
+                )}
+              </Field>
+              <Field label={p("खाता प्रकार", "Account type")}>
+                <select value={accountType} onChange={(e) => setAccountType(e.target.value)} className={inputCls}>
+                  {Object.entries(ACCOUNT_TYPE_LABEL).map(([slug, l]) => (
+                    <option key={slug} value={slug}>{p(l[0], l[1])}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={p("इमेल", "Email")}>
+                <input value={user?.email ?? p("सेट गरिएको छैन", "Not set")} readOnly disabled className={cn(inputCls, "opacity-70")} />
+                {user?.email && user.email_verified_at && (
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--success)]"><Icon n="check" className="h-3.5 w-3.5" />{p("प्रमाणित", "Verified")}</span>
+                )}
+              </Field>
+              {profileErr && <p className={errCls}>{profileErr}</p>}
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <p className="text-[11px] text-[var(--ks-muted)]">{p("इमेल परिवर्तन गर्न सहयोगका लागि सम्पर्क गर्नुहोस्।", "To change your email, contact support.")}</p>
+                <Btn size="sm" variant="primary" icon="check" onClick={() => void saveProfile()} disabled={profileBusy}>
+                  {profileBusy ? p("सुरक्षित हुँदै…", "Saving…") : p("सुरक्षित गर्नुहोस्", "Save")}
+                </Btn>
+              </div>
+            </div>
+          </Card>
+        </Reveal>
+
+        {/* ── Security ── */}
+        <Reveal d={70}>
+          <Card className="p-5">
+            {sect("lock", "सुरक्षा", "Security")}
+            {firstPasswordMode && (
+              <p className="mb-3.5 rounded-xl border border-dashed border-[color-mix(in_srgb,var(--brand)_35%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_6%,transparent)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--ks-muted)]">
+                {p("तपाईंको खातामा अझै पासवर्ड छैन (फोन OTP बाट दर्ता)। पहिलो पासवर्ड राख्नुहोस्।",
+                  "Your account has no password yet (registered via phone OTP). Set your first password.")}
+              </p>
+            )}
+            <div className="space-y-3.5">
+              {!firstPasswordMode && (
+                <Field label={p("हालको पासवर्ड", "Current password")} required>
+                  <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="current-password" />
+                </Field>
+              )}
+              <Field label={p("नयाँ पासवर्ड", "New password")} required hint={p("कम्तीमा ८ अक्षर।", "At least 8 characters.")}>
+                <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="new-password" />
+              </Field>
+              <Field label={p("नयाँ पासवर्ड पुष्टि", "Confirm new password")} required>
+                <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="new-password" />
+              </Field>
+              {pwErr && <p className={errCls}>{pwErr}</p>}
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <p className="text-[11px] text-[var(--ks-muted)]">{p("परिवर्तनपछि अन्य सबै सेसन स्वतः बन्द हुन्छन्।", "All other sessions are signed out after a change.")}</p>
+                <Btn size="sm" variant="primary" icon="shield-check" onClick={() => void changePassword()} disabled={pwBusy}>
+                  {pwBusy ? p("परिवर्तन हुँदै…", "Updating…") : p("पासवर्ड परिवर्तन", "Update password")}
+                </Btn>
+              </div>
+            </div>
+          </Card>
+        </Reveal>
+
+        {/* ── Preferences ── */}
+        <Reveal d={100}>
+          <Card className="p-5">
+            {sect("pen", "प्राथमिकता", "Preferences")}
+            <div className="space-y-5">
+              <div>
+                <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--ks-muted)]">{p("भाषा", "Language")}</p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {([["en", "English"], ["ne", "नेपाली"]] as const).map(([code, label]) => (
+                    <button key={code} onClick={() => setLang(code)}
+                      className={cn("rounded-xl border px-4 py-3 font-display text-[13px] font-bold transition-all duration-300",
+                        lang === code
+                          ? "border-transparent grad-fill text-white shadow-[0_14px_30px_-16px_var(--shadow-a)]"
+                          : "border-[var(--line)] bg-[var(--panel)] text-[var(--ink-soft)] hover:border-[color-mix(in_srgb,var(--brand)_40%,var(--line))] hover:text-[var(--ink)]")}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--ks-muted)]">{p("थिम", "Theme")}</p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {([["light", p("उज्यालो", "Light"), "sun"], ["dark", p("अँध्यारो", "Dark"), "moon"]] as const).map(([mode, label, ic]) => (
+                    <button key={mode} onClick={() => setTheme(mode)}
+                      className={cn("flex items-center justify-center gap-2 rounded-xl border px-4 py-3 font-display text-[13px] font-bold transition-all duration-300",
+                        theme === mode
+                          ? "border-transparent grad-fill text-white shadow-[0_14px_30px_-16px_var(--shadow-a)]"
+                          : "border-[var(--line)] bg-[var(--panel)] text-[var(--ink-soft)] hover:border-[color-mix(in_srgb,var(--brand)_40%,var(--line))] hover:text-[var(--ink)]")}>
+                      <Icon n={ic} className="h-4 w-4" />{label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Card>
+        </Reveal>
+
+        {/* ── Active sessions ── */}
+        <Reveal d={130}>
+          <Card className="p-5">
+            {sect("shield-check", "सक्रिय सेसन", "Active sessions")}
+            <p className="mb-3 text-[11.5px] text-[var(--ks-muted)]">
+              {p("तपाईंको खातामा हाल सक्रिय लगइनहरू। अनावश्यक सेसन तुरुन्तै बन्द गर्न सक्नुहुन्छ।",
+                "Devices currently signed in to your account. Revoke any you don't recognise.")}
+            </p>
+            <ul className="max-h-72 space-y-2 overflow-y-auto thin-scroll pr-1">
+              {sessionsQ.isLoading && <li className="px-3 py-6 text-center text-[12.5px] text-[var(--ks-muted)]">{p("लोड हुँदै…", "Loading…")}</li>}
+              {sessions.map((s) => (
+                <li key={s.id} className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-3",
+                  s.current ? "border-[color-mix(in_srgb,var(--brand)_30%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)]" : "border-[var(--line)] bg-[var(--panel)]")}>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel-solid)] text-[var(--brand-fg)]">
+                    <Icon n={s.current ? "user-check" : "gauge"} className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-[12.5px] font-bold text-[var(--ink)]">
+                      {deviceLabel(s.user_agent)}
+                      {s.current && <span className="ml-2 rounded-full bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide text-[var(--brand-fg)]">{p("यो यन्त्र", "Current")}</span>}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--ks-muted)]">
+                      {s.ip_address ?? "—"} · {new Date(s.created_at).toLocaleString(lang === "ne" ? "ne-NP" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                    </p>
+                  </div>
+                  {!s.current && (
+                    <Btn size="sm" variant="soft" onClick={() => void revokeSession(s.id)} disabled={revokeId === s.id}>
+                      {revokeId === s.id ? p("बन्द हुँदै…", "Revoking…") : p("बन्द गर्नुहोस्", "Revoke")}
+                    </Btn>
+                  )}
+                </li>
+              ))}
+              {!sessionsQ.isLoading && sessions.length === 0 && (
+                <li className="rounded-xl border border-dashed border-[var(--line)] px-4 py-6 text-center text-[12.5px] text-[var(--ks-muted)]">
+                  {p("कुनै सक्रिय सेसन भेटिएन।", "No active sessions found.")}
+                </li>
+              )}
+            </ul>
+          </Card>
+        </Reveal>
+      </div>
+    </div>
+  );
+}
+
 function SimplePage({ id }: { id: string }) {
   const { p, toast } = useApp();
   const cfg: Record<string, { t: string[]; s: string[]; icon: string; blocks: string[][] }> = {
-    templates: { t: ["Templates", "टेम्प्लेट"], s: ["Reusable drafts with {{placeholders}}", "{{placeholders}} सहित पुनः प्रयोगयोग्य मस्यौदा"], icon: "scroll", blocks: [["Board minute (standard)", "बैठक निर्णय (प्रमाणिक)"], ["AGM notice 21-day", "२१ दिने एजीएम सूचना"], ["Rent agreement (10% TDS)", "घर भाडा (१०% अग्रिम कर)"], ["NDA mutual", "द्विपक्षीय गोपनीयता"]] },
-    team: { t: ["Team / Sub-users", "टोली / उप-प्रयोगकर्ता"], s: ["3 of 15 seats used · role permissions", "१५ मध्ये ३ सिट प्रयोग · भूमिका अनुसार अनुमति"], icon: "users", blocks: [["Sunita Shrestha · Editor · 412 docs", "सुनिता श्रेष्ठ · सम्पादक · ४१२ कागजात"], ["Ramesh Adhikari · Viewer · 64 docs", "रमेश अधिकारी · हेर्ने मात्र · ६४ कागजात"], ["Kabita Rai · Approver · 128 docs", "कविता राई · स्वीकृति · १२८ कागजात"], ["Invite a sub-user", "उप-प्रयोगकर्ता आमन्त्रित गर्नुहोस्"]] },
     support: { t: ["Support", "सहायता"], s: ["Chat, tickets and the knowledge base", "च्याट, टिकट र ज्ञान केन्द्र"], icon: "handshake", blocks: [["Open a ticket", "टिकट खोल्नुहोस्"], ["Knowledge base · 240 articles", "ज्ञान केन्द्र · २४० लेख"], ["WhatsApp support · 1660-01-XXXXX", "ह्वाट्सएप सहायता"], ["Book a call with a partner advocate", "साझेदार अधिवक्तासँग कल बुक"]] },
-    settings: { t: ["Settings", "सेटिङ"], s: ["Profile, security, language and data", "प्रोफाइल, सुरक्षा, भाषा र डाटा"], icon: "pen", blocks: [["Profile & signature", "प्रोफाइल र हस्ताक्षर"], ["Two-factor authentication", "दुई चरणको प्रमाणीकरण"], ["Default language · Nepali", "पूर्वनिर्धारित भाषा · नेपाली"], ["Export all my data (JSON/PDF)", "मेरो सबै डाटा निर्यात"]] },
   };
-  const c = cfg[id] ?? cfg.templates;
+  const c = cfg[id] ?? cfg.support;
   return (
     <div className="space-y-4">
       <div>
@@ -1656,7 +1931,7 @@ function SimplePage({ id }: { id: string }) {
 
 /* ── Mobile bottom tab bar ──────────────────────────────────── */
 function BottomTabs({ active, go }: { active: string; go: (id: string) => void }) {
-  const items = [["", "home"], ["documents", "file-stack"], ["wizard", "sparkles"], ["companies", "building"], ["settings", "users"]] as const;
+  const items = [["", "home"], ["documents", "file-stack"], ["wizard", "sparkles"], ["companies", "building"], ["settings", "pen"]] as const;
   const { p } = useApp();
   return (
     <div className="fixed inset-x-0 bottom-0 z-[70] border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--panel-solid)_94%,transparent)] px-2 pb-1.5 pt-2 backdrop-blur-xl lg:hidden">
@@ -1737,8 +2012,11 @@ export default function Dashboard() {
       case "tracker": return <TrackerPage />;
       case "notifications": return <NotificationsPage />;
       case "payments": return <PaymentsHistoryPage />;
+      case "settings": return <SettingsPage />;
       case "": return <Overview go={go} />;
-      default: return <SimplePage id={active} />;
+      /* only Support still uses the shell; stale ids (removed pages like
+         templates/team) land on the overview instead of a wrong shell */
+      default: return active === "support" ? <SimplePage id="support" /> : <Overview go={go} />;
     }
   }, [active, route.parts[1], p]);
 

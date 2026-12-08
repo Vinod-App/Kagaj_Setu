@@ -88,6 +88,11 @@ interface RequestOptions {
   body?: unknown;
   formData?: FormData;
   timeoutMs?: number;
+  /* Skip the global ks:unauthorized event for this call. Use ONLY for
+     endpoints where a 401 means "bad credentials you typed" (e.g.
+     change-password with a wrong current password) rather than an
+     expired session — otherwise a typo logs the user out. */
+  skipUnauthorizedEvent?: boolean;
 }
 
 async function request<T>(
@@ -134,7 +139,8 @@ async function request<T>(
       const message = errBody?.error?.message ?? `Request failed (${res.status})`;
 
       // Response interceptor: session expired -> notify listeners
-      if (res.status === 401 && code === "UNAUTHORIZED") {
+      // (unless the caller opted out — see RequestOptions)
+      if (res.status === 401 && code === "UNAUTHORIZED" && !opts.skipUnauthorizedEvent) {
         window.dispatchEvent(new CustomEvent("ks:unauthorized"));
       }
       throw new ApiError(code, message, res.status, errBody?.error?.details);
@@ -156,7 +162,8 @@ async function request<T>(
 export const api = {
   get: <T>(path: string, params?: Record<string, QueryValue>) =>
     request<T>("GET", path, { params }),
-  post: <T>(path: string, body?: unknown) => request<T>("POST", path, { body }),
+  post: <T>(path: string, body?: unknown, opts?: Pick<RequestOptions, "skipUnauthorizedEvent">) =>
+    request<T>("POST", path, { body, ...opts }),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, { body }),
   put: <T>(path: string, body?: unknown) => request<T>("PUT", path, { body }),
   del: <T>(path: string) => request<T>("DELETE", path),
