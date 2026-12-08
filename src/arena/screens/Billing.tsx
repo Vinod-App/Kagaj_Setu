@@ -58,7 +58,7 @@ export default function Billing() {
   const { transactions, refetch: refetchTxns } = useBillingTransactions();
 
   const [upgrade, setUpgrade] = useState(false);
-  const [plan, setPlan] = useState("monthly");
+  const [plan, setPlan] = useState("daily");
   const [method, setMethod] = useState<string | null>(null);
   const [flow, setFlow] = useState(0); // 0 idle · 1 entering · 2 processing · 3 success
   const [mobile, setMobile] = useState("9806611223");
@@ -168,7 +168,16 @@ export default function Billing() {
   const nextBillBs = bsFromIso(overview.subscription?.ends_at);
 
   const planPriceMonthly = currentPlan ? planPriceOf(currentPlan) : 0;
-  const dueAmount = pending?.total_npr ?? planPriceMonthly;
+  /* the payment flow always charges the plan selected in the visible
+     plan cards (or the outstanding invoice, if one is open) */
+  const dueAmount = pending?.total_npr ?? (chosen ? planPriceOf(chosen) : 0);
+
+  /* Keep the selection pointing at the subscriber's own plan so the
+     flow never shows a surprise amount for an active subscription. */
+  useEffect(() => {
+    const sub = overview.subscription;
+    if (sub && sub.status === "active" && sub.plan_id) setPlan(sub.plan_id);
+  }, [overview.subscription?.plan_id, overview.subscription?.status]);
 
   /* ── Payment methods: live catalogue from the DB (admin-controlled),
      with the prototype's bilingual presentation notes. The Khalti QR
@@ -230,9 +239,14 @@ export default function Billing() {
     }
   };
 
-  /* ── Real payment: pay pending invoice (or current plan renewal) ── */
+  /* ── Real payment: pay pending invoice (or buy the SELECTED plan) ── */
   const pay = async () => {
     if (!method) { toast(p("भुक्तानी माध्यम छान्नुहोस्", "Choose a payment method"), "warn"); return; }
+    if (!pending && !overview.subscription && chosen && planPriceOf(chosen) === 0) {
+      toast(p("तिर्ने योजना छान्नुहोस् — निःशुल्क योजनामा भुक्तानी आवश्यक छैन।", "Choose a paid plan — the Free plan needs no payment."), "warn");
+      setFlow(0);
+      return;
+    }
     const gateway = gatewayOf(method);
     if (gateway !== "manual" && mobile.length < 10) { toast(p("मोबाइल नम्बर पूरा गर्नुहोस्", "Enter the full mobile number"), "warn"); return; }
     setBusy(true);
@@ -240,15 +254,29 @@ export default function Billing() {
     try {
       let invoiceId = pending?.id;
       if (!invoiceId) {
-        /* no pending invoice — this is a renewal payment for the active plan */
-        if (overview.subscription) {
-          toast(p("कुन बाँकी इनभ्वाइस छैन — अपग्रेड मोडलबाट नवीकरण गर्नुहोस्", "No pending invoice — use the upgrade dialog to renew"), "info");
+        /* No open invoice - buy the plan selected in the visible plan
+           cards (never the free default); an active subscriber gets a
+           plan CHANGE. Renewing the same plan goes through Renew. */
+        const activeSub = overview.subscription && overview.subscription.status === "active" ? overview.subscription : null;
+        if (activeSub && chosen && chosen.id === currentPlan?.id) {
+          toast(p("यो योजना पहिले नै सक्रिय छ — नवीकरणका लागि 'नवीकरण' थिच्नुहोस।", "This plan is already active — use Renew to extend it."), "info");
           setFlow(0);
           setBusy(false);
           return;
         }
-        const sub = await subscribe.mutateAsync({ plan_id: currentPlan?.id ?? plan, billing_period: periodFor(currentPlan?.id ?? plan) });
-        invoiceId = sub.invoice.id;
+        if (activeSub) {
+          const res = await changePlan.mutateAsync({ subscriptionId: activeSub.id, plan_id: chosen.id, billing_period: periodFor(chosen.id) });
+          if (!res.requires_payment) {
+            toast(p(res.note || "योजना परिवर्तन भयो", res.note || "Plan changed"), "ok");
+            setFlow(0);
+            void refetchOverview();
+            return;
+          }
+          invoiceId = res.invoice.id;
+        } else {
+          const sub = await subscribe.mutateAsync({ plan_id: chosen.id, billing_period: periodFor(chosen.id) });
+          invoiceId = sub.invoice.id;
+        }
       }
       if (gateway === "manual") {
         const started = await startManualPayment(invoiceId, "billing");
@@ -482,6 +510,88 @@ export default function Billing() {
         </Card>
       </Reveal>
 
+      {/* subscription plans — all three, always visible with live prices */}
+      <Reveal>
+        <Card className="p-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)]">{p("सदस्यता योजना", "Subscription plans")}</h2>
+              <p className="mt-1 text-[11.5px] text-[var(--ks-muted)]">{p("निःशुल्क · दैनिक · मासिक — कार्ड छानेर तल भुक्तानी सुरु गर्नुहोस्", "Free · Daily · Monthly — pick a card and start the payment below")}</p>
+            </div>
+            <Badge tone="muted">{p("मूल्य कार्यालयबाट तोकिएको", "Prices set by the office")}</Badge>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {plans.map((pl) => {
+              const price = planPriceOf(pl);
+              const isCurrent = currentPlan?.id === pl.id;
+              const isSelected = !isCurrent && plan === pl.id;
+              const quotaLabel = pl.quota.daily ?? pl.quota.monthly ?? "";
+              const feats = (pl.features ?? []).slice(0, 4);
+              return (
+                <div key={pl.id}
+                  className={cn("relative flex h-full flex-col rounded-2xl border p-5 transition-all duration-300",
+                    isSelected
+                      ? "border-[color-mix(in_srgb,var(--brand)_60%,transparent)] bg-[color-mix(in_srgb,var(--brand)_8%,transparent)] shadow-[0_18px_40px_-24px_var(--shadow-a)]"
+                      : "border-[var(--line)] bg-[var(--panel)] hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]")}>
+                  {pl.badge && (
+                    <span className="absolute -top-2.5 right-4 rounded-full grad-fill px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-wider text-white">{p(pl.badge.ne, pl.badge.en)}</span>
+                  )}
+                  <div className="flex items-center gap-3">
+                    <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors", isSelected ? "grad-fill text-white" : "border border-[var(--line)] bg-[var(--panel-solid)] text-[var(--brand-fg)]")}>
+                      <Icon n={pl.id === "free" ? "sparkles" : pl.id === "daily" ? "timer" : "calendar-check"} className="h-[18px] w-[18px]" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-[14px] font-extrabold text-[var(--ink)]">{p(pl.name.ne, pl.name.en)}</p>
+                      <p className="truncate text-[11px] text-[var(--ks-muted)]">{p(pl.tagline.ne, pl.tagline.en)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-end justify-between gap-2">
+                    <div>
+                      <p className="font-display text-[22px] font-extrabold leading-none text-[var(--ink)]">{price === 0 ? p("निःशुल्क", "Free") : `रु ${price.toLocaleString("en-IN")}`}</p>
+                      <p className="mt-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--ks-muted)]">
+                        {price === 0 ? p("सधैंको लागि", "forever") : p(`प्रति ${planPeriodLabel(pl.id)}`, `per ${planPeriodLabel(pl.id)}`)}
+                      </p>
+                    </div>
+                    <span className="rounded-lg border border-[var(--line)] bg-[var(--panel-solid)] px-2 py-1 text-[10px] font-bold text-[var(--brand-fg)]">{quotaLabel}</span>
+                  </div>
+                  <ul className="mt-4 flex-1 space-y-1.5">
+                    {feats.map((f, fi) => (
+                      <li key={fi} className="flex items-start gap-2 text-[11.5px] leading-snug text-[var(--ink-soft)]">
+                        <Icon n="check" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--success-fg)]" sw={2.6} />
+                        <span>{p(f.ne, f.en)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Btn
+                    className="mt-4 w-full"
+                    size="sm"
+                    variant={isCurrent ? "outline" : isSelected ? "primary" : "soft"}
+                    icon={isCurrent ? "check" : isSelected ? "arrow" : "wallet"}
+                    disabled={isCurrent}
+                    onClick={() => {
+                      if (isCurrent) return;
+                      setPlan(pl.id);
+                      setFlow(0);
+                      toast(p(`${pl.name.en} छानियो — तल भुक्तानी सुरु गर्नुहोस्।`, `${pl.name.en} selected — start the payment below.`), "ok");
+                      document.getElementById("ks-payment-flow")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                  >
+                    {isCurrent ? p("हालको योजना", "Current plan") : isSelected ? p("भुक्तानीका लागि छानिएको", "Selected for payment") : p("छान्नुहोस्", "Choose")}
+                  </Btn>
+                </div>
+              );
+            })}
+          </div>
+          {qr.enabled && (
+            <p className="mt-4 flex items-center gap-2 rounded-xl border border-dashed border-[color-mix(in_srgb,var(--brand)_35%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] px-3.5 py-2.5 text-[11.5px] font-semibold text-[var(--ink-soft)]">
+              <Icon n="shield-check" className="h-4 w-4 shrink-0 text-[var(--brand-fg)]" />
+              {p("खल्ती QR भुक्तानीमा: माथि योजना छान्नुहोस् → माध्यम 'Khalti QR' → QR स्क्यान गरी तिर्नुहोस् → Transaction ID पेश गर्नुहोस् — प्रशासक प्रमाणीकरणपछि सदस्यता सक्रिय हुन्छ।",
+                "Khalti QR payments: choose a plan above → select 'Khalti QR' as the method → scan & pay → submit your Transaction ID — the subscription activates after admin verification.")}
+            </p>
+          )}
+        </Card>
+      </Reveal>
+
       {/* payment method chooser + real payment flow */}
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
         <Reveal>
@@ -518,7 +628,7 @@ export default function Billing() {
         </Reveal>
 
         <Reveal d={90}>
-          <Card className="relative h-full overflow-hidden p-5">
+          <Card id="ks-payment-flow" className="relative h-full overflow-hidden p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)]">{p("भुक्तानी प्रवाह", "Payment flow")}</h2>
               <Badge tone={flow === 3 ? "ok" : flow === 0 ? "muted" : "brand"}>
@@ -556,7 +666,7 @@ export default function Billing() {
                     <span className="text-[12.5px] text-[var(--ks-muted)]">{p("जम्मा (१३% भ्याट सहित)", "Total (incl. 13% VAT)")}</span>
                     <span className="font-display text-[20px] font-extrabold text-[var(--ink)]">रु {dueAmount.toLocaleString("en-IN")}</span>
                   </div>
-                  {flow >= 1 && (
+                  {flow >= 1 && method !== "Khalti QR" && (
                     <div className="space-y-3 anim-fade">
                       <label className="block">
                         <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[var(--ks-muted)]">{p("वालेट / बैंक मोबाइल नम्बर", "Wallet / bank mobile number")}</span>
@@ -571,7 +681,7 @@ export default function Billing() {
                     </div>
                   )}
                   <Btn className="w-full" variant="primary" iconRight={flow === 0 ? "arrow" : undefined} disabled={flow === 2 || busy} onClick={() => (flow === 0 ? (method ? setFlow(1) : toast(p("पहिले माध्यम छान्नुहोस्", "Select a method first"), "warn")) : pay())}>
-                    {flow === 0 ? p("भुक्तानी सुरु गर्नुहोस्", "Start payment") : flow === 2 ? p("गेटवेमा…", "Opening gateway…") : p("पुष्टि गरी तिर्नुहोस्", "Confirm & pay")}
+                    {flow === 0 ? p("भुक्तानी सुरु गर्नुहोस्", "Start payment") : flow === 2 ? p("गेटवेमा…", "Opening gateway…") : method === "Khalti QR" ? p("QR देखाई भुक्तानी गर्नुहोस्", "Show QR & pay") : p("पुष्टि गरी तिर्नुहोस्", "Confirm & pay")}
                   </Btn>
                   <p className="text-center text-[10.5px] text-[var(--ks-muted)]">{p("भुक्तानी सफलता सर्भरबाट मात्र प्रमाणित हुन्छ — गेटवे पृष्ठमा स्वीकृत गर्नुहोस्।", "Success is verified server-side only — approve the payment on the gateway page.")}</p>
                 </div>

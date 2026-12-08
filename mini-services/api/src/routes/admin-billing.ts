@@ -1293,6 +1293,9 @@ interface VerificationRow {
   sub_period: string | null;
   plan_slug: string | null;
   plan_name_json: string | null;
+  line_plan_slug: string | null;
+  line_plan_name_json: string | null;
+  line_period: string | null;
   service_slug: string | null;
   service_title_json: string | null;
   /* one-time SERVICE-CARD purchase (dedicated generator screens):
@@ -1311,6 +1314,11 @@ const VERIFICATION_SELECT = `
          t.invoice_id, t.document_id, i.invoice_no, i.kind AS invoice_kind,
          u.full_name AS user_name, u.email AS user_email, u.phone AS user_phone,
          s.billing_period AS sub_period, p.slug AS plan_slug, p.name_json AS plan_name_json,
+         /* the plan the invoice is actually BUYING (upgrade/downgrade/
+            new-subscription line item) — preferred over the
+            subscription's current plan, which may still be Free */
+         lip.slug AS line_plan_slug, lip.name_json AS line_plan_name_json,
+         json_extract(i.line_items_json, '$[0].meta.new_billing_period') AS line_period,
          svc.slug AS service_slug, svc.title_json AS service_title_json,
          json_extract(i.line_items_json, '$[0].meta.service_slug') AS invoice_service_slug,
          isvc.title_json AS invoice_service_title_json,
@@ -1320,6 +1328,7 @@ const VERIFICATION_SELECT = `
     LEFT JOIN invoices i ON i.id = t.invoice_id
     LEFT JOIN subscriptions s ON s.id = i.subscription_id
     LEFT JOIN subscription_plans p ON p.id = s.plan_id
+    LEFT JOIN subscription_plans lip ON lip.id = json_extract(i.line_items_json, '$[0].meta.plan_id')
     LEFT JOIN generated_documents d ON d.id = t.document_id
     LEFT JOIN services svc ON svc.id = d.service_id
     LEFT JOIN services isvc ON isvc.slug = json_extract(i.line_items_json, '$[0].meta.service_slug')
@@ -1328,7 +1337,16 @@ const VERIFICATION_SELECT = `
    WHERE t.gateway = 'manual'`;
 
 function mapVerification(r: VerificationRow) {
-  const planName = r.plan_name_json ? parseJson<{ en: string; ne: string }>(r.plan_name_json, { en: r.plan_slug ?? '', ne: r.plan_slug ?? '' }) : null;
+  /* Prefer the plan named on the INVOICE line item (what the payer is
+     buying) — for upgrades/downgrades the subscription's current plan
+     (e.g. Free) is NOT what the admin is verifying a payment for. */
+  const linePlanName = r.line_plan_name_json
+    ? parseJson<{ en: string; ne: string }>(r.line_plan_name_json, { en: r.line_plan_slug ?? '', ne: r.line_plan_slug ?? '' })
+    : null;
+  const planName = linePlanName
+    ?? (r.plan_name_json ? parseJson<{ en: string; ne: string }>(r.plan_name_json, { en: r.plan_slug ?? '', ne: r.plan_slug ?? '' }) : null);
+  const planSlug = r.line_plan_slug ?? r.plan_slug;
+  const planPeriod = r.line_period ?? r.sub_period;
   const serviceTitle = r.service_title_json ? parseJson<{ en: string; ne: string }>(r.service_title_json, { en: r.service_slug ?? '', ne: r.service_slug ?? '' }) : null;
   /* One-time SERVICE-CARD purchase (no stored document — the invoice
    * line item carries the service slug). */
@@ -1348,7 +1366,7 @@ function mapVerification(r: VerificationRow) {
       ? 'One-time Document'
       : isRenewal
         ? `${r.invoice_kind} subscription`
-        : `${r.sub_period === 'daily' ? 'Daily' : r.sub_period === 'monthly' ? 'Monthly' : r.sub_period ?? ''} Subscription`,
+        : `${planPeriod === 'daily' ? 'Daily' : planPeriod === 'monthly' ? 'Monthly' : planPeriod ?? ''} Subscription`,
     item_name: isDocument
       ? (serviceTitle
           ? { en: serviceTitle.en, ne: serviceTitle.ne }
@@ -1356,10 +1374,10 @@ function mapVerification(r: VerificationRow) {
             ? { en: servicePurchaseTitle.en, ne: servicePurchaseTitle.ne }
             : null)
       : (planName ? { en: planName.en, ne: planName.ne } : null),
-    item_slug: isDocument ? (r.service_slug ?? r.invoice_service_slug) : r.plan_slug,
+    item_slug: isDocument ? (r.service_slug ?? r.invoice_service_slug) : planSlug,
     service_name: serviceTitle ?? servicePurchaseTitle ?? null,
     plan_name: planName ?? null,
-    billing_period: r.sub_period,
+    billing_period: planPeriod,
     invoice_id: r.invoice_id,
     invoice_no: r.invoice_no,
     document_id: r.document_id,
