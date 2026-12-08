@@ -408,6 +408,25 @@ subscriptions.post('/:id/renew', requireAuth, async (c) => {
   if (sub.user_id !== user.id) throw new AppError('FORBIDDEN', 'You do not have access to this subscription');
   if (sub.status === 'cancelled') throw new AppError('CONFLICT', 'Cancelled subscriptions cannot be renewed — subscribe again');
 
+  /* Idempotent renewal: a subscriber who clicks Renew again while an
+     earlier renewal invoice for this subscription is still unpaid gets
+     THAT invoice back — repeated clicks never pile up duplicate
+     renewal bills. The next manual/gateway payment session for the
+     same invoice is itself idempotent, so the whole retry path is
+     duplicate-free. */
+  const openRenewal = await db
+    .prepare(
+      `SELECT * FROM invoices
+        WHERE subscription_id = ? AND kind = 'renewal' AND status IN ('unpaid','overdue')
+        ORDER BY created_at DESC LIMIT 1`
+    )
+    .bind(sub.id)
+    .first<InvoiceRow>();
+  if (openRenewal) {
+    const current = await db.prepare('SELECT * FROM subscriptions WHERE id = ?').bind(sub.id).first<SubscriptionRow>();
+    return ok(c, { subscription: current, invoice: openRenewal, requires_payment: openRenewal.total_npr > 0 }, null, 200);
+  }
+
   const plan = await findPlan(db, sub.plan_id, { allowInactive: true });
   const breakdown = await computePrice(db, user.id, {
     amountNpr: priceForPeriod(plan, sub.billing_period),

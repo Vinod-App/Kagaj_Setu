@@ -585,20 +585,34 @@ export default function Billing() {
             {plans.map((pl) => {
               const price = planPriceOf(pl);
               const isCurrent = currentPlan?.id === pl.id;
+              /* The CURRENT PAID plan stays actionable — an active
+                 subscriber can buy another term right from the card
+                 (Renew & extend); a subscriber whose purchase is stuck
+                 at pending-payment can complete it. Only the Free card
+                 is inert: nothing to pay or renew there. */
+              const subState = overview.subscription?.status;
+              const canRenewCurrent = isCurrent && pl.id !== "free" && subState === "active";
+              const canResumeCurrent = isCurrent && pl.id !== "free" && (subState === "pending_payment" || subState === "past_due");
               const isSelected = !isCurrent && plan === pl.id;
               const quotaLabel = pl.quota.daily ?? pl.quota.monthly ?? "";
               const feats = (pl.features ?? []).slice(0, 4);
               return (
                 <div key={pl.id}
                   className={cn("relative flex h-full flex-col rounded-2xl border p-5 transition-all duration-300",
-                    isSelected
+                    isSelected || canRenewCurrent || canResumeCurrent
                       ? "border-[color-mix(in_srgb,var(--brand)_60%,transparent)] bg-[color-mix(in_srgb,var(--brand)_8%,transparent)] shadow-[0_18px_40px_-24px_var(--shadow-a)]"
                       : "border-[var(--line)] bg-[var(--panel)] hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]")}>
                   {pl.badge && (
                     <span className="absolute -top-2.5 right-4 rounded-full grad-fill px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-wider text-white">{p(pl.badge.ne, pl.badge.en)}</span>
                   )}
+                  {isCurrent && (
+                    <span className="absolute -top-2.5 left-4 flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--success)_45%,var(--line))] bg-[color-mix(in_srgb,var(--success)_12%,var(--panel-solid))] px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--success-fg)]">
+                      <Icon n="check" className="h-2.5 w-2.5" sw={3.2} />
+                      {p("हालको", "Current")}
+                    </span>
+                  )}
                   <div className="flex items-center gap-3">
-                    <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors", isSelected ? "grad-fill text-white" : "border border-[var(--line)] bg-[var(--panel-solid)] text-[var(--brand-fg)]")}>
+                    <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors", isSelected || canRenewCurrent || canResumeCurrent ? "grad-fill text-white" : "border border-[var(--line)] bg-[var(--panel-solid)] text-[var(--brand-fg)]")}>
                       <Icon n={pl.id === "free" ? "sparkles" : pl.id === "daily" ? "timer" : "calendar-check"} className="h-[18px] w-[18px]" />
                     </span>
                     <div className="min-w-0">
@@ -626,10 +640,33 @@ export default function Billing() {
                   <Btn
                     className="mt-4 w-full"
                     size="sm"
-                    variant={isCurrent ? "outline" : isSelected ? "primary" : "soft"}
-                    icon={isCurrent ? "check" : isSelected ? "arrow" : "wallet"}
-                    disabled={isCurrent}
+                    variant={canRenewCurrent || canResumeCurrent ? "primary" : isCurrent ? "outline" : isSelected ? "primary" : "soft"}
+                    icon={canRenewCurrent ? "timer" : canResumeCurrent ? "arrow" : isCurrent ? "check" : isSelected ? "arrow" : "wallet"}
+                    disabled={isCurrent && !canRenewCurrent && !canResumeCurrent}
                     onClick={() => {
+                      /* Current paid plan + active subscription → buy the
+                         next term right here (renewal invoice → QR /
+                         gateway payment). */
+                      if (canRenewCurrent) {
+                        if (!method) {
+                          toast(p("पहिले तल भुक्तानी माध्यम छान्नुहोस्", "Select a payment method below first"), "warn");
+                        } else {
+                          void renewPlan();
+                          return;
+                        }
+                        document.getElementById("ks-payment-flow")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        return;
+                      }
+                      /* Current paid plan with a stuck pending payment →
+                         jump to the payment flow that settles the open
+                         invoice. */
+                      if (canResumeCurrent) {
+                        setPlan(pl.id);
+                        setFlow(0);
+                        toast(p("बाँकी भुक्तानी तल पूरा गर्नुहोस्।", "Complete the pending payment below."), "ok");
+                        document.getElementById("ks-payment-flow")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        return;
+                      }
                       if (isCurrent) return;
                       setPlan(pl.id);
                       setFlow(0);
@@ -637,7 +674,15 @@ export default function Billing() {
                       document.getElementById("ks-payment-flow")?.scrollIntoView({ behavior: "smooth", block: "center" });
                     }}
                   >
-                    {isCurrent ? p("हालको योजना", "Current plan") : isSelected ? p("भुक्तानीका लागि छानिएको", "Selected for payment") : p("छान्नुहोस्", "Choose")}
+                    {canRenewCurrent
+                      ? p("नवीकरण गर्नुहोस्", "Renew & extend")
+                      : canResumeCurrent
+                        ? p("भुक्तानी पूरा गर्नुहोस्", "Complete payment")
+                        : isCurrent
+                          ? p("हालको योजना", "Current plan")
+                          : isSelected
+                            ? p("भुक्तानीका लागि छानिएको", "Selected for payment")
+                            : p("छान्नुहोस्", "Choose")}
                   </Btn>
                 </div>
               );
