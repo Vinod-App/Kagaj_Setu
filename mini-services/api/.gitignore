@@ -1,0 +1,13 @@
+node_modules/
+.env
+*.log
+.wrangler/
+# ── PERSISTENT RUNTIME STATE ─────────────────────────────────────
+# The SQLite database (data/kagazsetu.db + its write-ahead log) and
+# the R2 object store (data/r2/ — every generated DOCX/PDF master and
+# user file) ARE part of the project state in this sandbox: the
+# environment persists the repository through git, and anything
+# listed here is DROPPED when the project is reopened — which wiped
+# every visitor-generated document on each cold start.
+# Only the shared-memory index file is transient (SQLite rebuilds it).
+data/*.db-shm

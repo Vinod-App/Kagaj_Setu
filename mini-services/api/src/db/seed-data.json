@@ -1,0 +1,1853 @@
+{
+  "offices": [
+    {
+      "name": {
+        "en": "Office of the Company Registrar",
+        "ne": "कम्पनी रजिस्ट्रारको कार्यालय"
+      },
+      "short": "OCR / CAMIS",
+      "icon": "building",
+      "note": {
+        "en": "ocr.gov.np · CAMIS e-filing",
+        "ne": "ocr.gov.np · क्यामिस इ-फाइलिङ"
+      }
+    },
+    {
+      "name": {
+        "en": "Inland Revenue Department",
+        "ne": "आन्तरिक राजस्व विभाग"
+      },
+      "short": "IRD",
+      "icon": "receipt",
+      "note": {
+        "en": "ird.gov.np · PAN / VAT / Tax clearance",
+        "ne": "ird.gov.np · प्यान / भ्याट / कर चुक्ता"
+      }
+    },
+    {
+      "name": {
+        "en": "Department of Industry",
+        "ne": "उद्योग विभाग"
+      },
+      "short": "DOI",
+      "icon": "factory",
+      "note": {
+        "en": "Trademark, foreign investment, industry registration",
+        "ne": "ट्रेडमार्क, वैदेशिक लगानी, उद्योग दर्ता"
+      }
+    },
+    {
+      "name": {
+        "en": "Department of Commerce & Supplies",
+        "ne": "वाणिज्य तथा आपूर्ति विभाग"
+      },
+      "short": "DoCS",
+      "icon": "store",
+      "note": {
+        "en": "Trade / export-import licences",
+        "ne": "व्यापार तथा आयात-निर्यात इजाजत"
+      }
+    },
+    {
+      "name": {
+        "en": "District Court",
+        "ne": "जिल्ला अदालत"
+      },
+      "short": "District Court",
+      "icon": "scale",
+      "note": {
+        "en": "Bakspatra, plaints, affidavits",
+        "ne": "बकसपत्र, फारिसी, हलफनामा"
+      }
+    },
+    {
+      "name": {
+        "en": "High Court",
+        "ne": "उच्च अदालत"
+      },
+      "short": "High Court",
+      "icon": "scale",
+      "note": {
+        "en": "Appeals, writ petitions",
+        "ne": "पुनरावेदन, रिट निवेदन"
+      }
+    },
+    {
+      "name": {
+        "en": "Supreme Court",
+        "ne": "सर्वोच्च अदालत"
+      },
+      "short": "Supreme Court",
+      "icon": "landmark",
+      "note": {
+        "en": "Special leave petitions",
+        "ne": "विशेष इजाजत निवेदन"
+      }
+    },
+    {
+      "name": {
+        "en": "Ward / Local Level Office",
+        "ne": "वडा / स्थानीय तह कार्यालय"
+      },
+      "short": "Ward Office",
+      "icon": "home",
+      "note": {
+        "en": "Recommendation letters, citizenship, business",
+        "ne": "सिफारिस पत्र, नागरिकता, व्यवसाय"
+      }
+    },
+    {
+      "name": {
+        "en": "Banks & Financial Institutions",
+        "ne": "बैंक तथा वित्तीय संस्था"
+      },
+      "short": "Banks",
+      "icon": "bank",
+      "note": {
+        "en": "Account opening, KYC, loan deeds",
+        "ne": "खाता खोल्ने, केवाईसी, ऋण सम्झौता"
+      }
+    }
+  ],
+  "categories": [
+    {
+      "id": "company",
+      "label": {
+        "en": "Company Registration",
+        "ne": "कम्पनी दर्ता"
+      },
+      "icon": "building"
+    },
+    {
+      "id": "amend",
+      "label": {
+        "en": "Amendments",
+        "ne": "परिवर्तन / संशोधन"
+      },
+      "icon": "pen"
+    },
+    {
+      "id": "tax",
+      "label": {
+        "en": "Tax & IRD",
+        "ne": "कर तथा राजस्व"
+      },
+      "icon": "receipt"
+    },
+    {
+      "id": "court",
+      "label": {
+        "en": "Court & Legal",
+        "ne": "अदालत तथा कानुनी"
+      },
+      "icon": "scale"
+    },
+    {
+      "id": "contract",
+      "label": {
+        "en": "Contracts",
+        "ne": "सम्झौता"
+      },
+      "icon": "handshake"
+    },
+    {
+      "id": "local",
+      "label": {
+        "en": "Local Level",
+        "ne": "स्थानीय तह"
+      },
+      "icon": "home"
+    },
+    {
+      "id": "ip",
+      "label": {
+        "en": "IP & Trademark",
+        "ne": "बौद्धिक सम्पत्ति"
+      },
+      "icon": "badge"
+    }
+  ],
+  "services": [
+    {
+      "slug": "company-registration",
+      "cat": "company",
+      "icon": "building",
+      "title": {
+        "en": "MOA & AOA (प्रवन्धपत्र / नियमावली)",
+        "ne": "प्रवन्धपत्र तथा नियमावली"
+      },
+      "office": "OCR / CAMIS",
+      "desc": {
+        "en": "Name approval to certificate of incorporation — MOA, AOA, promoter details and the OCR CAMIS application pack, generated and cross-checked.",
+        "ne": "नाम स्वीकृतिदेखि दर्ता प्रमाणपत्रसम्म — प्रवन्धपत्र, नियमावली, प्रवर्तक विवरण र क्यामिस अनलाइन फारमको पूरा प्याकेट, जाँचसहित।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 12,
+      "tag": {
+        "en": "Most used",
+        "ne": "सर्वाधिक प्रयोग"
+      },
+      "docs": 24810,
+      "requirements": [
+        {
+          "en": "Proposed company name (3 options)",
+          "ne": "प्रस्तावित कम्पनीको नाम (३ विकल्प)"
+        },
+        {
+          "en": "Registered address (Ward, District)",
+          "ne": "दर्ता ठेगाना (वडा, जिल्ला)"
+        },
+        {
+          "en": "Authorised & paid-up capital (NPR)",
+          "ne": "स्वीकृत तथा चुक्ता पुँजी (रु.)"
+        },
+        {
+          "en": "Share structure per promoter",
+          "ne": "प्रवर्तक प्रति शेयर संरचना"
+        },
+        {
+          "en": "Citizenship certificate of every promoter",
+          "ne": "प्रत्येक प्रवर्तकको नागरिकता प्रमाणपत्र"
+        },
+        {
+          "en": "Witness details (साक्षी)",
+          "ne": "साक्षी विवरण (नाम, ठेगाना, नागरिकता)"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Reserve the company name on OCR CAMIS (approval ~1 working day)",
+          "ne": "क्यामिस पोर्टलमा नाम सुरक्षित गर्नुहोस् (स्वीकृति ~१ कार्य दिन)"
+        },
+        {
+          "en": "Fill the wizard — MOA/AOA auto-drafted in Nepali",
+          "ne": "विजार्ड भर्नुहोस् — प्रवन्धपत्र/नियमावली नेपालीमा स्वतः तयार"
+        },
+        {
+          "en": "Upload citizenship scans & sign digitally",
+          "ne": "नागरिकता स्क्यान अपलोड गरी डिजिटल हस्ताक्षर"
+        },
+        {
+          "en": "Pay OCR government fee (Rs 9,500 for Rs 10 lakh capital)",
+          "ne": "सरकारी दस्तुर तिर्नुहोस् (रु. १० लाख पुँजीको रु. ९,५००)"
+        },
+        {
+          "en": "Download certificate & PAN application pack",
+          "ne": "दर्ता प्रमाणपत्र र प्यान निवेदन प्याक डाउनलोड"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "How many promoters are required?",
+            "ne": "कति जना प्रवर्तक चाहिन्छ?"
+          },
+          "a": {
+            "en": "A private limited company needs at least 1 and at most 101 promoters under the Companies Act 2063.",
+            "ne": "कम्पनी ऐन २०६३ अनुसार प्राइभेट लिमिटेड कम्पनीमा कम्तीमा १ र बढीमा १०१ जना प्रवर्तक हुनुपर्छ।"
+          }
+        },
+        {
+          "q": {
+            "en": "Do I need to visit the OCR office?",
+            "ne": "कम्पनी रजिस्ट्रार कार्यालय धाउनुपर्छ?"
+          },
+          "a": {
+            "en": "No. Since 2080 BS the full process is online via CAMIS; only original documents may be requested for verification.",
+            "ne": "पर्दैन। वि.सं. २०८० देखि सम्पूर्ण प्रक्रिया क्यामिसबाटै अनलाइन हुन्छ; प्रमाणीकरणका लागि मात्र सक्कल कागजात मागिन सक्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "address-change",
+      "cat": "amend",
+      "icon": "map-pin",
+      "title": {
+        "en": "Registered Address Change",
+        "ne": "दर्ता ठेगाना परिवर्तन"
+      },
+      "office": "OCR / CAMIS",
+      "desc": {
+        "en": "Board minute + special resolution + OCR amendment application for shifting the registered office, with the updated MOA page.",
+        "ne": "कार्यालय सार्नका लागि सञ्चालक समितिको निर्णय, विशेष प्रस्ताव र कार्यालय निवेदन, परिमार्जित प्रवन्धपत्र पृष्ठसहित।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 5,
+      "docs": 9870,
+      "tag": {
+        "en": "Free forever",
+        "ne": "सधैं निःशुल्क"
+      },
+      "requirements": [
+        {
+          "en": "New address with ward & tole",
+          "ne": "नयाँ ठेगाना (वडा र टोलसहित)"
+        },
+        {
+          "en": "Board meeting date (BS)",
+          "ne": "सञ्चालक समिति बैठक मिति (वि.सं.)"
+        },
+        {
+          "en": "Existing registration number",
+          "ne": "हालको दर्ता नम्बर"
+        },
+        {
+          "en": "Rent agreement / ownership proof of new premises",
+          "ne": "नयाँ स्थानको भाडा सम्झौता वा लालपुर्जा"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Generate the board minute & resolution",
+          "ne": "बैठकको निर्णय र प्रस्ताव तयार गर्नुहोस्"
+        },
+        {
+          "en": "Fill the OCR amendment form",
+          "ne": "कार्यालयको परिमार्जन फारम भर्नुहोस्"
+        },
+        {
+          "en": "Attach proof of new premises",
+          "ne": "नयाँ ठेगानाको प्रमाण संलग्न गर्नुहोस्"
+        },
+        {
+          "en": "Submit at CAMIS → updated certificate in ~3 days",
+          "ne": "क्यामिसमा पेश → ~३ दिनमा परिमार्जित प्रमाणपत्र"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "What is the government fee?",
+            "ne": "सरकारी दस्तुर कति?"
+          },
+          "a": {
+            "en": "Rs 1,000 for an address change application filed within 30 days of the board decision.",
+            "ne": "बैठकको निर्णय भएको ३० दिनभित्र पेश गर्दा रु. १,००० दस्तुर लाग्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "name-change",
+      "cat": "amend",
+      "icon": "type",
+      "title": {
+        "en": "Company Name Change",
+        "ne": "कम्पनीको नाम परिवर्तन"
+      },
+      "office": "OCR / CAMIS",
+      "desc": {
+        "en": "Special resolution under Section 12, name reservation check and the amendment pack for OCR.",
+        "ne": "दफा १२ अनुसारको विशेष प्रस्ताव, नाम उपलब्धता जाँच र कार्यालयका लागि परिमार्जन प्याकेट।"
+      },
+      "free": false,
+      "price": 1200,
+      "mins": 6,
+      "docs": 7410,
+      "requirements": [
+        {
+          "en": "3 alternative names",
+          "ne": "३ वैकल्पिक नाम"
+        },
+        {
+          "en": "Special resolution passed by 75% shareholders",
+          "ne": "७५% शेयरधनीबाट पारित विशेष प्रस्ताव"
+        },
+        {
+          "en": "Shareholder register snapshot",
+          "ne": "शेयरधनी अभिलेखको विवरण"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Check name availability",
+          "ne": "नाम उपलब्धता जाँच"
+        },
+        {
+          "en": "Draft & e-sign the special resolution",
+          "ne": "विशेष प्रस्ताव तयार गरी इ-हस्ताक्षर"
+        },
+        {
+          "en": "File the amendment application",
+          "ne": "परिमार्जन निवेदन पेश"
+        },
+        {
+          "en": "Receive the new certificate & update PAN/bank",
+          "ne": "नयाँ प्रमाणपत्र लिई प्यान/बैंक अपडेट"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Must PAN and bank be updated too?",
+            "ne": "प्यान र बैंक पनि अपडेट गर्नुपर्छ?"
+          },
+          "a": {
+            "en": "Yes. KagazSetu auto-generates the IRD name-change application and bank request letters as part of this pack.",
+            "ne": "हो। कागज सेतुले यस प्याकसँगै आन्तरिक राजस्वको नाम परिवर्तन निवेदन र बैंकलाई पत्र पनि तयार पार्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "capital-change",
+      "cat": "amend",
+      "icon": "trending-up",
+      "title": {
+        "en": "Share Capital Increase",
+        "ne": "पुँजी वृद्धि"
+      },
+      "office": "OCR / CAMIS",
+      "desc": {
+        "en": "Authorised capital enhancement: board + AGM resolutions, prospectus-style allotment sheet and amended MOA clause 5.",
+        "ne": "स्वीकृत पुँजी वृद्धि: सञ्चालक समिति तथा साधारण सभाको निर्णय, बाँडफाँट विवरण र परिमार्जित प्रवन्धपत्र दफा ५।"
+      },
+      "free": false,
+      "price": 1800,
+      "mins": 9,
+      "docs": 5230,
+      "requirements": [
+        {
+          "en": "Current authorised & paid-up capital",
+          "ne": "हालको स्वीकृत तथा चुक्ता पुँजी"
+        },
+        {
+          "en": "Proposed new capital",
+          "ne": "प्रस्तावित नयाँ पुँजी"
+        },
+        {
+          "en": "Allotment basis per shareholder",
+          "ne": "शेयरधनी अनुसार बाँडफाँट आधार"
+        },
+        {
+          "en": "AGM / board resolution date",
+          "ne": "साधारण सभा / बैठक मिति"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Enter current and target capital",
+          "ne": "हालको र लक्षित पुँजी राख्नुहोस्"
+        },
+        {
+          "en": "Generate resolutions & allotment schedule",
+          "ne": "निर्णय तथा बाँडफाँट तालिका तयार"
+        },
+        {
+          "en": "Amend MOA clause automatically",
+          "ne": "प्रवन्धपत्र दफा स्वतः परिमार्जन"
+        },
+        {
+          "en": "File with OCR and pay ad-valorem fee",
+          "ne": "कार्यालयमा पेश गरी दस्तुर तिर्नुहोस्"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "How is the fee calculated?",
+            "ne": "दस्तुर कसरी गणना हुन्छ?"
+          },
+          "a": {
+            "en": "OCR charges on a slab basis per additional authorised capital — the wizard shows the exact slab before you file.",
+            "ne": "थप स्वीकृत पुँजीको आधारमा कार्यालयले श्रेणीगत दस्तुर लिन्छ — विजार्डले पेश गर्नुअघि नै ठ्याक्कै रकम देखाउँछ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "share-transfer",
+      "cat": "amend",
+      "icon": "arrow-left-right",
+      "title": {
+        "en": "Share Transfer Deed",
+        "ne": "शेयर हस्तान्तरण"
+      },
+      "office": "OCR / IRD",
+      "desc": {
+        "en": "Transfer deed, board approval minute, updated shareholder register and the 5% capital-gains working sheet.",
+        "ne": "हस्तान्तरण सम्झौता, बैठकको स्वीकृति निर्णय, अद्यावधिक शेयरधनी अभिलेख र ५% पुँजीगत लाभगत गणना पत्रक।"
+      },
+      "free": false,
+      "price": 900,
+      "mins": 7,
+      "docs": 8640,
+      "requirements": [
+        {
+          "en": "Transferor & transferee citizenship",
+          "ne": "हस्तान्तरणकर्ता र लिनेको नागरिकता"
+        },
+        {
+          "en": "Number of shares & price per share",
+          "ne": "शेयर संख्या र प्रति शेयर मूल्य"
+        },
+        {
+          "en": "Board approval minute",
+          "ne": "सञ्चालक समितिको स्वीकृति निर्णय"
+        },
+        {
+          "en": "Tax deposit voucher (5% CGT)",
+          "ne": "कर बुझाएको भौचर (५% पुँजीगत लाभकर)"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Fill parties & share details",
+          "ne": "पक्ष र शेयर विवरण भर्नुहोस्"
+        },
+        {
+          "en": "Board approves the transfer",
+          "ne": "सञ्चालक समितिले स्वीकृति दिने"
+        },
+        {
+          "en": "Pay 5% capital gains tax at IRD",
+          "ne": "राजस्वमा ५% पुँजीगत लाभकर बुझाउने"
+        },
+        {
+          "en": "Update shareholder register at OCR",
+          "ne": "कम्पनी रजिस्ट्रारमा शेयरधनी अभिलेख अद्यावधिक"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "What is the capital gains rate?",
+            "ne": "पुँजीगत लाभकर दर कति?"
+          },
+          "a": {
+            "en": "5% of the gain on listed shares and 5% for private companies on the transfer value as per the Income Tax Act 2058.",
+            "ne": "आयकर ऐन २०५८ अनुसार सूचीकृत शेयरमा लाभको ५% र प्राइभेट कम्पनीको हस्तान्तरण मूल्यमा ५%।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "liquidation",
+      "cat": "company",
+      "icon": "shield-x",
+      "title": {
+        "en": "Liquidation / Deregistration",
+        "ne": "परिसमापन / खारेजी"
+      },
+      "office": "OCR / IRD",
+      "desc": {
+        "en": "Voluntary winding-up: liquidator appointment, creditor notice, tax clearance request and the final strike-off application.",
+        "ne": "इच्छाधिक परिसमापन: परिसमापक नियुक्ति, महाजन सूचना, कर चुक्ता निवेदन र अन्तिम खारेजी निवेदन।"
+      },
+      "free": false,
+      "price": 6500,
+      "mins": 22,
+      "docs": 1240,
+      "tag": {
+        "en": "Complex",
+        "ne": "जटिल"
+      },
+      "requirements": [
+        {
+          "en": "Special resolution for winding up",
+          "ne": "परिसमापनसम्बन्धी विशेष प्रस्ताव"
+        },
+        {
+          "en": "Statement of assets & liabilities",
+          "ne": "सम्पत्ति तथा दायित्वको विवरण"
+        },
+        {
+          "en": "Tax clearance certificate request",
+          "ne": "कर चुक्ता प्रमाणपत्र निवेदन"
+        },
+        {
+          "en": "Creditor list & public notice draft",
+          "ne": "महाजन सूची तथा सार्वजनिक सूचना मस्यौदा"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Pass the special resolution (75%)",
+          "ne": "विशेष प्रस्ताव पारित (७५%)"
+        },
+        {
+          "en": "Appoint liquidator & publish notice",
+          "ne": "परिसमापक नियुक्ति र सूचना प्रकाशन"
+        },
+        {
+          "en": "Obtain tax clearance from IRD",
+          "ne": "राजस्वबाट कर चुक्ता प्राप्त"
+        },
+        {
+          "en": "File final report → company struck off",
+          "ne": "अन्तिम प्रतिवेदन पेश → कम्पनी खारेज"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "How long does deregistration take?",
+            "ne": "खारेजीमा कति समय लाग्छ?"
+          },
+          "a": {
+            "en": "Typically 60–120 days, depending on creditor objections and IRD clearance.",
+            "ne": "महाजनको दाबी र राजस्व चुक्ताको अवस्था अनुसार सामान्यतया ६०–१२० दिन।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "prati-lipi",
+      "cat": "company",
+      "icon": "copy",
+      "title": {
+        "en": "Certified Copy (प्रतिलिपि)",
+        "ne": "प्रमाणित प्रतिलिपि"
+      },
+      "office": "OCR / Ward",
+      "desc": {
+        "en": "Application for certified copies of registration, MOA/AOA, letters or court records — with the correct fee stamp wording.",
+        "ne": "दर्ता, प्रवन्धपत्र/नियमावली, पत्र वा अदालती अभिलेखको प्रतिलिपि निवेदन — दस्तुर र आवश्यक पर्ने शब्दावलीसहित।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 3,
+      "docs": 31200,
+      "tag": {
+        "en": "Unlimited",
+        "ne": "असीमित"
+      },
+      "requirements": [
+        {
+          "en": "Document to be copied",
+          "ne": "प्रतिलिपि चाहिएको कागजात"
+        },
+        {
+          "en": "Purpose (बैंक / अदालत / अन्य)",
+          "ne": "प्रयोजन (बैंक / अदालत / अन्य)"
+        },
+        {
+          "en": "Number of copies",
+          "ne": "कति प्रतिलिपि"
+        },
+        {
+          "en": "Applicant citizenship",
+          "ne": "निवेदकको नागरिकता"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Choose record & purpose",
+          "ne": "अभिलेख र प्रयोजन छान्नुहोस्"
+        },
+        {
+          "en": "Auto-filled application in Nepali",
+          "ne": "नेपालीमा स्वतः भरिएको निवेदन"
+        },
+        {
+          "en": "Pay counter fee (Rs 100–500)",
+          "ne": "दस्तुर तिर्नुहोस् (रु. १००–५००)"
+        },
+        {
+          "en": "Collect or receive the stamped copy",
+          "ne": "छाप लागेको प्रतिलिपि प्राप्त गर्नुहोस्"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Can someone else collect it?",
+            "ne": "अरू कसैले लिन सक्छ?"
+          },
+          "a": {
+            "en": "Yes, with a power-of-attorney letter — KagazSetu can generate the मुख्तियारनामा in the same flow.",
+            "ne": "हो, मुख्तियारनामासहित — कागज सेतुले सोही प्रवाहमा मुख्तियारनामा पनि तयार पार्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "nibedan",
+      "cat": "local",
+      "icon": "file-text",
+      "title": {
+        "en": "General Application (निवेदन)",
+        "ne": "सामान्य निवेदन"
+      },
+      "office": "All offices",
+      "desc": {
+        "en": "Any Nepali official application — to the CDO, ward office, ministry or bank — in correct सम्बोधन/विषय/निवेदक format.",
+        "ne": "प्रमुख जिल्ला अधिकारी, वडा, मन्त्रालय वा बैंकलाई — ठीक सम्बोधन/विषय/निवेदक ढाँचामा कुनै पनि नेपाली निवेदन।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 3,
+      "docs": 42180,
+      "requirements": [
+        {
+          "en": "Addressee office & designation",
+          "ne": "सम्बोधन गर्ने कार्यालय र पद"
+        },
+        {
+          "en": "Subject line",
+          "ne": "विषय"
+        },
+        {
+          "en": "Your details & request",
+          "ne": "आफ्नो विवरण र मागदाबी"
+        },
+        {
+          "en": "Attachments list",
+          "ne": "संलग्न कागजातको सूची"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Pick the office",
+          "ne": "कार्यालय छान्नुहोस्"
+        },
+        {
+          "en": "Type the request in Nepali or English (auto-transliterated)",
+          "ne": "नेपाली वा अंग्रेजीमा माग लेख्नुहोस् (स्वतः ट्रान्सलिटरेशन)"
+        },
+        {
+          "en": "Attach list & sign",
+          "ne": "कागजात सूची थपेर हस्ताक्षर"
+        },
+        {
+          "en": "Export / print",
+          "ne": "निर्यात / प्रिन्ट"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Does it support transliteration?",
+            "ne": "ट्रान्सलिटरेशन छ?"
+          },
+          "a": {
+            "en": "Yes — typing in Roman letters shows a Nepali Devanagari hint for legal terms.",
+            "ne": "छ — रोमन अक्षरमा टाइप गर्दा कानुनी शब्दको नेपाली देवनागरी सङ्केत देखिन्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "ghoshana-patra",
+      "cat": "court",
+      "icon": "file-badge",
+      "title": {
+        "en": "Declaration (घोषणापत्र)",
+        "ne": "घोषणापत्र / हलफनामा"
+      },
+      "office": "Court / Notary",
+      "desc": {
+        "en": "Self-declaration and affidavit drafts ready for notary attestation, including source of income and single-status declarations.",
+        "ne": "नोटरी प्रमाणीकरणका लागि तयार आत्मघोषणा तथा हलफनामा — आम्दानी स्रोत र अविवाहित घोषणापत्रसहित।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 4,
+      "docs": 11940,
+      "requirements": [
+        {
+          "en": "Declarant's full name & citizenship no.",
+          "ne": "घोषणाकर्ताको पूरा नाम र नागरिकता नं."
+        },
+        {
+          "en": "Purpose of declaration",
+          "ne": "घोषणाको प्रयोजन"
+        },
+        {
+          "en": "Notary / ward for attestation",
+          "ne": "प्रमाणीकरण गर्ने नोटरी / वडा"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Choose declaration type",
+          "ne": "घोषणाको प्रकार छान्नुहोस्"
+        },
+        {
+          "en": "Fill personal & purpose fields",
+          "ne": "व्यक्तिगत तथा प्रयोजन विवरण भर्नुहोस्"
+        },
+        {
+          "en": "Print on stamp paper / notarise",
+          "ne": "स्ट्याम्प पेपरमा प्रिन्ट गरी नोटरी"
+        },
+        {
+          "en": "Scan & store in your vault",
+          "ne": "स्क्यान गरी भल्टमा सुरक्षित"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Is stamp paper needed?",
+            "ne": "स्ट्याम्प पेपर चाहिन्छ?"
+          },
+          "a": {
+            "en": "For affidavits used in court, yes — usually Rs 50 stamp paper. Simple declarations to a ward office often need only a notary seal.",
+            "ne": "अदालतमा पेश हुने हलफनामाका लागि हो — सामान्यतया रु. ५० को स्ट्याम्प पेपर। वडामा बुझाउने साधारण घोषणापत्रका लागि नोटरी छाप नै पुग्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "board-minute",
+      "cat": "company",
+      "icon": "notebook",
+      "title": {
+        "en": "Board Meeting Minute",
+        "ne": "सञ्चालक समितिको निर्णय (Minute)"
+      },
+      "office": "Internal / OCR",
+      "desc": {
+        "en": "Formal minute with quorum, agenda, resolutions and signature block for every director — Nepali legal wording included.",
+        "ne": "कोरम, कार्यसूची, प्रस्ताव र हस्ताक्षर खण्डसहित औपचारिक निर्णय पुस्तिका — नेपाली कानुनी शब्दावलीसहित।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 5,
+      "docs": 18760,
+      "requirements": [
+        {
+          "en": "Meeting date (BS) & time",
+          "ne": "बैठक मिति (वि.सं.) र समय"
+        },
+        {
+          "en": "Directors present",
+          "ne": "उपस्थित सञ्चालकहरू"
+        },
+        {
+          "en": "Agenda items",
+          "ne": "कार्यसूची"
+        },
+        {
+          "en": "Resolutions passed",
+          "ne": "पारित निर्णयहरू"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Pick a minute template",
+          "ne": "निर्णय ढाँचा छान्नुहोस्"
+        },
+        {
+          "en": "Add agenda & resolutions",
+          "ne": "कार्यसूची र निर्णय थप्नुहोस्"
+        },
+        {
+          "en": "Auto signature block",
+          "ne": "स्वतः हस्ताक्षर खण्ड"
+        },
+        {
+          "en": "Export PDF / DOCX",
+          "ne": "PDF / DOCX निर्यात"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Can it be reused as a template?",
+            "ne": "टेम्प्लेटको रूपमा दोहोर्‍याउन मिल्छ?"
+          },
+          "a": {
+            "en": "Yes — save any minute to My Templates and re-use it for the next meeting with one click.",
+            "ne": "मिल्छ — कुनै पनि निर्णय 'मेरा टेम्प्लेट' मा सुरक्षित गरी अर्को बैठकका लागि एक क्लिकमा दोहोर्‍याउन सकिन्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "pan-vat",
+      "cat": "tax",
+      "icon": "hash",
+      "title": {
+        "en": "PAN / VAT Registration",
+        "ne": "स्थायी लेखा नम्बर / भ्याट दर्ता"
+      },
+      "office": "IRD",
+      "desc": {
+        "en": "IRD application pack for PAN, VAT and excise registration with the required business details and office letter.",
+        "ne": "प्यान, भ्याट तथा अन्तःशुल्क दर्ताका लागि आवश्यक व्यवसाय विवरण र कार्यालय पत्रसहितको राजस्व निवेदन प्याक।"
+      },
+      "free": false,
+      "price": 1000,
+      "mins": 6,
+      "docs": 13420,
+      "requirements": [
+        {
+          "en": "Company registration certificate",
+          "ne": "कम्पनी दर्ता प्रमाणपत्र"
+        },
+        {
+          "en": "MOA / AOA copy",
+          "ne": "प्रवन्धपत्र / नियमावली प्रतिलिपि"
+        },
+        {
+          "en": "Estimated annual turnover",
+          "ne": "अनुमानित वार्षिक कारोबार"
+        },
+        {
+          "en": "Bank account (if any)",
+          "ne": "बैंक खाता (भएमा)"
+        },
+        {
+          "en": "Landlord consent for premises",
+          "ne": "घरधनीको मञ्जुरीनामा"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Generate IRD form + cover letter",
+          "ne": "राजस्व फारम र कभर पत्र तयार"
+        },
+        {
+          "en": "Upload documents at ird.gov.np taxpayer portal",
+          "ne": "ird.gov.np करदाता पोर्टलमा अपलोड"
+        },
+        {
+          "en": "Biometric / photo at the service centre",
+          "ne": "सेवा केन्द्रमा बायोमेट्रिक / फोटो"
+        },
+        {
+          "en": "PAN certificate issued instantly",
+          "ne": "प्यान प्रमाणपत्र तत्काल जारी"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "When is VAT mandatory?",
+            "ne": "भ्याट कहिले अनिवार्य?"
+          },
+          "a": {
+            "en": "When annual turnover crosses Rs 50 lakh (goods) or Rs 20 lakh (services), or immediately for certain notified businesses.",
+            "ne": "वार्षिक कारोबार रु. ५० लाख (वस्तु) वा रु. २० लाख (सेवा) नाघेमा, वा तोकिएका विशेष व्यवसायमा तुरुन्तै।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tax-return",
+      "cat": "tax",
+      "icon": "calculator",
+      "title": {
+        "en": "Annual Tax Return Pack",
+        "ne": "वार्षिक कर रिटर्न प्याक"
+      },
+      "office": "IRD",
+      "desc": {
+        "en": "D-03 style return, audited financial statement cover, self-assessment sheet and the e-filing checklist for Ashadh end.",
+        "ne": "आर्थिक वर्ष सकिँदा चाहिने डि-०३ ढाँचाको रिटर्न, लेखापरीक्षित वित्तीय विवरण कभर, आत्मआकलन पत्रक र इ-फाइलिङ चेकलिस्ट।"
+      },
+      "free": false,
+      "price": 2500,
+      "mins": 15,
+      "docs": 6120,
+      "tag": {
+        "en": "Seasonal",
+        "ne": "मौसमी"
+      },
+      "requirements": [
+        {
+          "en": "Audited financial statements",
+          "ne": "लेखापरीक्षित वित्तीय विवरण"
+        },
+        {
+          "en": "TDS certificates (पनि)",
+          "ne": "अग्रिम कर कट्टी प्रमाणपत्र"
+        },
+        {
+          "en": "Bank statements",
+          "ne": "बैंक विवरण"
+        },
+        {
+          "en": "Depreciation schedule",
+          "ne": "थिग्रेट तालिका"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Import last year's return (auto)",
+          "ne": "गत वर्षको रिटर्न स्वतः आयात"
+        },
+        {
+          "en": "Fill turnover, expenses & tax paid",
+          "ne": "कारोबार, खर्च र बुझाएको कर भर्नुहोस्"
+        },
+        {
+          "en": "System checks against current Finance Act rates",
+          "ne": "प्रणालीले चालु आर्थिक ऐनका दरसँग जाँच्छ"
+        },
+        {
+          "en": "e-File and save the submission receipt",
+          "ne": "इ-फाइल गरी पेश रसिद सुरक्षित"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "What is the deadline?",
+            "ne": "अन्तिम मिति कहिले?"
+          },
+          "a": {
+            "en": "Within 3 months of fiscal year end (Ashwin मसान्त), extendable by 3 months on application.",
+            "ne": "आर्थिक वर्ष समाप्ति भएको ३ महिनाभित्र (असोज मसान्त), निवेदन दिएमा ३ महिना थप सकिन्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "trademark",
+      "cat": "ip",
+      "icon": "badge",
+      "title": {
+        "en": "Trademark Registration",
+        "ne": "ट्रेडमार्क / पेटेन्ट दर्ता"
+      },
+      "office": "DOI",
+      "desc": {
+        "en": "Class search, mark description, power of attorney and the Department of Industry application with fee schedule.",
+        "ne": "वर्ग खोज, चिन्हको विवरण, मुख्तियारनामा र उद्योग विभागको निवेदन दस्तुर तालिकासहित।"
+      },
+      "free": false,
+      "price": 5500,
+      "mins": 14,
+      "docs": 3180,
+      "requirements": [
+        {
+          "en": "Mark image / word",
+          "ne": "चिन्ह (शब्द वा लोगो)"
+        },
+        {
+          "en": "Nice classification (1–45)",
+          "ne": "वर्ग (१–४५)"
+        },
+        {
+          "en": "First use date",
+          "ne": "पहिलो प्रयोग मिति"
+        },
+        {
+          "en": "Applicant & agent details",
+          "ne": "निवेदक र प्रतिनिधि विवरण"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Search existing marks",
+          "ne": "पहिले दर्ता भएका चिन्ह खोज्नुहोस्"
+        },
+        {
+          "en": "Prepare application + POA",
+          "ne": "निवेदन र मुख्तियारनामा तयार"
+        },
+        {
+          "en": "File at DOI, pay per class",
+          "ne": "विभागमा पेश, प्रति वर्ग दस्तुर"
+        },
+        {
+          "en": "Publication → registration certificate",
+          "ne": "राजपत्र प्रकाशन → दर्ता प्रमाणपत्र"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "How long is protection valid?",
+            "ne": "सुरक्षा कति वर्ष?"
+          },
+          "a": {
+            "en": "7 years from registration, renewable every 7 years on payment of the renewal fee.",
+            "ne": "दर्ता मितिबाट ७ वर्ष, नविकरण दस्तुर तिरेर हरेक ७ वर्ष नवीकरण गर्न सकिन्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "court-plaint",
+      "cat": "court",
+      "icon": "scale",
+      "title": {
+        "en": "Court Plaint (फारिसी)",
+        "ne": "अदालती फारिसी / बकसपत्र"
+      },
+      "office": "District Court",
+      "desc": {
+        "en": "Plaint formatted per the Muluki Civil Procedure Code 2074 — parties, cause of action, relief claimed, valuation and jurisdiction.",
+        "ne": "मुलुकी देवानी कार्यविधि संहिता २०७४ अनुसारको फारिसी — पक्ष, दाबीको आधार, मागदाबी, मूल्यांकन र क्षेत्राधिकार।"
+      },
+      "free": false,
+      "price": 3500,
+      "mins": 18,
+      "docs": 2140,
+      "tag": {
+        "en": "Advocate review",
+        "ne": "अधिवक्ता समीक्षा"
+      },
+      "requirements": [
+        {
+          "en": "Plaintiff & defendant details",
+          "ne": "वादी र प्रतिवादी विवरण"
+        },
+        {
+          "en": "Cause of action & dates",
+          "ne": "दाबीको आधार र मिति"
+        },
+        {
+          "en": "Relief claimed & valuation",
+          "ne": "माग दाबी र मूल्यांकन"
+        },
+        {
+          "en": "Evidence / witness list",
+          "ne": "प्रमाण तथा साक्षी सूची"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Choose case type",
+          "ne": "मुद्दाको प्रकार छान्नुहोस्"
+        },
+        {
+          "en": "Draft plaint with statutory clauses",
+          "ne": "ऐनका दफासहित फारिसी मस्यौदा"
+        },
+        {
+          "en": "Attach evidence index",
+          "ne": "प्रमाण सूची संलग्न"
+        },
+        {
+          "en": "Print, sign & file at the court registry",
+          "ne": "प्रिन्ट, हस्ताक्षर गरी दर्ता शाखामा पेश"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Can I file this myself?",
+            "ne": "आफैं पेश गर्न मिल्छ?"
+          },
+          "a": {
+            "en": "Yes for most civil matters, though we recommend an advocate review — KagazSetu can route the draft to a partner advocate.",
+            "ne": "धेरैजसो देवानी मुद्दामा मिल्छ, तर अधिवक्ता समीक्षा सिफारिस गरिन्छ — कागज सेतुले साझेदार अधिवक्तालाई मस्यौदा पठाइदिन सक्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "power-of-attorney",
+      "cat": "court",
+      "icon": "user-check",
+      "title": {
+        "en": "Power of Attorney (मुख्तियारनामा)",
+        "ne": "मुख्तियारनामा"
+      },
+      "office": "Court / Notary",
+      "desc": {
+        "en": "General or special power of attorney with clearly bounded authority, notarisation block and witness signatures.",
+        "ne": "सामान्य वा विशेष मुख्तियारनामा — स्पष्ट अधिकार क्षेत्र, नोटरी खण्ड र साक्षी हस्ताक्षरसहित।"
+      },
+      "free": false,
+      "price": 800,
+      "mins": 5,
+      "docs": 4980,
+      "requirements": [
+        {
+          "en": "Principal & attorney details",
+          "ne": "प्रधान र मुख्तियारको विवरण"
+        },
+        {
+          "en": "Scope of authority",
+          "ne": "अधिकारको क्षेत्र"
+        },
+        {
+          "en": "Validity period",
+          "ne": "मान्य अवधि"
+        },
+        {
+          "en": "Two witnesses",
+          "ne": "दुई जना साक्षी"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Select general or special POA",
+          "ne": "सामान्य वा विशेष छान्नुहोस्"
+        },
+        {
+          "en": "Define scope & limits",
+          "ne": "अधिकार र सीमा तोक्नुहोस्"
+        },
+        {
+          "en": "Notarise & register if immovable property",
+          "ne": "नोटरी गरी अचल सम्पत्ति भएमा दर्ता"
+        },
+        {
+          "en": "Keep scanned copy in vault",
+          "ne": "स्क्यान प्रतिलिपि भल्टमा राख्नुहोस्"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Is registration compulsory?",
+            "ne": "दर्ता अनिवार्य हो?"
+          },
+          "a": {
+            "en": "For POA involving immovable property, registration at the Malpot office is compulsory; otherwise notarisation is enough.",
+            "ne": "अचल सम्पत्ति सम्बन्धी मुख्तियारनामा मालपोत कार्यालयमा दर्ता अनिवार्य छ; अन्य अवस्थामा नोटरी नै पुग्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "rent-agreement",
+      "cat": "contract",
+      "icon": "house",
+      "title": {
+        "en": "House Rent Agreement",
+        "ne": "घर भाडा सम्झौता"
+      },
+      "office": "Ward / Malpot",
+      "desc": {
+        "en": "Landlord-tenant agreement with advance, escalation clause, TDS on rent and ward registration letter.",
+        "ne": "अग्रिम भाडा, वृद्धि व्यवस्था, भाडाको अग्रिम कर कट्टी र वडा दर्ता पत्रसहित घर भाडा सम्झौता।"
+      },
+      "free": true,
+      "price": 0,
+      "mins": 6,
+      "docs": 9310,
+      "requirements": [
+        {
+          "en": "Landlord & tenant citizenship",
+          "ne": "घरधनी र भाडावालको नागरिकता"
+        },
+        {
+          "en": "Monthly rent & advance",
+          "ne": "मासिक भाडा र अग्रिम"
+        },
+        {
+          "en": "Tenure & escalation %",
+          "ne": "अवधि र वृद्धि प्रतिशत"
+        },
+        {
+          "en": "Property details (plot no.)",
+          "ne": "सम्पत्ति विवरण (कित्ता नं.)"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Fill parties & property",
+          "ne": "पक्ष र सम्पत्ति विवरण भर्नुहोस्"
+        },
+        {
+          "en": "Set rent, tenure & deposit",
+          "ne": "भाडा, अवधि र धरौटी तय"
+        },
+        {
+          "en": "Both parties e-sign",
+          "ne": "दुवै पक्षको इ-हस्ताक्षर"
+        },
+        {
+          "en": "Register at ward office (Rs 100–500)",
+          "ne": "वडा कार्यालयमा दर्ता (रु. १००–५००)"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Who pays TDS on rent?",
+            "ne": "भाडाको अग्रिम कर कट्टी कसले?"
+          },
+          "a": {
+            "en": "The tenant must withhold 10% TDS on rent paid to an individual and deposit it at IRD within 25 days of month end.",
+            "ne": "भाडावालले व्यक्तिगत घरधनीलाई तिरेको भाडाबाट १०% अग्रिम कर कट्टी गरी महिना सकिएको २५ दिनभित्र राजस्वमा बुझाउनुपर्छ।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "employment-contract",
+      "cat": "contract",
+      "icon": "briefcase",
+      "title": {
+        "en": "Employment Contract",
+        "ne": "रोजगार सम्झौता"
+      },
+      "office": "Labour Office",
+      "desc": {
+        "en": "Labour Act 2074 compliant appointment letter — probation, working hours, leave, gratuity and termination clauses.",
+        "ne": "श्रम ऐन २०७४ अनुसारको नियुक्ति पत्र — परीक्षणकाल, कार्यसमय, बिदा, उपदान र समाप्ति सम्बन्धी व्यवस्था।"
+      },
+      "free": false,
+      "price": 700,
+      "mins": 7,
+      "docs": 5460,
+      "requirements": [
+        {
+          "en": "Role, grade & salary",
+          "ne": "पद, तह र पारिश्रमिक"
+        },
+        {
+          "en": "Probation period",
+          "ne": "परीक्षणकाल"
+        },
+        {
+          "en": "Working hours & leave",
+          "ne": "कार्यसमय र बिदा"
+        },
+        {
+          "en": "Social Security Fund (SSF) enrolment",
+          "ne": "योगदानमा आधारित सामाजिक सुरक्षा कोष"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Pick employment type",
+          "ne": "रोजगारीको प्रकार छान्नुहोस्"
+        },
+        {
+          "en": "Enter salary & benefits",
+          "ne": "पारिश्रमिक र सुविधा राख्नुहोस्"
+        },
+        {
+          "en": "Clause library auto-inserts statutory minimums",
+          "ne": "ऐनले तोकेका न्यूनतम व्यवस्था स्वतः थपिन्छ"
+        },
+        {
+          "en": "Send for e-signature",
+          "ne": "इ-हस्ताक्षरका लागि पठाउनुहोस्"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "What is minimum wage for 2082/83?",
+            "ne": "२०८२/८३ को न्यूनतम पारिश्रमिक कति?"
+          },
+          "a": {
+            "en": "Rs 17,300 per month as per the Labour Ministry notification — the contract blocks any lower figure.",
+            "ne": "श्रम मन्त्रालयको सूचना अनुसार मासिक रु. १७,३०० — सम्झौतामा यसभन्दा कम राख्न मिल्दैन।"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "labour-audit",
+      "cat": "contract",
+      "icon": "clipboard-check",
+      "title": {
+        "en": "Labour Audit Report",
+        "ne": "श्रम अडिट प्रतिवेदन"
+      },
+      "office": "Labour Office",
+      "desc": {
+        "en": "Annual labour audit filing pack: employee roster, compliance scorecard and the prescribed report format.",
+        "ne": "वार्षिक श्रम अडिट पेश प्याक: कर्मचारी विवरण, अनुपालन स्कोरकार्ड र तोकिएको प्रतिवेदन ढाँचा।"
+      },
+      "free": false,
+      "price": 3000,
+      "mins": 20,
+      "docs": 980,
+      "requirements": [
+        {
+          "en": "Employee list with salary",
+          "ne": "कर्मचारी सूची र तलब"
+        },
+        {
+          "en": "SSF & tax deposit records",
+          "ne": "सामाजिक सुरक्षा कोष र कर बुझाएको अभिलेख"
+        },
+        {
+          "en": "Leave & overtime register",
+          "ne": "बिदा र अतिरिक्त कार्य समय अभिलेख"
+        },
+        {
+          "en": "Safety measures adopted",
+          "ne": "अवलम्बन गरिएका सुरक्षा उपाय"
+        }
+      ],
+      "steps": [
+        {
+          "en": "Import employee roster",
+          "ne": "कर्मचारी विवरण आयात"
+        },
+        {
+          "en": "Answer the compliance questionnaire",
+          "ne": "अनुपालन प्रश्नावलीको उत्तर"
+        },
+        {
+          "en": "System scores & flags gaps",
+          "ne": "प्रणालीले अंक दिई कमजोरी देखाउँछ"
+        },
+        {
+          "en": "Export report & file within fiscal year end",
+          "ne": "प्रतिवेदन निर्यात गरी आर्थिक वर्षभित्र पेश"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "Who must file it?",
+            "ne": "कसले पेश गर्नुपर्छ?"
+          },
+          "a": {
+            "en": "Every establishment employing 10 or more workers must file the labour audit each fiscal year.",
+            "ne": "१० जना वा सोभन्दा बढी कामदार भएका प्रत्येक प्रतिष्ठानले हरेक आर्थिक वर्षमा श्रम अडिट पेश गर्नुपर्छ।"
+          }
+        }
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "id": "free",
+      "name": {
+        "en": "Free",
+        "ne": "निःशुल्क"
+      },
+      "price": {
+        "daily": 0,
+        "weekly": 0,
+        "monthly": 0,
+        "yearly": 0
+      },
+      "quota": {
+        "daily": "Unlimited basic",
+        "weekly": "Unlimited basic",
+        "monthly": "Unlimited basic",
+        "yearly": "Unlimited basic"
+      },
+      "tagline": {
+        "en": "Everyday filings, forever free",
+        "ne": "दैनिक कागजात, सधैं निःशुल्क"
+      },
+      "highlight": false,
+      "features": [
+        {
+          "en": "Unlimited FREE documents (registration application, address change, प्रतिलिपि, निवेदन, minute)",
+          "ne": "असीमित निःशुल्क कागजात (दर्ता निवेदन, ठेगाना परिवर्तन, प्रतिलिपि, निवेदन, निर्णय)"
+        },
+        {
+          "en": "PDF export — 5 per day",
+          "ne": "PDF निर्यात — दिनको ५"
+        },
+        {
+          "en": "Process guides for all 753 offices",
+          "ne": "७५३ कार्यालयका प्रक्रिया निर्देशिका"
+        },
+        {
+          "en": "1 user seat",
+          "ne": "१ प्रयोगकर्ता"
+        },
+        {
+          "en": "Community support",
+          "ne": "समुदाय सहायता"
+        }
+      ],
+      "excluded": [
+        {
+          "en": "DOCX export",
+          "ne": "DOCX निर्यात"
+        },
+        {
+          "en": "Advanced court / tax packs",
+          "ne": "उन्नत अदालत / कर प्याक"
+        },
+        {
+          "en": "Sub-users & teams",
+          "ne": "उप-प्रयोगकर्ता र टोली"
+        }
+      ]
+    },
+    {
+      "id": "starter",
+      "name": {
+        "en": "Starter",
+        "ne": "स्टार्टर"
+      },
+      "price": {
+        "daily": 99,
+        "weekly": 449,
+        "monthly": 1499,
+        "yearly": 12999
+      },
+      "quota": {
+        "daily": "15 advanced docs / day",
+        "weekly": "60 advanced docs / week",
+        "monthly": "400 advanced docs / month",
+        "yearly": "Unlimited + fair use"
+      },
+      "tagline": {
+        "en": "For sole practitioners & new companies",
+        "ne": "एकल व्यावसायिक र नयाँ कम्पनीका लागि"
+      },
+      "highlight": false,
+      "features": [
+        {
+          "en": "Everything in Free",
+          "ne": "निःशुल्क योजनाको सबै"
+        },
+        {
+          "en": "All advanced documents (MOA/AOA, court, tax, trademark)",
+          "ne": "सबै उन्नत कागजात (प्रवन्धपत्र, अदालत, कर, ट्रेडमार्क)"
+        },
+        {
+          "en": "PDF + DOCX export, unlimited",
+          "ne": "असीमित PDF + DOCX निर्यात"
+        },
+        {
+          "en": "Company vault & smart autofill",
+          "ne": "कम्पनी भल्ट र स्मार्ट अटोफिल"
+        },
+        {
+          "en": "Deadline reminders (BS calendar)",
+          "ne": "म्याद सम्झाउने (वि.सं. पात्रो)"
+        },
+        {
+          "en": "3 user seats",
+          "ne": "३ प्रयोगकर्ता"
+        }
+      ],
+      "excluded": [
+        {
+          "en": "API access",
+          "ne": "एपियाई पहुँच"
+        },
+        {
+          "en": "Dedicated manager",
+          "ne": "समर्पित व्यवस्थापक"
+        }
+      ]
+    },
+    {
+      "id": "firm",
+      "name": {
+        "en": "Firm / CA",
+        "ne": "फर्म / चार्टर्ड एकाउन्टेन्ट"
+      },
+      "price": {
+        "daily": 199,
+        "weekly": 899,
+        "monthly": 3499,
+        "yearly": 29999
+      },
+      "quota": {
+        "daily": "40 docs / day",
+        "weekly": "200 docs / week",
+        "monthly": "Unlimited + 25 clients",
+        "yearly": "Unlimited + 250 clients"
+      },
+      "tagline": {
+        "en": "For CA firms, advocates & consultants",
+        "ne": "चार्टर्ड एकाउन्टेन्ट, अधिवक्ता र परामर्शदाताका लागि"
+      },
+      "highlight": true,
+      "badge": {
+        "en": "Most popular",
+        "ne": "लोकप्रिय"
+      },
+      "features": [
+        {
+          "en": "Everything in Starter",
+          "ne": "स्टार्टरको सबै"
+        },
+        {
+          "en": "Multi-client workspace (25 clients)",
+          "ne": "बहु-ग्राहक कार्यक्षेत्र (२५ ग्राहक)"
+        },
+        {
+          "en": "Sub-users with role permissions",
+          "ne": "भूमिका अनुसार उप-प्रयोगकर्ता"
+        },
+        {
+          "en": "White-label PDF header",
+          "ne": "आफ्नै लोगो सहितको PDF"
+        },
+        {
+          "en": "Priority support · WhatsApp",
+          "ne": "प्राथमिक सहायता · ह्वाट्सएप"
+        },
+        {
+          "en": "Audit trail & version history",
+          "ne": "अभिलेख र संस्करण इतिहास"
+        }
+      ],
+      "excluded": [
+        {
+          "en": "Custom template build",
+          "ne": "कस्टम टेम्प्लेट निर्माण"
+        }
+      ]
+    },
+    {
+      "id": "enterprise",
+      "name": {
+        "en": "Enterprise",
+        "ne": "इन्टरप्राइज"
+      },
+      "price": {
+        "daily": 0,
+        "weekly": 0,
+        "monthly": 9999,
+        "yearly": 89999
+      },
+      "quota": {
+        "daily": "—",
+        "weekly": "—",
+        "monthly": "Unlimited everything",
+        "yearly": "Unlimited + SLA"
+      },
+      "tagline": {
+        "en": "Banks, hydropower, groups & NGOs",
+        "ne": "बैंक, जलविद्युत्, समूह तथा संघसंस्थाका लागि"
+      },
+      "highlight": false,
+      "features": [
+        {
+          "en": "Everything in Firm",
+          "ne": "फर्मको सबै"
+        },
+        {
+          "en": "Unlimited clients & seats",
+          "ne": "असीमित ग्राहक र प्रयोगकर्ता"
+        },
+        {
+          "en": "REST API + webhook",
+          "ne": "रेस्ट एपियाई + वेबहुक"
+        },
+        {
+          "en": "SSO & data residency in Nepal",
+          "ne": "एसएसओ र नेपालमै डाटा भण्डारण"
+        },
+        {
+          "en": "99.9% uptime SLA",
+          "ne": "९९.९% अपटाइम एसएलए"
+        },
+        {
+          "en": "Dedicated success manager",
+          "ne": "समर्पित सफलता व्यवस्थापक"
+        }
+      ],
+      "excluded": []
+    }
+  ],
+  "posts": [
+    {
+      "cat": {
+        "en": "कम्पनी ऐन",
+        "ne": "Companies Act"
+      },
+      "title": {
+        "en": "कम्पनी दर्ताको अनलाइन प्रक्रिया २०८२: के के परिवर्तन भयो?",
+        "ne": "Company registration online process 2082: what actually changed?"
+      },
+      "excerpt": {
+        "en": "क्यामिस पोर्टलको नयाँ संस्करणमा नाम स्वीकृति, ई-हस्ताक्षर र दस्तुर भुक्तानीका चरणहरू के फरक छन् — पूरा विश्लेषण।",
+        "ne": "Name approval, e-signature and fee payment in the new CAMIS release — a complete walkthrough of what shifted."
+      },
+      "read": "7 min",
+      "date": {
+        "en": "२०८२ मंसिर १४",
+        "ne": "Dec 2025"
+      },
+      "tone": "brand"
+    },
+    {
+      "cat": {
+        "en": "कर",
+        "ne": "Tax"
+      },
+      "title": {
+        "en": "भ्याट रिटर्न ढिलो भयो भने जरिवाना कति पर्छ?",
+        "ne": "How much penalty for a late VAT return?"
+      },
+      "excerpt": {
+        "en": "प्रति महिना ०.०५% ब्याज वा रु. १,००० — जुन बढी हुन्छ, र थप शुल्कको गणना कसरी गरिन्छ।",
+        "ne": "0.05% interest per month or Rs 1,000 — whichever is higher — plus how additional fees stack up."
+      },
+      "read": "5 min",
+      "date": {
+        "en": "२०८२ मंसिर ०२",
+        "ne": "Dec 2025"
+      },
+      "tone": "warn"
+    },
+    {
+      "cat": {
+        "en": "अनुपालन",
+        "ne": "Compliance"
+      },
+      "title": {
+        "en": "साधारण सभा नगरेका १,२०० कम्पनी कालोसूचीमा",
+        "ne": "1,200 companies blacklisted for skipping the AGM"
+      },
+      "excerpt": {
+        "en": "कार्यालयले असोज मसान्तपछि कारबाही सुरु गर्यो। बर्लीक रिटर्न र सभाको मिति कसरी मिलान गर्ने।",
+        "ne": "OCR began action after Ashwin. How to align your annual return with the AGM date."
+      },
+      "read": "6 min",
+      "date": {
+        "en": "२०८२ कात्तिक २८",
+        "ne": "Nov 2025"
+      },
+      "tone": "crimson"
+    }
+  ],
+  "charter": [
+    {
+      "s": {
+        "en": "कम्पनी नाम स्वीकृति",
+        "ne": "Company name approval"
+      },
+      "t": {
+        "en": "१ कार्य दिन",
+        "ne": "1 working day"
+      },
+      "f": "Rs 100"
+    },
+    {
+      "s": {
+        "en": "प्राइभेट लि. कम्पनी दर्ता",
+        "ne": "Private Ltd. company registration"
+      },
+      "t": {
+        "en": "३ कार्य दिन",
+        "ne": "3 working days"
+      },
+      "f": {
+        "en": "पुँजी अनुसार",
+        "ne": "By capital"
+      }
+    },
+    {
+      "s": {
+        "en": "ठेगाना / नाम परिमार्जन",
+        "ne": "Address / name amendment"
+      },
+      "t": {
+        "en": "३ कार्य दिन",
+        "ne": "3 working days"
+      },
+      "f": "Rs 1,000"
+    },
+    {
+      "s": {
+        "en": "प्रमाणित प्रतिलिपि",
+        "ne": "Certified copy (प्रतिलिपि)"
+      },
+      "t": {
+        "en": "१ कार्य दिन",
+        "ne": "1 working day"
+      },
+      "f": "Rs 200"
+    },
+    {
+      "s": {
+        "en": "शेयर हस्तान्तरण अभिलेख",
+        "ne": "Share transfer record update"
+      },
+      "t": {
+        "en": "५ कार्य दिन",
+        "ne": "5 working days"
+      },
+      "f": "Rs 500"
+    },
+    {
+      "s": {
+        "en": "खारेजी / परिसमापन",
+        "ne": "Deregistration / liquidation"
+      },
+      "t": {
+        "en": "६०–१२० दिन",
+        "ne": "60–120 days"
+      },
+      "f": {
+        "en": "दर्ता अनुसार",
+        "ne": "As filed"
+      }
+    }
+  ],
+  "faqs": [
+    {
+      "q": {
+        "en": "के कागज सेतु सरकारी कार्यालय हो?",
+        "ne": "Is KagazSetu a government office?"
+      },
+      "a": {
+        "en": "होइन। हामी प्राविधिक मञ्च हौं जसले सरकारी ढाँचा अनुसार कागजात तयार पार्छ। अन्तिम निर्णय सम्बन्धित सरकारी कार्यालयको हुन्छ।",
+        "ne": "No. We are a technology platform that prepares documents in official government formats. The final decision always rests with the concerned government office."
+      }
+    },
+    {
+      "q": {
+        "en": "मेरो कागजात कहाँ सुरक्षित रहन्छ?",
+        "ne": "Where is my data stored?"
+      },
+      "a": {
+        "en": "सबै डाटा नेपालमै रहेको डाटा सेन्टरमा भण्डारण गरिन्छ, AES-256 इनक्रिप्शन सहित। तपाईंले कुनै पनि बेला निर्यात वा मेटाउन सक्नुहुन्छ।",
+        "ne": "All data is stored in a Nepal-based data centre with AES-256 encryption. You can export or permanently delete it at any time."
+      }
+    },
+    {
+      "q": {
+        "en": "कुन कागजात निःशुल्क छन्?",
+        "ne": "Which documents are free?"
+      },
+      "a": {
+        "en": "कम्पनी दर्ता निवेदन, ठेगाना परिवर्तन, प्रतिलिपि, निवेदन, घोषणापत्र, बैठकको निर्णय र घर भाडा सम्झौता निःशुल्क सेवा कार्ड हुन् — निःशुल्क योजनामा दिनको एक कागजात। दैनिक वा मासिक सदस्यताले सबै सेवा कार्ड खोल्छ।",
+        "ne": "Company registration application, address change, certified copy, general application, declaration, board minute and rent agreement are the free service cards — the Free plan covers one document per day. A Daily or Monthly subscription unlocks every service card."
+      }
+    },
+    {
+      "q": {
+        "en": "भुक्तानी कसरी गर्ने?",
+        "ne": "How can I pay?"
+      },
+      "a": {
+        "en": "खल्ती, ईसेवा, फोनपे, कनेक्ट आईपीएस, मोबाइल बैंकिङ वा कार्डबाट। भुक्तानी असफल भएमा रकम ३ कार्य दिनभित्र फिर्ता।",
+        "ne": "Khalti, eSewa, PhonePay, Connect IPS, mobile banking or card. Failed payments are refunded within 3 working days."
+      }
+    },
+    {
+      "q": {
+        "en": "नेपालीमा टाइप गर्न आउँदैन भने?",
+        "ne": "What if I cannot type in Nepali?"
+      },
+      "a": {
+        "en": "अंग्रेजीमा टाइप गर्नुहोस् — प्रणालीले कानुनी शब्दहरू नेपालीमा रूपान्तरण सुझाव दिन्छ। तयार कागजात दुवै भाषामा निर्यात गर्न सकिन्छ।",
+        "ne": "Type in English — the system suggests Devanagari transliterations for legal terms. Finished documents can be exported in either language."
+      }
+    },
+    {
+      "q": {
+        "en": "कागजात अदालतमा मान्य हुन्छ?",
+        "ne": "Are the documents valid in court?"
+      },
+      "a": {
+        "en": "हामी मुलुकी देवानी कार्यविधि संहिता २०७४ र कम्पनी ऐन २०६३ का तोकिएका ढाँचा पालना गर्छौं। जटिल मुद्दामा अधिवक्ता समीक्षा सिफारिस गरिन्छ।",
+        "ne": "We follow the formats prescribed by the Muluki Civil Procedure Code 2074 and Companies Act 2063. For complex litigation we recommend advocate review."
+      }
+    }
+  ],
+  "modules": [
+    "Dashboard",
+    "Services",
+    "Templates",
+    "Users",
+    "Roles",
+    "Billing",
+    "Payments",
+    "CMS",
+    "Support",
+    "Audit"
+  ],
+  "perms": [
+    "View",
+    "Create",
+    "Edit",
+    "Delete",
+    "Export",
+    "Approve"
+  ]
+}

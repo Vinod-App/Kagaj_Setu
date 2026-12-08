@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  frontend:
+    name: Frontend — lint + secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Lint
+        run: bun run lint
+      - name: Secret scan (fail on leaked credentials)
+        run: |
+          # .env / .env.local / .env.production … are leaks;
+          # .env.example templates are intentional and safe.
+          if git ls-files | grep -E '^\.env$|\.env\..+$' | grep -v '\.env\.example$'; then exit 1; fi
+          # Databases: the seeded KagazSetu DB + R2 store and the Prisma
+          # db are INTENTIONALLY tracked (sandbox persistence model —
+          # see .gitignore). Any other database file is a mistake.
+          if git ls-files | grep -E '\.(db|sqlite|sqlite3)$' \
+            | grep -v '^mini-services/api/data/' \
+            | grep -v '^db/custom\.db$'; then exit 1; fi
+          if git grep -nE '(sk_live|pk_live|AKIA[0-9A-Z]{16})' -- . ':!*.lock'; then exit 1; fi
+          echo "secret scan clean"
+
+  api:
+    name: API — typecheck + tests + db audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mini-services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Unit + integration tests
+        run: bun run test
+      - name: Database audit (fresh boot integrity)
+        run: |
+          bun run db:migrate:local
+          bun run audit:db

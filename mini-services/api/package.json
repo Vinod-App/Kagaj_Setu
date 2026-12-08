@@ -1,0 +1,34 @@
+{
+  "name": "kagazsetu-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "KagazSetu API — Nepal Government Document Automation SaaS (Cloudflare Workers compatible, dual-runtime: Bun local + Workers deploy)",
+  "scripts": {
+    "audit:db": "bun scripts/audit-db.ts",
+    "backup": "bash scripts/db-backup.sh",
+    "bootstrap": "bun scripts/bootstrap-admin.ts",
+    "db:migrate:local": "bun index.ts --migrate-only",
+    "db:seed:local": "bun index.ts --seed-only",
+    "dev": "bun boot.ts",
+    "seed:extract": "bun scripts/extract-seed.ts",
+    "start": "bun index.ts",
+    "test": "AUTH_RATE_LIMIT_PER_MIN=1000 bun test tests/",
+    "test:integration": "AUTH_RATE_LIMIT_PER_MIN=1000 bun test tests/integration.test.ts",
+    "test:unit": "bun test tests/unit.test.ts",
+    "typecheck": "tsc --noEmit",
+    "verify:phase5": "bun scripts/verify-phase5.ts",
+    "verify:phase6": "bun scripts/verify-phase6.ts",
+    "verify:three-plans": "bun scripts/verify-three-plans.ts",
+    "verify:qr-payments": "bun scripts/verify-phase9-qr.ts"
+  },
+  "dependencies": {
+    "docx": "9",
+    "hono": "^4.13.19",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  }
+}

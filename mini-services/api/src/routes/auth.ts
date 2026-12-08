@@ -1,0 +1,1119 @@
+/* ═══════════════════════════════════════════════════════════════
+   /api/v1/auth — complete Phase 2 authentication module
+
+   Endpoints
+   ─────────
+   POST   /register             email+password OR phone+registration_token
+   POST   /login                identifier (email|phone) + password (lockout)
+   POST   /logout               revoke current session, clear cookies
+   POST   /logout-all           revoke every session
+   GET    /me                   profile + roles + permissions + restrictions
+   PATCH  /me                   update profile / account type / phone
+   POST   /verify-email         consume an email verification token
+   POST   /resend-verification   (authenticated) new verification token
+   POST   /otp/request          6-digit OTP → login (known phone) or
+                                registration (unknown phone)
+   POST   /otp/verify           verify code → session | registration token
+   POST   /forgot-password      always 200; token created when account exists
+   POST   /reset-password       consume reset token, rotate all sessions
+   POST   /change-password      (authenticated) rotate other sessions
+   GET    /sessions             active session list (current flagged)
+   DELETE /sessions/:id         revoke one session
+   POST   /bootstrap            one-time Super Admin setup (env-protected)
+
+   Security properties
+   ────────────────────
+   • HttpOnly SameSite cookies; tokens never returned to JS on the
+     browser path (dev helpers below expose one-time tokens ONLY in
+     the development environment so flows are testable without an
+     email/SMS provider).
+   • Generic credentials errors; no account enumeration on
+     forgot-password.
+   • Login lockout via login_attempts (5 failures / 15 min default).
+   • OTP + verification + reset tokens stored as sha256 hashes with
+     expiry, attempt caps and single-use consumption.
+   • Every flow writes a semantic audit event.
+   ═══════════════════════════════════════════════════════════════ */
+
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import { z } from 'zod';
+import type { AppEnv, D1Database, Env } from '../types';
+import { ACCOUNT_TYPES } from '../types';
+import { ok } from '../lib/response';
+import { AppError } from '../lib/errors';
+import { EMAIL_PATTERN, looksLikeEmail, normalizeNepaliPhone, parseJsonBody } from '../lib/validation';
+import {
+  hashPassword,
+  verifyPassword,
+  randomToken,
+  randomNumericCode,
+  sha256Hex,
+  timingSafeEqualStrings
+} from '../lib/crypto';
+import {
+  createSession,
+  clearAuthCookies,
+  loadEffectivePermissions,
+  loadModuleRestrictions,
+  loadRoles,
+  loginLockoutMsFromEnv,
+  loginMaxFailuresFromEnv,
+  otpMaxAttemptsFromEnv,
+  otpTtlSecondsFromEnv,
+  passwordResetTtlMsFromEnv,
+  PUBLIC_USER_COLUMNS,
+  requireAuth,
+  revokeAllUserSessions,
+  revokeSession
+} from '../lib/auth';
+import type { PublicUser } from '../lib/auth';
+import { checkRateLimit, clientIp, rateLimitPerIp } from '../lib/ratelimit';
+import { uuid } from '../lib/ids';
+import { logSecurityEvent } from '../lib/audit';
+
+const auth = new Hono<AppEnv>();
+
+/* Auth requests per minute per IP (module bucket). Default 30; raise
+   via AUTH_RATE_LIMIT_PER_MIN when running automated verification. */
+const AUTH_RATE_LIMIT_PER_MIN = (() => {
+  const n = Number(process.env.AUTH_RATE_LIMIT_PER_MIN ?? 30);
+  return Number.isInteger(n) && n >= 5 && n <= 1000 ? n : 30;
+})();
+auth.use('*', rateLimitPerIp(AUTH_RATE_LIMIT_PER_MIN, 60_000, 'auth'));
+
+const isDev = (env: Pick<Env, 'ENVIRONMENT'> | undefined): boolean => (env?.ENVIRONMENT ?? 'development') !== 'production';
+
+/* ── shared helpers ─────────────────────────────────────────── */
+
+interface PasswordUserRow {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  password_hash: string;
+  full_name: string;
+  status: string;
+  account_type: string;
+  must_change_password: number;
+  password_set_at: string | null;
+}
+
+async function findUserByIdentifier(db: D1Database, identifier: string): Promise<PasswordUserRow | null> {
+  const trimmed = identifier.trim();
+  if (looksLikeEmail(trimmed)) {
+    return db
+      .prepare('SELECT * FROM users WHERE email = ?')
+      .bind(trimmed.toLowerCase())
+      .first<PasswordUserRow>();
+  }
+  const phone = normalizeNepaliPhone(trimmed);
+  if (!phone) return null;
+  return db.prepare('SELECT * FROM users WHERE phone = ?').bind(phone).first<PasswordUserRow>();
+}
+
+async function publicUser(db: D1Database, id: string): Promise<PublicUser | null> {
+  return db
+    .prepare(`SELECT ${PUBLIC_USER_COLUMNS} FROM users WHERE id = ?`)
+    .bind(id)
+    .first<PublicUser>();
+}
+
+async function activeSessionCount(db: D1Database, userId: string): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM user_sessions
+        WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?`
+    )
+    .bind(userId, new Date().toISOString())
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+async function issueSessionAndRespond(c: Context<AppEnv>, db: D1Database, userId: string) {
+  const session = await createSession(db, userId, c, c.env);
+  const user = c.get('user');
+  if (user) user.sessionId = session.sessionId;
+  return session;
+}
+
+/* Lockout bookkeeping ────────────────────────────────────────── */
+
+async function recordLoginAttempt(
+  db: D1Database,
+  identifier: string,
+  userId: string | null,
+  ip: string,
+  success: boolean
+): Promise<void> {
+  await db
+    .prepare('INSERT INTO login_attempts (id, identifier, user_id, ip_address, success, created_at) VALUES (?,?,?,?,?,?)')
+    .bind(uuid(), identifier.toLowerCase(), userId, ip, success ? 1 : 0, new Date().toISOString())
+    .run();
+}
+
+async function recentFailureCount(db: D1Database, identifier: string, windowMs: number): Promise<{ count: number; firstAt: number | null }> {
+  const since = new Date(Date.now() - windowMs).toISOString();
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n, MIN(created_at) AS first_at FROM login_attempts
+        WHERE identifier = ? AND success = 0 AND created_at > ?`
+    )
+    .bind(identifier.toLowerCase(), since)
+    .first<{ n: number; first_at: string | null }>();
+  return {
+    count: row?.n ?? 0,
+    firstAt: row?.first_at ? Date.parse(row.first_at) : null
+  };
+}
+
+/* Verification / reset token helpers ─────────────────────────── */
+
+type TokenType = 'email_verify' | 'password_reset';
+
+async function createVerificationToken(
+  db: D1Database,
+  userId: string,
+  type: TokenType,
+  ttlMs: number,
+  ip: string | null
+): Promise<string> {
+  const token = randomToken();
+  const tokenHash = await sha256Hex(token);
+  await db
+    .prepare(
+      `INSERT INTO verification_tokens (id, user_id, type, token_hash, expires_at, requested_ip, created_at)
+       VALUES (?,?,?,?,?,?,?)`
+    )
+    .bind(
+      uuid(),
+      userId,
+      type,
+      tokenHash,
+      new Date(Date.now() + ttlMs).toISOString(),
+      ip,
+      new Date().toISOString()
+    )
+    .run();
+  return token;
+}
+
+async function consumeVerificationToken(
+  db: D1Database,
+  token: string,
+  type: TokenType
+): Promise<{ user_id: string } | null> {
+  const tokenHash = await sha256Hex(token);
+  const row = await db
+    .prepare(
+      `SELECT id, user_id, expires_at, consumed_at FROM verification_tokens
+        WHERE token_hash = ? AND type = ?`
+    )
+    .bind(tokenHash, type)
+    .first<{ id: string; user_id: string; expires_at: string; consumed_at: string | null }>();
+  if (!row || row.consumed_at || Date.parse(row.expires_at) <= Date.now()) return null;
+  await db
+    .prepare('UPDATE verification_tokens SET consumed_at = ? WHERE id = ?')
+    .bind(new Date().toISOString(), row.id)
+    .run();
+  return { user_id: row.user_id };
+}
+
+/* ── POST /register ──────────────────────────────────────────── */
+
+const registerSchema = z
+  .object({
+    full_name: z.string().min(1, 'full_name is required').max(200),
+    email: z.string().regex(EMAIL_PATTERN, 'A valid email address is required').optional(),
+    password: z.string().min(8, 'Password must be at least 8 characters').max(200).optional(),
+    phone: z.string().min(6).max(20).optional(),
+    registration_token: z.string().min(20).max(200).optional(),
+    account_type: z.enum(ACCOUNT_TYPES).optional(),
+    locale: z.enum(['en', 'ne']).optional()
+  })
+  .refine((v) => Boolean(v.email && v.password) || Boolean(v.phone && v.registration_token), {
+    message: 'Provide email+password, or phone+registration_token (from /auth/otp/verify)'
+  });
+
+auth.post('/register', async (c) => {
+  const body = await parseJsonBody(c, registerSchema);
+  const db = c.env.DB;
+  const now = new Date().toISOString();
+  const accountType = body.account_type ?? 'individual';
+  const email = body.email?.trim().toLowerCase();
+  const userId = uuid();
+  const devOut: Record<string, unknown> = {};
+
+  let phone: string | null = null;
+  let phoneVerified = false;
+
+  if (email) {
+    /* ── email + password registration ── */
+    const emailTaken = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+    if (emailTaken) throw new AppError('CONFLICT', 'An account with this email already exists');
+
+    const passwordHash = await hashPassword(body.password!, undefined);
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO users (id, email, phone, password_hash, full_name, locale, account_type,
+                               email_verified_at, phone_verified_at, must_change_password, password_set_at,
+                               status, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+        )
+        .bind(userId, email, null, passwordHash, body.full_name.trim(), body.locale ?? 'en', accountType,
+              null, null, 0, now, 'active', now, now),
+      db
+        .prepare(`INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = 'customer'`)
+        .bind(userId)
+    ]);
+    /* verification token AFTER the user row exists (FK) */
+    const verifyToken = await createVerificationToken(db, userId, 'email_verify', 24 * 3_600_000, clientIp(c));
+    if (isDev(c.env)) devOut.dev_verification_token = verifyToken;
+
+    await logSecurityEvent(db, {
+      actorUserId: userId,
+      action: 'auth.register',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { method: 'email', email }
+    });
+  } else {
+    /* ── phone + OTP registration token ── */
+    phone = normalizeNepaliPhone(body.phone!);
+    if (!phone) throw new AppError('VALIDATION_ERROR', 'A valid Nepali mobile number is required');
+    const rawToken = body.registration_token!.trim();
+    const tokenHash = await sha256Hex(rawToken);
+    const regRow = await db
+      .prepare(
+        `SELECT id, phone, expires_at, consumed_at FROM registration_tokens
+          WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ?`
+      )
+      .bind(tokenHash, now)
+      .first<{ id: string; phone: string; expires_at: string; consumed_at: string | null }>();
+    if (!regRow) throw new AppError('UNAUTHORIZED', 'Registration token is invalid or expired — request a new OTP');
+    if (regRow.phone !== phone) throw new AppError('UNAUTHORIZED', 'Registration token was issued for a different phone number');
+    const phoneTaken = await db.prepare('SELECT id FROM users WHERE phone = ?').bind(phone).first();
+    if (phoneTaken) throw new AppError('CONFLICT', 'An account with this phone number already exists');
+
+    /* Passwordless account: a random unusable secret is stored; the
+       owner sets a real one later via change-password (no current
+       password required while password_set_at IS NULL). */
+    const randomSecret = randomToken();
+    const passwordHash = await hashPassword(randomSecret, undefined);
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO users (id, email, phone, password_hash, full_name, locale, account_type,
+                               email_verified_at, phone_verified_at, must_change_password, password_set_at,
+                               status, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+        )
+        .bind(userId, null, phone, passwordHash, body.full_name.trim(), body.locale ?? 'en', accountType,
+              null, now, 0, null, 'active', now, now),
+      db
+        .prepare(`INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = 'customer'`)
+        .bind(userId),
+      db.prepare('UPDATE registration_tokens SET consumed_at = ? WHERE id = ?').bind(now, regRow.id)
+    ]);
+    phoneVerified = true;
+    await logSecurityEvent(db, {
+      actorUserId: userId,
+      action: 'auth.register',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { method: 'phone_otp', phone }
+    });
+  }
+
+  await issueSessionAndRespond(c, db, userId);
+  const roles = await loadRoles(db, userId);
+  c.set('user', {
+    id: userId,
+    email: email ?? null,
+    full_name: body.full_name.trim(),
+    status: 'active',
+    sessionId: (c.get('user')?.sessionId ?? ''),
+    roles,
+    permissions: [],
+    restrictedModules: [],
+    accountType: accountType,
+    mustChangePassword: false,
+    authVia: 'cookie'
+  });
+
+  const user = await publicUser(db, userId);
+  return ok(c, { user: { ...user, roles }, ...devOut }, null, 201);
+});
+
+/* ── POST /login ─────────────────────────────────────────────── */
+
+const loginSchema = z.object({
+  identifier: z.string().min(3, 'Email or mobile number is required').max(200),
+  password: z.string().min(1, 'Password is required').max(200),
+  /* Which door is this sign-in coming from?
+     • "public" — navbar Login button (visitor screen): staff accounts
+       are refused here and pointed to the footer Office Admin button.
+     • "office" — footer Office Admin button (Admin Console entrance):
+       visitor (customer-only) accounts are refused.
+     Absent → legacy behaviour (no gate), e.g. scripts/tests. */
+  portal: z.enum(['public', 'office']).optional()
+});
+
+
+auth.post('/login', async (c) => {
+  const body = await parseJsonBody(c, loginSchema);
+  const db = c.env.DB;
+  const identifier = body.identifier.trim();
+  const ip = clientIp(c);
+
+  /* Brute-force lockout (identifier-keyed, IP recorded) */
+  const { count, firstAt } = await recentFailureCount(db, identifier, loginLockoutMsFromEnv(c.env));
+  const maxFailures = loginMaxFailuresFromEnv(c.env);
+  if (count >= maxFailures && firstAt !== null) {
+    const retryInMin = Math.max(1, Math.ceil((firstAt + loginLockoutMsFromEnv(c.env) - Date.now()) / 60_000));
+    await logSecurityEvent(db, {
+      actorUserId: null,
+      action: 'auth.login.locked',
+      ipAddress: ip,
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { identifier: identifier.toLowerCase(), failures: count }
+    });
+    throw new AppError('ACCOUNT_LOCKED', `Too many failed attempts — try again in ${retryInMin} minute(s)`);
+  }
+
+  const row = await findUserByIdentifier(db, identifier);
+  const passwordOk = row ? await verifyPassword(body.password, row.password_hash) : false;
+
+  if (!row || !passwordOk) {
+    await recordLoginAttempt(db, identifier, row?.id ?? null, ip, false);
+    await logSecurityEvent(db, {
+      actorUserId: row?.id ?? null,
+      action: 'auth.login.failed',
+      ipAddress: ip,
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { identifier: identifier.toLowerCase(), reason: !row ? 'unknown_identifier' : 'bad_password' }
+    });
+    throw new AppError('UNAUTHORIZED', 'Invalid credentials');
+  }
+  if (row.status !== 'active') {
+    await recordLoginAttempt(db, identifier, row.id, ip, false);
+    throw new AppError('FORBIDDEN', `Account is ${row.status}`);
+  }
+
+  /* ── Portal gate ──────────────────────────────────────────────
+     Credentials are correct, but the two entrances stay separate:
+     the navbar Login (public) never opens the Admin Console and the
+     footer Office Admin door never admits visitors. The session is
+     NOT issued on a wrong-portal attempt. */
+  const roles = await loadRoles(db, row.id);
+  const isStaff = roles.some((r) => r !== 'customer');
+  if (body.portal === 'public' && isStaff) {
+    await logSecurityEvent(db, {
+      actorUserId: row.id,
+      action: 'auth.login.wrong_portal',
+      entityType: 'user',
+      entityId: row.id,
+      ipAddress: ip,
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { identifier: identifier.toLowerCase(), portal: 'public', reason: 'staff_account_at_public_door' }
+    });
+    throw new AppError(
+      'STAFF_LOGIN_WRONG_PORTAL',
+      'This is a staff account — the Admin Console is reached with the Office Admin button in the page footer'
+    );
+  }
+  if (body.portal === 'office' && !isStaff) {
+    await logSecurityEvent(db, {
+      actorUserId: row.id,
+      action: 'auth.login.wrong_portal',
+      entityType: 'user',
+      entityId: row.id,
+      ipAddress: ip,
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { identifier: identifier.toLowerCase(), portal: 'office', reason: 'visitor_account_at_office_door' }
+    });
+    throw new AppError(
+      'CUSTOMER_LOGIN_WRONG_PORTAL',
+      'This is a visitor account — please use the Login button in the top navigation'
+    );
+  }
+
+  await recordLoginAttempt(db, identifier, row.id, ip, true);
+  await db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(new Date().toISOString(), row.id).run();
+  await issueSessionAndRespond(c, db, row.id);
+
+  const permissions = await loadEffectivePermissions(db, row.id);
+  c.set('user', {
+    id: row.id,
+    email: row.email,
+    full_name: row.full_name,
+    status: row.status,
+    sessionId: (c.get('user')?.sessionId ?? ''),
+    roles,
+    permissions,
+    restrictedModules: [],
+    accountType: row.account_type,
+    mustChangePassword: row.must_change_password === 1,
+    authVia: 'cookie'
+  });
+
+  await logSecurityEvent(db, {
+    actorUserId: row.id,
+    action: 'auth.login.success',
+    entityType: 'user',
+    entityId: row.id,
+    ipAddress: ip,
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { identifier: identifier.toLowerCase() }
+  });
+
+  const user = await publicUser(db, row.id);
+  return ok(c, { user: { ...user, roles }, permissions });
+});
+
+/* ── POST /logout · POST /logout-all ─────────────────────────── */
+
+auth.post('/logout', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  await revokeSession(c.env.DB, user.sessionId);
+  clearAuthCookies(c, c.env);
+  await logSecurityEvent(c.env.DB, {
+    actorUserId: user.id,
+    action: 'auth.logout',
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { session_id: user.sessionId }
+  });
+  return ok(c, { revoked: true });
+});
+
+auth.post('/logout-all', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const revoked = await revokeAllUserSessions(c.env.DB, user.id);
+  clearAuthCookies(c, c.env);
+  await logSecurityEvent(c.env.DB, {
+    actorUserId: user.id,
+    action: 'auth.logout_all',
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { revoked_sessions: revoked }
+  });
+  return ok(c, { revoked_sessions: revoked });
+});
+
+/* ── GET /me · PATCH /me ─────────────────────────────────────── */
+
+auth.get('/me', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const db = c.env.DB;
+
+  const [profile, roles, permissions, restricted, sessionCount] = await Promise.all([
+    publicUser(db, user.id),
+    loadRoles(db, user.id),
+    loadEffectivePermissions(db, user.id),
+    loadModuleRestrictions(db, user.id),
+    activeSessionCount(db, user.id)
+  ]);
+
+  return ok(c, {
+    user: { ...profile, roles },
+    permissions,
+    restricted_modules: restricted,
+    active_sessions: sessionCount,
+    is_staff: roles.some((r) => r !== 'customer')
+  });
+});
+
+const patchMeSchema = z.object({
+  full_name: z.string().min(1).max(200).optional(),
+  locale: z.enum(['en', 'ne']).optional(),
+  phone: z.string().min(6).max(20).nullable().optional(),
+  account_type: z.enum(ACCOUNT_TYPES).optional()
+});
+
+auth.patch('/me', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const body = await parseJsonBody(c, patchMeSchema);
+  const db = c.env.DB;
+
+  let normalizedPhone: string | null | undefined;
+  if (body.phone !== undefined) {
+    if (body.phone === null || body.phone === '') {
+      normalizedPhone = null;
+    } else {
+      normalizedPhone = normalizeNepaliPhone(body.phone);
+      if (!normalizedPhone) throw new AppError('VALIDATION_ERROR', 'A valid Nepali mobile number is required');
+    }
+    if (normalizedPhone) {
+      const taken = await db
+        .prepare('SELECT id FROM users WHERE phone = ? AND id != ?')
+        .bind(normalizedPhone, user.id)
+        .first();
+      if (taken) throw new AppError('CONFLICT', 'Another account already uses this phone number');
+    }
+  }
+
+  const sets: string[] = ['updated_at = ?'];
+  const params: unknown[] = [new Date().toISOString()];
+  if (body.full_name !== undefined) {
+    sets.push('full_name = ?');
+    params.push(body.full_name.trim());
+  }
+  if (body.locale !== undefined) {
+    sets.push('locale = ?');
+    params.push(body.locale);
+  }
+  if (body.account_type !== undefined) {
+    sets.push('account_type = ?');
+    params.push(body.account_type);
+  }
+  if (normalizedPhone !== undefined) {
+    sets.push('phone = ?', 'phone_verified_at = ?');
+    params.push(normalizedPhone, null); // phone changes require re-verification
+  }
+  params.push(user.id);
+  await db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).bind(...params).run();
+
+  const profile = await publicUser(db, user.id);
+  const roles = await loadRoles(db, user.id);
+  await logSecurityEvent(db, {
+    actorUserId: user.id,
+    action: 'auth.profile_update',
+    entityType: 'user',
+    entityId: user.id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { fields: Object.keys(body) }
+  });
+  return ok(c, { user: { ...profile, roles } });
+});
+
+/* ── Email verification ──────────────────────────────────────── */
+
+auth.post('/verify-email', async (c) => {
+  const body = await parseJsonBody(c, z.object({ token: z.string().min(20).max(200) }));
+  const db = c.env.DB;
+  const consumed = await consumeVerificationToken(db, body.token.trim(), 'email_verify');
+  if (!consumed) throw new AppError('UNAUTHORIZED', 'Verification token is invalid or expired');
+
+  await db
+    .prepare('UPDATE users SET email_verified_at = ?, updated_at = ? WHERE id = ? AND email_verified_at IS NULL')
+    .bind(new Date().toISOString(), new Date().toISOString(), consumed.user_id)
+    .run();
+  await logSecurityEvent(db, {
+    actorUserId: consumed.user_id,
+    action: 'auth.email_verified',
+    entityType: 'user',
+    entityId: consumed.user_id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId')
+  });
+  return ok(c, { verified: true });
+});
+
+auth.post('/resend-verification', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const db = c.env.DB;
+
+  /* 1 verification email per minute per account */
+  const { allowed } = checkRateLimit(`verify:${user.id}`, 1, 60_000);
+  if (!allowed) throw new AppError('RATE_LIMITED', 'A verification email was just sent — try again in a minute');
+
+  const row = await db.prepare('SELECT email, email_verified_at FROM users WHERE id = ?').bind(user.id).first<{ email: string | null; email_verified_at: string | null }>();
+  if (!row?.email) throw new AppError('CONFLICT', 'This account has no email address to verify');
+  if (row.email_verified_at) throw new AppError('CONFLICT', 'Email is already verified');
+
+  const token = await createVerificationToken(db, user.id, 'email_verify', 24 * 3_600_000, clientIp(c));
+  await logSecurityEvent(db, {
+    actorUserId: user.id,
+    action: 'auth.verification_resent',
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId')
+  });
+  return ok(c, {
+    sent: true,
+    ...(isDev(c.env) ? { dev_verification_token: token } : {})
+  });
+});
+
+/* ── Mobile OTP ──────────────────────────────────────────────── */
+
+auth.post('/otp/request', async (c) => {
+  const body = await parseJsonBody(c, z.object({ phone: z.string().min(6).max(20) }));
+  const db = c.env.DB;
+  const phone = normalizeNepaliPhone(body.phone);
+  if (!phone) throw new AppError('VALIDATION_ERROR', 'A valid Nepali mobile number is required');
+
+  /* 3 OTP requests per phone per 10 minutes */
+  const { allowed, retryAfterMs } = checkRateLimit(`otp:${phone}`, 3, 10 * 60_000);
+  if (!allowed) {
+    throw new AppError('RATE_LIMITED', `Too many OTP requests — retry in ${Math.ceil(retryAfterMs / 60_000)} minute(s)`);
+  }
+
+  const existing = await db
+    .prepare('SELECT id, status FROM users WHERE phone = ?')
+    .bind(phone)
+    .first<{ id: string; status: string }>();
+  if (existing && existing.status !== 'active') {
+    throw new AppError('FORBIDDEN', `Account is ${existing.status}`);
+  }
+  const purpose: 'login' | 'registration' = existing ? 'login' : 'registration';
+
+  const code = randomNumericCode(6);
+  const codeHash = await sha256Hex(`${phone}:${code}`);
+  const expiresAt = new Date(Date.now() + otpTtlSecondsFromEnv(c.env) * 1000).toISOString();
+  const now = new Date().toISOString();
+
+  /* supersede any earlier unconsumed codes for this phone */
+  await db
+    .prepare(`UPDATE otp_codes SET consumed_at = ? WHERE phone = ? AND consumed_at IS NULL`)
+    .bind(now, phone)
+    .run();
+  await db
+    .prepare(
+      `INSERT INTO otp_codes (id, phone, user_id, purpose, code_hash, expires_at, attempts, requested_ip, created_at)
+       VALUES (?,?,?,?,?,?,0,?,?)`
+    )
+    .bind(uuid(), phone, existing?.id ?? null, purpose, codeHash, expiresAt, clientIp(c), now)
+    .run();
+
+  await logSecurityEvent(db, {
+    actorUserId: existing?.id ?? null,
+    action: 'auth.otp_requested',
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { phone, purpose }
+  });
+
+  return ok(c, {
+    purpose,
+    expires_in: otpTtlSecondsFromEnv(c.env),
+    /* Dev only — no SMS provider in the sandbox. Production wires an
+       SMS gateway (Sparrow/Himalayan) and never returns the code. */
+    ...(isDev(c.env) ? { dev_otp_code: code } : {})
+  });
+});
+
+auth.post('/otp/verify', async (c) => {
+  const body = await parseJsonBody(
+    c,
+    z.object({
+      phone: z.string().min(6).max(20),
+      code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+      /* same two-door gate as /login ("public" = navbar screen,
+         "office" = footer Office Admin dialog) */
+      portal: z.enum(['public', 'office']).optional()
+    })
+  );
+  const db = c.env.DB;
+  const phone = normalizeNepaliPhone(body.phone);
+  if (!phone) throw new AppError('VALIDATION_ERROR', 'A valid Nepali mobile number is required');
+
+  const row = await db
+    .prepare(
+      `SELECT id, user_id, purpose, code_hash, expires_at, attempts, consumed_at
+         FROM otp_codes
+        WHERE phone = ? AND consumed_at IS NULL AND expires_at > ?
+        ORDER BY created_at DESC LIMIT 1`
+    )
+    .bind(phone, new Date().toISOString())
+    .first<{ id: string; user_id: string | null; purpose: string; code_hash: string; expires_at: string; attempts: number; consumed_at: string | null }>();
+  if (!row) throw new AppError('UNAUTHORIZED', 'No active code for this number — request a new OTP');
+
+  const maxAttempts = otpMaxAttemptsFromEnv(c.env);
+  if (row.attempts >= maxAttempts) {
+    throw new AppError('UNAUTHORIZED', 'Too many wrong attempts — request a new OTP');
+  }
+
+  const codeHash = await sha256Hex(`${phone}:${body.code.trim()}`);
+  if (!timingSafeEqualStrings(codeHash, row.code_hash)) {
+    await db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?').bind(row.id).run();
+    const remaining = maxAttempts - (row.attempts + 1);
+    throw new AppError('UNAUTHORIZED', `Incorrect code${remaining > 0 ? ` — ${remaining} attempt(s) left` : ' — request a new OTP'}`);
+  }
+
+  const now = new Date().toISOString();
+  await db.prepare('UPDATE otp_codes SET consumed_at = ? WHERE id = ?').bind(now, row.id).run();
+
+  if (row.purpose === 'login') {
+    const userRow = row.user_id
+      ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first<PasswordUserRow>()
+      : await db.prepare('SELECT * FROM users WHERE phone = ?').bind(phone).first<PasswordUserRow>();
+    if (!userRow || userRow.status !== 'active') {
+      throw new AppError('FORBIDDEN', `Account is ${userRow?.status ?? 'not active'}`);
+    }
+    /* Portal gate for OTP sign-in (same rule as /login): staff phones
+       cannot authenticate through the public navbar screen, and visitor
+       phones cannot authenticate through the office door. */
+    const otpRoles = await loadRoles(db, userRow.id);
+    const otpIsStaff = otpRoles.some((r) => r !== 'customer');
+    if (body.portal === 'public' && otpIsStaff) {
+      await logSecurityEvent(db, {
+        actorUserId: userRow.id,
+        action: 'auth.login.wrong_portal',
+        entityType: 'user',
+        entityId: userRow.id,
+        ipAddress: clientIp(c),
+        userAgent: c.req.header('user-agent'),
+        requestId: c.get('requestId'),
+        context: { phone, purpose: 'login', portal: 'public', reason: 'staff_account_at_public_door' }
+      });
+      throw new AppError(
+        'STAFF_LOGIN_WRONG_PORTAL',
+        'This is a staff account — the Admin Console is reached with the Office Admin button in the page footer'
+      );
+    }
+    if (body.portal === 'office' && !otpIsStaff) {
+      await logSecurityEvent(db, {
+        actorUserId: userRow.id,
+        action: 'auth.login.wrong_portal',
+        entityType: 'user',
+        entityId: userRow.id,
+        ipAddress: clientIp(c),
+        userAgent: c.req.header('user-agent'),
+        requestId: c.get('requestId'),
+        context: { phone, purpose: 'login', portal: 'office', reason: 'visitor_account_at_office_door' }
+      });
+      throw new AppError(
+        'CUSTOMER_LOGIN_WRONG_PORTAL',
+        'This is a visitor account — please use the Login button in the top navigation'
+      );
+    }
+    await db
+      .prepare('UPDATE users SET phone_verified_at = COALESCE(phone_verified_at, ?), last_login_at = ? WHERE id = ?')
+      .bind(now, now, userRow.id)
+      .run();
+    await issueSessionAndRespond(c, db, userRow.id);
+    const roles = await loadRoles(db, userRow.id);
+    const permissions = await loadEffectivePermissions(db, userRow.id);
+    c.set('user', {
+      id: userRow.id,
+      email: userRow.email,
+      full_name: userRow.full_name,
+      status: userRow.status,
+      sessionId: c.get('user')?.sessionId ?? '',
+      roles,
+      permissions,
+      restrictedModules: [],
+      accountType: userRow.account_type,
+      mustChangePassword: userRow.must_change_password === 1,
+      authVia: 'cookie'
+    });
+    await logSecurityEvent(db, {
+      actorUserId: userRow.id,
+      action: 'auth.otp_verified',
+      entityType: 'user',
+      entityId: userRow.id,
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { phone, purpose: 'login' }
+    });
+    const user = await publicUser(db, userRow.id);
+    return ok(c, { authenticated: true, user: { ...user, roles }, permissions });
+  }
+
+  /* registration purpose → one-time continuation token */
+  const regToken = randomToken();
+  const regHash = await sha256Hex(regToken);
+  await db
+    .prepare(`INSERT INTO registration_tokens (id, phone, token_hash, expires_at, created_at) VALUES (?,?,?,?,?)`)
+    .bind(uuid(), phone, regHash, new Date(Date.now() + 15 * 60_000).toISOString(), now)
+    .run();
+  await logSecurityEvent(db, {
+    actorUserId: null,
+    action: 'auth.otp_verified',
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { phone, purpose: 'registration' }
+  });
+  return ok(c, { authenticated: false, registration_token: regToken });
+});
+
+/* ── Password reset flows ────────────────────────────────────── */
+
+auth.post('/forgot-password', async (c) => {
+  const body = await parseJsonBody(c, z.object({ identifier: z.string().min(3).max(200) }));
+  const db = c.env.DB;
+  const identifier = body.identifier.trim();
+
+  /* 5 requests / hour / identifier */
+  const { allowed } = checkRateLimit(`forgot:${identifier.toLowerCase()}`, 5, 3_600_000);
+  if (!allowed) throw new AppError('RATE_LIMITED', 'Too many reset requests — try again later');
+
+  const row = await findUserByIdentifier(db, identifier);
+  const devOut: Record<string, unknown> = {};
+  if (row && row.status === 'active') {
+    const token = await createVerificationToken(
+      db,
+      row.id,
+      'password_reset',
+      passwordResetTtlMsFromEnv(c.env),
+      clientIp(c)
+    );
+    if (isDev(c.env)) devOut.dev_reset_token = token;
+    await logSecurityEvent(db, {
+      actorUserId: row.id,
+      action: 'auth.password_reset_requested',
+      entityType: 'user',
+      entityId: row.id,
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId')
+    });
+  }
+  /* Always the same generic answer — no account enumeration. */
+  return ok(c, {
+    message: 'If an account exists for that email or phone, a password reset link has been sent.',
+    ...devOut
+  });
+});
+
+auth.post('/reset-password', async (c) => {
+  const body = await parseJsonBody(
+    c,
+    z.object({
+      token: z.string().min(20).max(200),
+      new_password: z.string().min(8, 'Password must be at least 8 characters').max(200)
+    })
+  );
+  const db = c.env.DB;
+  const consumed = await consumeVerificationToken(db, body.token.trim(), 'password_reset');
+  if (!consumed) throw new AppError('UNAUTHORIZED', 'Reset token is invalid or expired');
+
+  const passwordHash = await hashPassword(body.new_password, undefined);
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `UPDATE users SET password_hash = ?, password_set_at = ?, must_change_password = 0, updated_at = ? WHERE id = ?`
+    )
+    .bind(passwordHash, now, now, consumed.user_id)
+    .run();
+  const revoked = await revokeAllUserSessions(db, consumed.user_id);
+
+  await logSecurityEvent(db, {
+    actorUserId: consumed.user_id,
+    action: 'auth.password_reset',
+    entityType: 'user',
+    entityId: consumed.user_id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { revoked_sessions: revoked }
+  });
+  return ok(c, { reset: true, revoked_sessions: revoked });
+});
+
+auth.post('/change-password', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const body = await parseJsonBody(
+    c,
+    z.object({
+      current_password: z.string().max(200).optional(),
+      new_password: z.string().min(8, 'Password must be at least 8 characters').max(200)
+    })
+  );
+  const db = c.env.DB;
+
+  const row = await db
+    .prepare('SELECT password_hash, password_set_at FROM users WHERE id = ?')
+    .bind(user.id)
+    .first<{ password_hash: string; password_set_at: string | null }>();
+  if (!row) throw new AppError('NOT_FOUND', 'User not found');
+
+  if (row.password_set_at !== null) {
+    /* password exists → the current one must be presented */
+    if (!body.current_password || !(await verifyPassword(body.current_password, row.password_hash))) {
+      throw new AppError('UNAUTHORIZED', 'Current password is incorrect');
+    }
+  }
+  /* password_set_at IS NULL → OTP-only account setting its first password. */
+
+  const passwordHash = await hashPassword(body.new_password, undefined);
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `UPDATE users SET password_hash = ?, password_set_at = ?, must_change_password = 0, updated_at = ? WHERE id = ?`
+    )
+    .bind(passwordHash, now, now, user.id)
+    .run();
+  const revoked = await revokeAllUserSessions(db, user.id, user.sessionId);
+
+  await logSecurityEvent(db, {
+    actorUserId: user.id,
+    action: 'auth.password_change',
+    entityType: 'user',
+    entityId: user.id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { revoked_other_sessions: revoked }
+  });
+  return ok(c, { changed: true, revoked_other_sessions: revoked });
+});
+
+/* ── Session management ──────────────────────────────────────── */
+
+auth.get('/sessions', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const rows = (
+    await c.env.DB
+      .prepare(
+        `SELECT id, ip_address, user_agent, created_at, expires_at
+           FROM user_sessions
+          WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?
+          ORDER BY created_at DESC`
+      )
+      .bind(user.id, new Date().toISOString())
+      .all()
+  ).results.map((row) => ({
+    id: row.id,
+    ip_address: row.ip_address,
+    user_agent: row.user_agent,
+    created_at: row.created_at,
+    expires_at: row.expires_at,
+    current: row.id === user.sessionId
+  }));
+  return ok(c, rows);
+});
+
+auth.delete('/sessions/:id', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const id = c.req.param('id');
+  const row = await c.env.DB
+    .prepare('SELECT id FROM user_sessions WHERE id = ? AND user_id = ?')
+    .bind(id, user.id)
+    .first();
+  if (!row) throw new AppError('NOT_FOUND', 'Session not found');
+  await revokeSession(c.env.DB, id);
+  if (id === user.sessionId) clearAuthCookies(c, c.env);
+  await logSecurityEvent(c.env.DB, {
+    actorUserId: user.id,
+    action: 'auth.session_revoked',
+    entityType: 'session',
+    entityId: id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId')
+  });
+  return ok(c, { revoked: true });
+});
+
+/* ── Super Admin bootstrap (one-time, env-protected) ─────────── */
+
+const bootstrapSchema = z.object({
+  setup_token: z.string().min(10).max(200),
+  email: z.string().regex(EMAIL_PATTERN, 'A valid email address is required'),
+  password: z.string().min(10, 'Bootstrap password must be at least 10 characters').max(200),
+  full_name: z.string().min(1).max(200)
+});
+
+auth.post('/bootstrap', async (c) => {
+  const body = await parseJsonBody(c, bootstrapSchema);
+  const db = c.env.DB;
+
+  const expected = c.env.BOOTSTRAP_TOKEN;
+  if (!expected) {
+    throw new AppError('FORBIDDEN', 'Bootstrap is disabled — set BOOTSTRAP_TOKEN in the environment to use it');
+  }
+  if (!timingSafeEqualStrings(body.setup_token, expected)) {
+    await logSecurityEvent(db, {
+      actorUserId: null,
+      action: 'auth.bootstrap.denied',
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { email: body.email.toLowerCase() }
+    });
+    throw new AppError('FORBIDDEN', 'Invalid setup token');
+  }
+
+  /* One-time: refuse as soon as any super_admin exists. */
+  const existingSuper = await db
+    .prepare(
+      `SELECT 1 AS one FROM user_roles ur JOIN roles r ON r.id = ur.role_id
+        WHERE r.slug = 'super_admin' LIMIT 1`
+    )
+    .first();
+  if (existingSuper) throw new AppError('CONFLICT', 'A Super Admin already exists — bootstrap is permanently closed');
+
+  const email = body.email.trim().toLowerCase();
+  const emailTaken = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  if (emailTaken) throw new AppError('CONFLICT', 'A user with this email already exists');
+
+  const passwordHash = await hashPassword(body.password, undefined);
+  const userId = uuid();
+  const now = new Date().toISOString();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO users (id, email, phone, password_hash, full_name, locale, account_type,
+                             email_verified_at, phone_verified_at, must_change_password, password_set_at,
+                             status, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+      )
+      .bind(userId, email, null, passwordHash, body.full_name.trim(), 'en', 'individual', now, null, 0, now, 'active', now, now),
+    db
+      .prepare(`INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = 'super_admin'`)
+      .bind(userId)
+  ]);
+
+  await issueSessionAndRespond(c, db, userId);
+  const roles = await loadRoles(db, userId);
+  c.set('user', {
+    id: userId,
+    email,
+    full_name: body.full_name.trim(),
+    status: 'active',
+    sessionId: c.get('user')?.sessionId ?? '',
+    roles,
+    permissions: [],
+    restrictedModules: [],
+    accountType: 'individual',
+    mustChangePassword: false,
+    authVia: 'cookie'
+  });
+
+  await logSecurityEvent(db, {
+    actorUserId: userId,
+    actorType: 'system',
+    action: 'auth.bootstrap',
+    entityType: 'user',
+    entityId: userId,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { email }
+  });
+
+  const user = await publicUser(db, userId);
+  return ok(c, { user: { ...user, roles }, bootstrapped: true }, null, 201);
+});
+
+export default auth;

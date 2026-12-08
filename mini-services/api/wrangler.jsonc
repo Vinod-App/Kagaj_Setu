@@ -1,0 +1,55 @@
+// KagazSetu API — Cloudflare Workers configuration.
+// Local development does NOT use this file (see index.ts + .env.example);
+// it is used only when deploying to Cloudflare.
+//
+// Before first deploy:
+//   1. `wrangler d1 create kagazsetu`      -> put the returned id in database_id below
+//   2. `wrangler r2 bucket create kagazsetu-documents` -> put the bucket name below
+//   3. `wrangler d1 migrations apply kagazsetu --remote` (migrations_dir below)
+//   4. `wrangler secret put BOOTSTRAP_TOKEN`   (required for the one-time
+//      Super Admin bootstrap — NEVER a plaintext var; see scripts/bootstrap-admin.ts)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kagazsetu-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-01-15",
+  "observability": { "enabled": true },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "API_VERSION": "v1",
+    // CORS_ORIGINS MUST list EVERY origin the frontend is served from
+    // (custom domain, www subdomain, preview/staging, Cloudflare Pages
+    // default domain). Comma-separated, no trailing slash. Cookie auth
+    // requires credentials:true (already set in code), so '*' is not
+    // allowed in production.
+    "CORS_ORIGINS": "https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
+    "PBKDF2_ITERATIONS": "100000",
+    "SESSION_TTL_HOURS": "168",
+    "LOG_LEVEL": "info",
+    // Phase 2 auth tuning (see .env.example for semantics)
+    "OTP_TTL_SECONDS": "300",
+    "OTP_MAX_ATTEMPTS": "5",
+    "LOGIN_MAX_FAILURES": "5",
+    "LOGIN_LOCKOUT_MINUTES": "15",
+    "PASSWORD_RESET_TTL_MINUTES": "60",
+    "MAX_SESSIONS_PER_USER": "10",
+    "COOKIE_SECURE": "true",
+    "COOKIE_SAMESITE": "None"
+    // BOOTSTRAP_TOKEN is a SECRET, not a var:
+    //   wrangler secret put BOOTSTRAP_TOKEN
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kagazsetu",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "src/db/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "REPLACE_WITH_YOUR_R2_BUCKET_NAME"
+    }
+  ]
+}

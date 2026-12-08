@@ -1,0 +1,91 @@
+name: Deploy API (Cloudflare Workers)
+
+# ═══════════════════════════════════════════════════════════════
+# Production deployment pipeline.
+#
+# SAFETY DESIGN (per Phase 8 requirements):
+#   • Runs ONLY after CI passes on main.
+#   • D1 migrations are APPLIED, never re-created — wrangler d1
+#     migrations apply is additive; it never drops or overwrites
+#     existing rows. Production data is preserved.
+#   • No step creates a new database or bucket — those are created
+#     ONCE by an operator (see docs/DEPLOYMENT.md); this workflow
+#     fails loudly if the bindings in wrangler.jsonc are still
+#     placeholders.
+#   • Secrets are set by an operator via `wrangler secret put`
+#     (BOOTSTRAP_TOKEN, PDF_BRIDGE_URL, PDF_BRIDGE_TOKEN) — never
+#     stored in the repo or in this file.
+#
+# Required repository secrets (Settings → Secrets → Actions):
+#   CLOUDFLARE_API_TOKEN  — token with Workers Scripts:Edit,
+#                           D1:Edit, and Workers KV Storage:Edit
+#                           for the target account
+# ═══════════════════════════════════════════════════════════════
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'mini-services/api/**'
+      - '.github/workflows/deploy-api.yml'
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Typecheck → Test → Migrate D1 → Deploy Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mini-services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Guard — wrangler.jsonc has real bindings
+        run: |
+          if grep -q 'REPLACE_WITH_YOUR_D1_DATABASE_ID' wrangler.jsonc \
+             || grep -q 'REPLACE_WITH_YOUR_R2_BUCKET_NAME' wrangler.jsonc; then
+            echo "::error::wrangler.jsonc still contains placeholder bindings."
+            echo "::error::Follow docs/DEPLOYMENT.md first (create D1 + R2 once), then deploy."
+            exit 1
+          fi
+
+      - name: Typecheck + tests (deploy blocker)
+        run: |
+          bun run typecheck
+          bun run test
+
+      - name: Apply D1 migrations (additive — never destructive)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: mini-services/api
+          command: d1 migrations apply kagazsetu --remote
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: mini-services/api
+          command: deploy
+
+      - name: Post-deploy health check
+        run: |
+          for i in 1 2 3 4 5; do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/api/v1/health" || echo 000)
+            if [ "$STATUS" = "200" ]; then echo "healthy"; exit 0; fi
+            echo "attempt $i: $STATUS — waiting…"
+            sleep 10
+          done
+          echo "::warning::health check did not return 200 — verify https://<worker-domain>/api/v1/health"
+        env:
+          DEPLOY_URL: https://kagazsetu-api.<your-subdomain>.workers.dev

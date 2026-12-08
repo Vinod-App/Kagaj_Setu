@@ -1,0 +1,107 @@
+Phase 7 verification — KagazSetu admin operations
+
+  ✓ GET /admin/stats responds 200
+  ✓ All 12 KPIs + revenue present as numbers — 13 metrics
+  ✓ Top services ranked from DB — 5 services
+  ✓ Monthly series has no null months — [{"month":"2026-11","users":11,"documents":0,"revenue_npr":19851}]
+  ✓ Plan mix from active subscriptions
+  ✓ User list with roles
+  ✓ demo user found
+  ✓ Search narrows results
+  ✓ Status filter accepted
+  ✓ 360° profile aggregate
+  ✓ Profile includes lifetime value
+  ✓ Suspend with reason accepted
+  ✓ Suspended user cannot log in — login → 403
+  ✓ account.suspended notification delivered in-app — 5 suspension notification(s) in outbox
+  ✓ user.suspended audit event recorded
+  ✓ Restoration works
+  ✓ account.restored notification delivered
+  ✓ Self-suspension refused
+  ✓ Staff account created with role + department
+  ✓ Staff list filterable by role
+  ✓ Staff roles + designation updated
+  ✓ Staff activity log accessible
+  ✓ Reset access revokes sessions
+  ✓ Staff suspension revokes sessions
+  ✓ staff.* audit events recorded
+  ✓ Custom role created with base copy — copied 5
+  ✓ Permission matrix save persists
+  ✓ Role catalogue reflects changes
+  ✓ System role conflict refused (409)
+  ✓ Unknown permission refused
+  ✓ role.permissions_updated audit event
+  ✓ Admin sees ALL user invoices
+  ✓ Customer sees only own invoices
+  ✓ Gateway status + config flags
+  ✓ Billing stats (financial dashboard)
+  ✓ CSV financial statement
+  ✓ CMS pages module mounted
+  ✓ Home page sections resolve
+  ✓ Preview mode accessible to admins
+  ✓ Template catalogue (NE+EN)
+  ✓ Template editing persists
+  ✓ Audience sizes computed from DB
+  ✓ Broadcast fan-out writes rows — 14 rows to 7 recipients
+  ✓ Outbox + delivery statuses — email in log mode = honest dry-run
+  ✓ User inbox receives broadcast
+  ✓ Unread counter in inbox meta
+  ✓ Mark single notification read
+  ✓ Mark all read
+  ✓ Dispatch-due is idempotent per day — run1: 0c/0p, run2: 0c/0p
+  ✓ User creates ticket (TKT number) — TKT-20261118-0006
+  ✓ Admin lists all tickets (scope=all)
+  ✓ User sees own ticket only
+  ✓ Staff reply with file attachment (R2)
+  ✓ Assign + status + priority update
+  ✓ Thread includes staff reply + system trail — 4 rows
+  ✓ Ticket owner notified of reply
+  ✓ Ticket owner reads own thread
+  ✓ Staff (manager) can open any ticket
+  ✓ ticket.updated audit event
+  ✓ Report catalogue (8 types)
+  ✓ JSON preview: users — 13 rows
+  ✓ JSON preview: companies — 0 rows
+  ✓ JSON preview: documents — 0 rows
+  ✓ JSON preview: revenue — 1 rows
+  ✓ JSON preview: payments — 5 rows
+  ✓ JSON preview: subscriptions — 1 rows
+  ✓ JSON preview: staff — 7 rows
+  ✓ JSON preview: services — 31 rows
+  ✓ CSV export has header + rows
+  ✓ Excel (SpreadsheetML) export opens in Excel
+  ✓ PDF export (WeasyPrint, real PDF) — 8207 bytes
+  ✓ Unsupported format refused with guidance
+  ✓ Customer blocked from reports (403)
+  ✓ Per-type permission gate enforced — manager → 403
+  ✓ Audit trail lists recent events
+  ✓ Entity-type filter
+  ✓ Audit CSV export
+  ✓ Audit logs are NOT editable by anyone — no mutation routes exist (404)
+  ✓ Audit access permission-gated — manager → 403
+  ✓ Settings list from DB
+  ✓ Setting patch persists — 8 → 10
+  ✓ Storage stats
+  ✓ Super-admin JSON backup (48 tables) — 48 tables
+  ✓ Customer cannot download backup
+  ✓ Backup download audit-logged
+  ✓ Customer blocked from every admin module — stats:403 staff:403 settings:403 templates:403
+  ✓ Customer ticket list is data-isolated (own rows only) — customer sees 5, admin sees 6
+  ✓ Anonymous requests rejected
+  ✓ Mutation without CSRF token rejected — status 403, csrf cookie present: true
+
+────────────────────────────────────────────
+✓ §1 Admin dashboard (real DB metrics) — 5/5
+✓ §2 User management — 13/13
+✓ §3 Staff management — 7/7
+✓ §4 Roles & permissions — 6/6
+✓ §5 Payment operations — 5/5
+✓ §6 CMS (mounted + preview) — 3/3
+✓ §7 Notifications — 10/10
+✓ §8 Support tickets — 10/10
+✓ §9 Reports (CSV / Excel / PDF) — 15/15
+✓ §10 Audit logs (immutable) — 5/5
+✓ §11 System settings & backup — 6/6
+✓ §12 Permission restrictions — 4/4
+────────────────────────────────────────────
+TOTAL: 89/89 checks passed
