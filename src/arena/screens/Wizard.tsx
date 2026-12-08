@@ -35,6 +35,7 @@ import { CERTIFIED_DOC_TYPES, CertifiedDocPicker, parseDocIds } from "@/arena/co
 import { Badge, Btn, Card, Field, Icon, Meter, Ring, Stepper, inputCls } from "@/arena/components/ui";
 import QrPayPanel from "@/arena/components/qr-pay-panel";
 import { usePaymentQr, useInitiateManualPayment } from "@/lib/api/qr-hooks";
+import { usePaymentMethods, gatewayColor } from "@/lib/api/phase6-hooks";
 import GeneralApplication from "@/arena/screens/GeneralApplication";
 import PanVatRegistration from "@/arena/screens/PanVatRegistration";
 import AnnualTaxReturnPack from "@/arena/screens/AnnualTaxReturnPack";
@@ -1120,6 +1121,11 @@ export default function Wizard() {
   const [qrPay, setQrPay] = useState<{ txnId: string; amount: number } | null>(null);
   const { qr } = usePaymentQr();
   const initiateManualPay = useInitiateManualPayment();
+  /* Hosted-gateway buttons come from the admin-controlled live
+     catalogue (Admin → Payments). The Khalti WALLET option is not
+     offered — the QR button below covers Khalti payments. */
+  const { methods: liveMethods } = usePaymentMethods();
+  const hostedMethods = liveMethods.filter((m) => m.name !== "Khalti QR");
   const [genFiles, setGenFiles] = useState<{ id: string; format: string; file_name: string; size_bytes: number; download_url: string }[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -3552,12 +3558,17 @@ export default function Wizard() {
                   रु {payInfo.amount.toLocaleString("en-IN")}
                 </p>
                 <div className="mt-4 grid grid-cols-3 gap-2">
-                  {[["esewa", "eSewa", "#60BB46"], ["khalti", "Khalti", "#5C2D91"], ["connectips", "ConnectIPS", "#B3252C"]].map(([id, label, color]) => (
-                    <button key={id} disabled={payBusy} onClick={() => void payNow(id)}
+                  {hostedMethods.map((m) => (
+                    <button key={m.id} disabled={payBusy} onClick={() => void payNow(m.id)}
                       className="rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-3 text-[12px] font-extrabold transition-all hover:-translate-y-0.5 hover:border-[var(--brand)] disabled:opacity-50"
-                      style={{ color }}>{payBusy ? "…" : label}</button>
+                      style={{ color: gatewayColor(m.name) }}>{payBusy ? "…" : m.name}</button>
                   ))}
                 </div>
+                {hostedMethods.length === 0 && (
+                  <p className="mt-3 rounded-xl border border-dashed border-[var(--line)] bg-[var(--panel)] px-3 py-2.5 text-center text-[11px] font-semibold text-[var(--ks-muted)]">
+                    {p("होस्टेड गेटवे अस्थायी रूपमा उपलब्ध छैनन् — तलको खल्ती QR बाट भुक्तानी गर्नुहोस्।", "Hosted gateways are currently unavailable — pay with the Khalti QR below.")}
+                  </p>
+                )}
                 {qr.enabled && (
                   <button disabled={payBusy} onClick={() => void payNow("manual")}
                     className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--brand)_45%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_8%,transparent)] px-3 py-3 text-[12px] font-extrabold text-[var(--brand-fg)] transition-all hover:-translate-y-0.5 hover:border-[var(--brand)] disabled:opacity-50">
@@ -3619,6 +3630,7 @@ export default function Wizard() {
           /* after verification the document can generate — rerun on demand */
           setPayInfo(null);
         }}
+        onRetry={() => void payNow("manual")}
       />
 
       {/* mobile preview bottom sheet */}

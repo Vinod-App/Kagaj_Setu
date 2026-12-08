@@ -148,6 +148,7 @@ export interface BillingTxn {
 /* ── Gateway brand colours (presentation only, keyed by code) ── */
 
 export const GATEWAY_COLORS: Record<string, string> = {
+  "Khalti QR": "#5C2D91",
   Khalti: "#5C2D91",
   eSewa: "#5bab00",
   "Connect IPS": "#e8380d",

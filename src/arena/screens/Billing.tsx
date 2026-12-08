@@ -71,6 +71,12 @@ export default function Billing() {
   const [qrPay, setQrPay] = useState<{ txnId: string; amount: number } | null>(null);
   const { qr } = usePaymentQr();
   const initiateManual = useInitiateManualPayment();
+  /* Retry bookkeeping: after an admin REJECTS a manual payment the
+     same idempotency key would keep returning the failed session —
+     each retry bumps the attempt suffix so the server opens a NEW
+     payment request (open PENDING sessions are still reused via the
+     natural invoice+gateway key, so no duplicates while verifying). */
+  const manualRetryRef = useRef<{ invoiceId: string; keyPrefix: string; attempt: number }>({ invoiceId: "", keyPrefix: "", attempt: 0 });
 
   const initiate = useInitiatePayment();
   const subscribe = useSubscribe();
@@ -185,10 +191,15 @@ export default function Billing() {
      an active QR (Phase 3). */
   const { methods: liveMethodsList } = usePaymentMethods();
   const activeMethods = useMemo(() => {
-    const list = liveMethodsList.map((m) => ({
-      name: m.name,
-      note: PAYMENTS.find((pm) => pm.name === m.name)?.note ?? bi(m.note ?? "", m.note ?? ""),
-    }));
+    /* 'Khalti QR' is unshifted below when the QR is active — filter
+       it out of the catalogue list first so the offline placeholder
+       can never produce a duplicate card. */
+    const list = liveMethodsList
+      .filter((m) => m.name !== "Khalti QR")
+      .map((m) => ({
+        name: m.name,
+        note: PAYMENTS.find((pm) => pm.name === m.name)?.note ?? bi(m.note ?? "", m.note ?? ""),
+      }));
     if (qr.enabled) {
       list.unshift({
         name: "Khalti QR",
@@ -218,10 +229,14 @@ export default function Billing() {
   /* Phase 3 — start a manual QR payment for an invoice: creates the
      pending payment request and opens the QR panel. Reuses an open
      manual session for the same invoice (server-side idempotency). */
-  const startManualPayment = async (invoiceId: string, keyPrefix: string): Promise<boolean> => {
+  const startManualPayment = async (invoiceId: string, keyPrefix: string, attempt = 0): Promise<boolean> => {
     setBusy(true);
+    manualRetryRef.current = { invoiceId, keyPrefix, attempt };
     try {
-      const res = await initiateManual.mutateAsync({ invoice_id: invoiceId, idempotency_key: `${keyPrefix}-${invoiceId}-qr` });
+      const res = await initiateManual.mutateAsync({
+        invoice_id: invoiceId,
+        idempotency_key: `${keyPrefix}-${invoiceId}-qr${attempt ? `-a${attempt}` : ""}`,
+      });
       if (res.transaction.status === "success") {
         toast(p("यो इनभ्वाइस पहिले नै भुक्तानी भइसकेको छ", "This invoice is already paid"), "info");
         void refetchOverview();
@@ -237,6 +252,15 @@ export default function Billing() {
     } finally {
       setBusy(false);
     }
+  };
+
+  /* Rejected QR payment → start a fresh payment request for the same
+     invoice (bumped attempt = new idempotency key; the old failed
+     session stays in history for the audit trail). */
+  const retryQrPayment = async () => {
+    const { invoiceId, keyPrefix, attempt } = manualRetryRef.current;
+    if (!invoiceId) return;
+    await startManualPayment(invoiceId, keyPrefix, attempt + 1);
   };
 
   /* ── Real payment: pay pending invoice (or buy the SELECTED plan) ── */
@@ -890,6 +914,7 @@ export default function Billing() {
           void refetchOverview();
           void refetchTxns();
         }}
+        onRetry={() => void retryQrPayment()}
       />
     </div>
   );

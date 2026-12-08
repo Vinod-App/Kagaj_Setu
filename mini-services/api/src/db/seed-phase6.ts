@@ -47,10 +47,14 @@ const GATEWAYS: Array<{
     config: { product_code: 'EPAYTEST', secret_key: '' }
   },
   {
+    /* Disabled by default — the product uses the admin-verified
+       Khalti QR (manual) flow. The wallet/ePayment gateway stays
+       available in the catalogue for the office to enable later
+       (Admin → Payments → gateway toggle) once live keys exist. */
     code: 'khalti',
     name: 'Khalti',
-    is_enabled: 1,
-    note: 'Khalti ePayment v2 — initiate/lookup with secret key (test keys in sandbox mode).',
+    is_enabled: 0,
+    note: 'Khalti ePayment v2 wallet — disabled by default; enable from the admin gateway settings once live keys are configured.',
     sort_order: 2,
     config: { secret_key: '', public_key: '' }
   },

@@ -106,6 +106,10 @@ export function ServicePaywallHost({
           onStateChange={() => {
             toast(p("भुक्तानी प्रमाणित — अब कागजात बनाउनुहोस्", "Payment verified — you can now generate the document"), "ok");
           }}
+          /* rejected → fresh payment request for the same service card
+           * (the server opens a new session; the old one stays in the
+           * audit history) */
+          onRetry={() => void startQrPurchase()}
         />
       )}
     </>

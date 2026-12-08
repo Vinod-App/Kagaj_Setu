@@ -510,7 +510,9 @@ export const COMPARE_ROWS = [
 ];
 
 export const PAYMENTS = [
-  { name: "Khalti", color: "#5C2D91", note: bi("Wallet · QR", "वालेट · क्यूआर") },
+  /* Khalti wallet/ePayment is NOT offered — payments run through the
+     admin-verified Khalti QR (scan & pay) flow. */
+  { name: "Khalti QR", color: "#5C2D91", note: bi("QR स्क्यान गरी भुक्तानी", "Scan & pay") },
   { name: "eSewa", color: "#5bab00", note: bi("Wallet · UPI-like", "वालेट") },
   { name: "Connect IPS", color: "#e8380d", note: bi("Direct bank debit", "बैंकबाट सिधै") },
   { name: "Mobile Banking", color: "#0f766e", note: bi("All 58+ banks", "सबै ५८+ बैंक") },

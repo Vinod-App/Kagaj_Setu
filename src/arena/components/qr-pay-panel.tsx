@@ -10,6 +10,12 @@
    successful — the payment becomes Pending Verification until an
    authorized admin verifies the transaction in the Payment
    Verification dashboard.
+
+   The QR box is rendered in EVERY state (except the verified
+   success state): while the payment sits in the verification
+   queue, or after a rejection, the payer can still see — and
+   re-scan — the exact QR they must pay to. Hosts can pass
+   onRetry so a rejected payer can start a fresh payment request.
    ══════════════════════════════════════════════════════════════ */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/arena/utils/cn";
@@ -41,9 +47,63 @@ export interface QrPayPanelProps {
   subtitle?: string;
   /** Called after the admin verifies — lets the caller refresh state. */
   onStateChange?: () => void;
+  /** Called when a REJECTED payer chooses to start a new payment
+   *  request for the same invoice / document. Hosts wire this to a
+   *  fresh /payments/initiate call (a new idempotency attempt). */
+  onRetry?: () => void;
 }
 
-export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, subtitle, onStateChange }: QrPayPanelProps) {
+/* ── The admin-uploaded QR box — shown in every non-success state ── */
+function QrBox({
+  qrLoading,
+  settings,
+  p,
+  lang,
+  compact,
+}: {
+  qrLoading: boolean;
+  settings: { title: string; receiver: { name: string; account: string }; instructions: { en: string; ne: string } } | null;
+  p: <T,>(ne: T, en: T) => T;
+  lang: "en" | "ne";
+  compact?: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-center rounded-xl border border-[var(--line)] bg-[var(--panel-solid)] p-4">
+      <div className="rounded-xl bg-white p-3 shadow-[0_10px_30px_-14px_var(--shadow-a)]">
+        {qrLoading ? (
+          <div className="flex h-44 w-44 items-center justify-center">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--brand)_30%,transparent)] border-t-[var(--brand)]" />
+          </div>
+        ) : (
+          <img
+            src={qrImageUrl()}
+            alt={p("प्रशासकद्वारा अपलोड गरिएको भुक्तानी QR", "Admin-uploaded payment QR")}
+            className="h-44 w-44 object-contain"
+          />
+        )}
+      </div>
+      {compact && (
+        <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-[var(--ks-muted)]">
+          {p("भुक्तानीको QR — सन्दर्भका लागि", "Payment QR — for reference")}
+        </p>
+      )}
+      <p className="mt-2.5 text-[11px] font-bold text-[var(--ink)]">{settings?.title ?? "Khalti QR"}</p>
+      {(settings?.receiver.name || settings?.receiver.account) && (
+        <p className="mt-1 text-center text-[10.5px] leading-relaxed text-[var(--ks-muted)]">
+          {settings.receiver.name}
+          {settings.receiver.account ? ` · ${settings.receiver.account}` : ""}
+        </p>
+      )}
+      {!compact && (settings?.instructions.en || settings?.instructions.ne) && (
+        <p className="mt-1 max-w-[320px] text-center text-[10.5px] leading-relaxed text-[var(--ks-muted)]">
+          {lang === "ne" ? settings.instructions.ne || settings.instructions.en : settings.instructions.en}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, subtitle, onStateChange, onRetry }: QrPayPanelProps) {
   const { p, lang, toast } = useApp();
   const { qr, isLoading: qrLoading } = usePaymentQr(open);
   const { data: statusData, isLoading: statusLoading, refetch: refetchStatus } = useManualPaymentStatus(txnId && open ? txnId : null);
@@ -128,8 +188,9 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
           <p className="text-[12px] font-semibold text-[var(--ks-muted)]">{p("भुक्तानी विवरण लोड हुँदै…", "Loading payment details…")}</p>
         </div>
       ) : state === "pending_verification" ? (
-        /* ── Pending Verification (exact Phase 3 §5 copy) ────────── */
-        <div className="py-2">
+        /* ── Pending Verification (exact Phase 3 §5 copy) + the QR
+             still visible for reference / re-scan ───────────────── */
+        <div className="space-y-4 py-2">
           <div className="flex items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--warn)_35%,var(--line))] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] p-4">
             <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--warn)_16%,transparent)] text-[var(--warn-fg)]">
               <Icon n="timer" className="h-5 w-5" />
@@ -141,7 +202,8 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
               <p className="mt-1 text-[11px] leading-relaxed text-[var(--ks-muted)]">{bothPendingMsg}</p>
             </div>
           </div>
-          <div className="mt-4 space-y-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 text-[12px]">
+          <QrBox qrLoading={qrLoading} settings={settings} p={p} lang={lang} compact />
+          <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 text-[12px]">
             <div className="flex items-center justify-between">
               <span className="text-[var(--ks-muted)]">{p("भुक्तानी अनुरोध", "Payment request")}</span>
               <span className="font-mono text-[11px] font-bold text-[var(--ink)]">{txnId?.slice(0, 18)}…</span>
@@ -159,10 +221,10 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
               <span className="text-[11px] font-semibold text-[var(--ink)]">{txn?.manual_submitted_at ? new Date(txn.manual_submitted_at).toLocaleString() : "—"}</span>
             </div>
           </div>
-          <p className="mt-3 text-center text-[10.5px] text-[var(--ks-muted)]">
+          <p className="text-center text-[10.5px] text-[var(--ks-muted)]">
             {p("प्रमाणीकरण भएपछि सूचना पाउनुहुन्छ — यो प्यानल खुला राख्न आवश्यक छैन।", "You will receive a notification once verified — you can close this panel.")}
           </p>
-          <Btn variant="soft" className="mt-3 w-full" onClick={onClose}>{p("बन्द गर्नुहोस्", "Close")}</Btn>
+          <Btn variant="soft" className="w-full" onClick={onClose}>{p("बन्द गर्नुहोस्", "Close")}</Btn>
         </div>
       ) : state === "verified" ? (
         /* ── Admin verified ─────────────────────────────────────── */
@@ -180,8 +242,9 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
           <Btn variant="primary" className="mt-4 w-full" onClick={() => { onStateChange?.(); onClose(); }}>{p("जारी राख्नुहोस्", "Continue")}</Btn>
         </div>
       ) : state === "rejected" ? (
-        /* ── Admin rejected (reason shown) ───────────────────────── */
-        <div className="py-2">
+        /* ── Admin rejected (reason shown) — the QR stays visible so
+             the payer can scan & pay again right away ────────────── */
+        <div className="space-y-4 py-2">
           <div className="rounded-xl border border-[color-mix(in_srgb,var(--crimson)_35%,var(--line))] bg-[color-mix(in_srgb,var(--crimson)_7%,transparent)] p-4 text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--crimson)_12%,transparent)] text-[var(--crimson-fg)]">
               <Icon n="close" className="h-7 w-7" />
@@ -196,7 +259,22 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
               </p>
             )}
           </div>
-          <Btn variant="soft" className="mt-4 w-full" onClick={() => { onStateChange?.(); onClose(); }}>{p("बन्द गर्नुहोस्", "Close")}</Btn>
+          <QrBox qrLoading={qrLoading} settings={settings} p={p} lang={lang} compact />
+          {onRetry ? (
+            <>
+              <Btn variant="primary" className="w-full" icon="refresh" onClick={onRetry}>
+                {p("नयाँ भुक्तानी सुरु गर्नुहोस्", "Start a new payment")}
+              </Btn>
+              <p className="text-center text-[10.5px] leading-relaxed text-[var(--ks-muted)]">
+                {p("माथिको QR स्क्यान गरी फेरि भुक्तानी गर्नुहोस् — त्यसपछि नयाँ Transaction ID पेश गर्नुहोस्।", "Scan the QR above and pay again — then submit a fresh Transaction ID.")}
+              </p>
+            </>
+          ) : (
+            <p className="text-center text-[10.5px] leading-relaxed text-[var(--ks-muted)]">
+              {p("माथिको QR स्क्यान गरी फेरि भुक्तानी गर्न सक्नुहुन्छ — नयाँ Transaction ID सहित पुनः प्रयास गर्नुहोस्।", "You can pay again with the QR above — retry with a fresh Transaction ID.")}
+            </p>
+          )}
+          <Btn variant="soft" className="w-full" onClick={() => { onStateChange?.(); onClose(); }}>{p("बन्द गर्नुहोस्", "Close")}</Btn>
         </div>
       ) : (
         /* ── Awaiting submission: QR + instructions + form ─────── */
@@ -216,33 +294,7 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
           </div>
 
           {/* the admin-uploaded QR — displayed exactly as uploaded */}
-          <div className="flex flex-col items-center rounded-xl border border-[var(--line)] bg-[var(--panel-solid)] p-4">
-            <div className="rounded-xl bg-white p-3 shadow-[0_10px_30px_-14px_var(--shadow-a)]">
-              {qrLoading ? (
-                <div className="flex h-44 w-44 items-center justify-center">
-                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-[color-mix(in_srgb,var(--brand)_30%,transparent)] border-t-[var(--brand)]" />
-                </div>
-              ) : (
-                <img
-                  src={qrImageUrl()}
-                  alt={p("प्रशासकद्वारा अपलोड गरिएको भुक्तानी QR", "Admin-uploaded payment QR")}
-                  className="h-44 w-44 object-contain"
-                />
-              )}
-            </div>
-            <p className="mt-2.5 text-[11px] font-bold text-[var(--ink)]">{settings?.title ?? "Khalti QR"}</p>
-            {(settings?.receiver.name || settings?.receiver.account) && (
-              <p className="mt-1 text-center text-[10.5px] leading-relaxed text-[var(--ks-muted)]">
-                {settings.receiver.name}
-                {settings.receiver.account ? ` · ${settings.receiver.account}` : ""}
-              </p>
-            )}
-            {(settings?.instructions.en || settings?.instructions.ne) && (
-              <p className="mt-1 max-w-[320px] text-center text-[10.5px] leading-relaxed text-[var(--ks-muted)]">
-                {lang === "ne" ? settings.instructions.ne || settings.instructions.en : settings.instructions.en}
-              </p>
-            )}
-          </div>
+          <QrBox qrLoading={qrLoading} settings={settings} p={p} lang={lang} />
 
           {/* scan instruction (exact Phase 3 §3 copy) */}
           <p className="rounded-xl border border-[color-mix(in_srgb,var(--brand)_28%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_7%,transparent)] px-3.5 py-3 text-[11.5px] font-semibold leading-relaxed text-[var(--ink)]">
