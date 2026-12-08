@@ -30,8 +30,8 @@ import {
 import { ApiError } from "@/lib/api/client";
 
 const PENDING_MESSAGE = {
-  en: "Your payment is in the verification process. Please wait while our Admin verifies your transaction. If the verification takes longer than expected, please contact us at 9863194761.",
-  ne: "तपाईंको भुक्तानी प्रमाणीकरण प्रक्रियामा छ। कृपया केही समय पर्खनुहोस्। प्रमाणीकरणमा ढिलाइ भएमा 9863194761 मा सम्पर्क गर्नुहोस्।",
+  en: "Please wait while your payment is being verified. Our Admin is checking your transaction. If the verification takes longer than expected, please contact us at 9863194761.",
+  ne: "कृपया तपाईंको भुक्तानी प्रमाणीकरण भइरहेसम्म पर्खनुहोस्। प्रशासकले तपाईंको लेनदेन जाँच्दै हुनुहुन्छ। प्रमाणीकरणमा ढिलाइ भएमा 9863194761 मा सम्पर्क गर्नुहोस्।",
 };
 
 export interface QrPayPanelProps {
@@ -113,6 +113,10 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
   const [paidAt, setPaidAt] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const proofRef = useRef<HTMLInputElement>(null);
+  /* Staged flow: 'scan' shows ONLY the QR (the payer scans & pays in
+     their banking / wallet app); 'entered' reveals the Transaction ID
+     form after the payer confirms the payment with the button. */
+  const [stage, setStage] = useState<"scan" | "entered">("scan");
 
   /* Poll the status while the panel is open — the admin's verify /
      reject decision lands without a manual refresh. */
@@ -131,9 +135,16 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
       setTxnInput("");
       setPaidAt("");
       setProof(null);
+      setStage("scan");
       if (proofRef.current) proofRef.current.value = "";
     }
   }, [open]);
+
+  /* every NEW payment session starts at the QR — including a
+     fresh retry request after a rejection */
+  useEffect(() => {
+    setStage("scan");
+  }, [txnId]);
 
   const settings = qr.settings;
   const state = statusData?.status ?? "awaiting_submission";
@@ -277,7 +288,10 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
           <Btn variant="soft" className="w-full" onClick={() => { onStateChange?.(); onClose(); }}>{p("बन्द गर्नुहोस्", "Close")}</Btn>
         </div>
       ) : (
-        /* ── Awaiting submission: QR + instructions + form ─────── */
+        /* ── Awaiting submission — STAGED: the QR alone first; the
+             Transaction ID form appears only after the payer presses
+             "I have paid" (they scan & pay in their own banking /
+             wallet app before entering the ID from the statement). */
         <div className="space-y-4">
           {/* selected plan / service + amount */}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
@@ -293,66 +307,89 @@ export default function QrPayPanel({ open, onClose, txnId, title, amountNpr, sub
             </div>
           </div>
 
-          {/* the admin-uploaded QR — displayed exactly as uploaded */}
-          <QrBox qrLoading={qrLoading} settings={settings} p={p} lang={lang} />
+          {stage === "scan" ? (
+            <>
+              {/* the admin-uploaded QR — displayed exactly as uploaded */}
+              <QrBox qrLoading={qrLoading} settings={settings} p={p} lang={lang} />
 
-          {/* scan instruction (exact Phase 3 §3 copy) */}
-          <p className="rounded-xl border border-[color-mix(in_srgb,var(--brand)_28%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_7%,transparent)] px-3.5 py-3 text-[11.5px] font-semibold leading-relaxed text-[var(--ink)]">
-            {p(
-              "कृपया आफ्नो खल्ती एप वा समर्थित बैंकिङ/भुक्तानी एपबाट QR स्क्यान गरी भुक्तानी सम्पन्न गर्नुहोस्। भुक्तानीपछि आफ्नो Transaction ID लेखी प्रमाणीकरणका लागि पेश गर्नुहोस्।",
-              "Please scan the QR code using your Khalti App or a supported banking/payment application and complete the payment. After payment, enter your Transaction ID and submit it for verification.",
-            )}
-          </p>
+              {/* scan instruction */}
+              <p className="rounded-xl border border-[color-mix(in_srgb,var(--brand)_28%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_7%,transparent)] px-3.5 py-3 text-[11.5px] font-semibold leading-relaxed text-[var(--ink)]">
+                {p(
+                  "कृपया आफ्नो मोबाइल बैंकिङ एप वा डिजिटल वालेट (खल्ती, ईसेवा आदि) बाट यो QR स्क्यान गरी देखाइएको रकम भुक्तानी गर्नुहोस्।",
+                  "Please scan this QR code with your mobile banking app or digital wallet and pay the exact amount shown.",
+                )}
+              </p>
 
-          {/* supported payment apps — options only, no compatibility claim */}
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {(settings?.supported_apps ?? []).map((app) => (
-              <span key={app} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[10px] font-bold text-[var(--ks-muted)]">{app}</span>
-            ))}
-          </div>
-          <p className="text-center text-[9.5px] leading-relaxed text-[var(--ks-muted)]">
-            {p("माथिका एपहरू सुझाव मात्र हुन् — QR ढाँचासँगको वास्तविक मिल्नो भुक्तानी नेटवर्कमा निर्भर हुन्छ।", "The apps above are options only — actual QR compatibility depends on the payment network.")}
-          </p>
+              {/* supported payment apps — options only, no compatibility claim */}
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {(settings?.supported_apps ?? []).map((app) => (
+                  <span key={app} className="rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[10px] font-bold text-[var(--ks-muted)]">{app}</span>
+                ))}
+              </div>
+              <p className="text-center text-[9.5px] leading-relaxed text-[var(--ks-muted)]">
+                {p("माथिका एपहरू सुझाव मात्र हुन् — QR ढाँचासँगको वास्तविक मिल्नो भुक्तानी नेटवर्कमा निर्भर हुन्छ।", "The apps above are options only — actual QR compatibility depends on the payment network.")}
+              </p>
 
-          {/* Transaction ID submission form */}
-          <div className="space-y-3 border-t border-[var(--line)] pt-4">
-            <Field label={p("Transaction ID / सन्दर्भ नम्बर", "Transaction ID / Reference number")} required>
-              <input
-                className={cn(inputCls, "font-mono")}
-                placeholder={p("जस्तै: KLT-2401151234 वा बैंक सन्दर्भ नम्बर", "e.g. KLT-2401151234 or bank reference")}
-                value={txnInput}
-                onChange={(e) => setTxnInput(e.target.value)}
-                maxLength={80}
-                autoComplete="off"
-              />
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={p("भुक्तानी मिति (वैकल्पिक)", "Payment date (optional)")}>
-                <input type="date" className={inputCls} value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
-              </Field>
-              <Field label={p("भुक्तानी स्क्रिनसट", "Payment screenshot")} hint={settings?.screenshot_required ? p("अनिवार्य", "Required") : p("वैकल्पिक", "Optional")}>
+              {/* the payer paid in their banking app → reveal the Transaction ID form */}
+              <Btn variant="primary" className="w-full" icon="check" onClick={() => setStage("entered")}>
+                {p("भुक्तानी गरें — Transaction ID पेश गर्नुहोस्", "I have paid — enter Transaction ID")}
+              </Btn>
+              <p className="text-center text-[10px] leading-relaxed text-[var(--ks-muted)]">
+                {p(
+                  "भुक्तानीपछि नै तलको बटन थिच्नुहोस् — तपाईंको बैंक/वालेट स्टेटमेन्टमा देखिने Transaction ID पेश गर्नुहोस्।",
+                  "Press the button after paying — you will enter the Transaction ID shown in your bank / wallet statement.",
+                )}
+              </p>
+            </>
+          ) : (
+            /* the Transaction ID submission — appears AFTER the payer
+               has paid and confirmed */
+            <div className="space-y-3 anim-fade">
+              <button
+                onClick={() => setStage("scan")}
+                className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--brand-fg)] transition-colors hover:opacity-80"
+              >
+                {p("← QR फेरि हेर्नुहोस्", "← View the QR again")}
+              </button>
+              <Field label={p("Transaction ID / सन्दर्भ नम्बर", "Transaction ID / Reference number")} required>
                 <input
-                  ref={proofRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,application/pdf"
-                  className="w-full cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[11px] text-[var(--ks-muted)] file:mr-2 file:rounded-lg file:border-0 file:bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] file:px-2.5 file:py-1.5 file:text-[10.5px] file:font-bold file:text-[var(--brand-fg)]"
-                  onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                  className={cn(inputCls, "font-mono")}
+                  placeholder={p("जस्तै: KLT-2401151234 वा बैंक सन्दर्भ नम्बर", "e.g. KLT-2401151234 or bank reference")}
+                  value={txnInput}
+                  onChange={(e) => setTxnInput(e.target.value)}
+                  maxLength={80}
+                  autoComplete="off"
+                  autoFocus
                 />
               </Field>
-            </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={p("भुक्तानी मिति (वैकल्पिक)", "Payment date (optional)")}>
+                  <input type="date" className={inputCls} value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
+                </Field>
+                <Field label={p("भुक्तानी स्क्रिनसट", "Payment screenshot")} hint={settings?.screenshot_required ? p("अनिवार्य", "Required") : p("वैकल्पिक", "Optional")}>
+                  <input
+                    ref={proofRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,application/pdf"
+                    className="w-full cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[11px] text-[var(--ks-muted)] file:mr-2 file:rounded-lg file:border-0 file:bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] file:px-2.5 file:py-1.5 file:text-[10.5px] file:font-bold file:text-[var(--brand-fg)]"
+                    onChange={(e) => setProof(e.target.files?.[0] ?? null)}
+                  />
+                </Field>
+              </div>
 
-            <Btn variant="primary" className="w-full" icon="shield-check" disabled={submit.isPending} onClick={() => void doSubmit()}>
-              {submit.isPending
-                ? p("पेश गर्दै…", "Submitting…")
-                : p("प्रमाणीकरणका लागि पेश गर्नुहोस्", "Submit for verification")}
-            </Btn>
-            <p className="text-center text-[10px] leading-relaxed text-[var(--ks-muted)]">
-              {p(
-                "Transaction ID पेश गर्दैमा भुक्तानी सफल हुँदैन — प्रशासकले वास्तविक लेनदेन जाँचेर प्रमाणीकरण गरेपछि मात्र सदस्यता/कागजात खुल्छ।",
-                "Submitting a Transaction ID never marks the payment as successful — the subscription/document unlocks only after an admin verifies the actual transaction.",
-              )}
-            </p>
-          </div>
+              <Btn variant="primary" className="w-full" icon="shield-check" disabled={submit.isPending} onClick={() => void doSubmit()}>
+                {submit.isPending
+                  ? p("पेश गर्दै…", "Submitting…")
+                  : p("प्रमाणीकरणका लागि पेश गर्नुहोस्", "Submit for verification")}
+              </Btn>
+              <p className="text-center text-[10px] leading-relaxed text-[var(--ks-muted)]">
+                {p(
+                  "Transaction ID पेश गर्दैमा भुक्तानी सफल हुँदैन — प्रशासकले वास्तविक लेनदेन जाँचेर प्रमाणीकरण गरेपछि मात्र सदस्यता/कागजात खुल्छ।",
+                  "Submitting a Transaction ID never marks the payment as successful — the subscription/document unlocks only after an admin verifies the actual transaction.",
+                )}
+              </p>
+            </div>
+          )}
         </div>
       )}
     </Modal>

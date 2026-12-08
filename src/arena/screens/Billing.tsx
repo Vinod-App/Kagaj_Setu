@@ -179,11 +179,15 @@ export default function Billing() {
   const dueAmount = pending?.total_npr ?? (chosen ? planPriceOf(chosen) : 0);
 
   /* Keep the selection pointing at the subscriber's own plan so the
-     flow never shows a surprise amount for an active subscription. */
+     flow never shows a surprise amount for an active subscription.
+     overview.plan.id is the SLUG the plan cards are keyed by — the raw
+     subscription.plan_id is a UUID that matches NO card, and selecting
+     it silently fell back to the first (Free) card, which could then
+     downgrade the payer on the next pay click. */
   useEffect(() => {
     const sub = overview.subscription;
-    if (sub && sub.status === "active" && sub.plan_id) setPlan(sub.plan_id);
-  }, [overview.subscription?.plan_id, overview.subscription?.status]);
+    if (sub && sub.status === "active" && overview.plan?.id) setPlan(overview.plan.id);
+  }, [overview.plan?.id, overview.subscription?.plan_id, overview.subscription?.status]);
 
   /* ── Payment methods: live catalogue from the DB (admin-controlled),
      with the prototype's bilingual presentation notes. The Khalti QR
@@ -228,7 +232,10 @@ export default function Billing() {
 
   /* Phase 3 — start a manual QR payment for an invoice: creates the
      pending payment request and opens the QR panel. Reuses an open
-     manual session for the same invoice (server-side idempotency). */
+     manual session for the same invoice (server-side idempotency).
+     An idempotency-key hit on a previously REJECTED session is never
+     replayed — the payer is advanced to a fresh/pending session
+     instead of the old rejection. */
   const startManualPayment = async (invoiceId: string, keyPrefix: string, attempt = 0): Promise<boolean> => {
     setBusy(true);
     manualRetryRef.current = { invoiceId, keyPrefix, attempt };
@@ -242,6 +249,12 @@ export default function Billing() {
         void refetchOverview();
         void refetchInvoices();
         return false;
+      }
+      if (res.transaction.status === "failed" && attempt < 5) {
+        /* this key belongs to a session the admin already rejected —
+           bump the attempt and open a usable payment session */
+        setBusy(false);
+        return startManualPayment(invoiceId, keyPrefix, attempt + 1);
       }
       setQrPay({ txnId: res.transaction.id, amount: res.transaction.amount_npr });
       void refetchTxns();
@@ -276,13 +289,23 @@ export default function Billing() {
     setBusy(true);
     setFlow(2);
     try {
-      let invoiceId = pending?.id;
+      /* FRESH-STATE GUARD — the cached overview can lag behind the
+         server: an admin may have just verified a pending payment
+         (activating the plan and settling the invoice) or another
+         device changed the plan. Every plan-changing decision below
+         is made on a freshly fetched subscription — a stale screen
+         can never downgrade or double-charge the payer. */
+      const fresh = await refetchOverview();
+      const liveSub = fresh.data?.subscription ?? overview.subscription;
+      const livePlanId = fresh.data?.plan?.id ?? currentPlan?.id;
+      const livePending = fresh.data?.pending_invoice ?? pending;
+      let invoiceId = livePending?.id;
       if (!invoiceId) {
         /* No open invoice - buy the plan selected in the visible plan
            cards (never the free default); an active subscriber gets a
            plan CHANGE. Renewing the same plan goes through Renew. */
-        const activeSub = overview.subscription && overview.subscription.status === "active" ? overview.subscription : null;
-        if (activeSub && chosen && chosen.id === currentPlan?.id) {
+        const activeSub = liveSub && liveSub.status === "active" ? liveSub : null;
+        if (activeSub && chosen && chosen.id === livePlanId) {
           toast(p("यो योजना पहिले नै सक्रिय छ — नवीकरणका लागि 'नवीकरण' थिच्नुहोस।", "This plan is already active — use Renew to extend it."), "info");
           setFlow(0);
           setBusy(false);
@@ -374,8 +397,22 @@ export default function Billing() {
     try {
       const gateway = gatewayOf(method);
       let invoiceId: string | null = null;
-      if (overview.subscription && overview.subscription.status === "active") {
-        const res = await changePlan.mutateAsync({ subscriptionId: overview.subscription.id, plan_id: chosen.id, billing_period: periodFor(chosen.id) });
+      /* FRESH-STATE GUARD — same as pay(): decide on the live
+         subscription, not the possibly-stale cached overview. */
+      const fresh = await refetchOverview();
+      const liveSub = fresh.data?.subscription ?? overview.subscription;
+      const livePlanId = fresh.data?.plan?.id ?? currentPlan?.id;
+      const livePending = fresh.data?.pending_invoice ?? null;
+      if (livePending) {
+        invoiceId = livePending.id;
+      } else if (liveSub && liveSub.status === "active") {
+        if (chosen && chosen.id === livePlanId) {
+          toast(p("यो योजना पहिले नै सक्रिय छ — नवीकरणका लागि 'नवीकरण' थिच्नुहोस।", "This plan is already active — use Renew to extend it."), "info");
+          setUpgrade(false);
+          setBusy(false);
+          return;
+        }
+        const res = await changePlan.mutateAsync({ subscriptionId: liveSub.id, plan_id: chosen.id, billing_period: periodFor(chosen.id) });
         invoiceId = res.invoice.id;
         if (!res.requires_payment) {
           toast(p(res.note, res.note), "ok");
