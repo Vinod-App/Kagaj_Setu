@@ -1,18 +1,23 @@
 # KagazSetu — Project Backup & Restore Guide
 
-Complete, runnable snapshot of the **KagazSetu** project (Nepal government
-document automation portal), **including both databases with all live data**.
+Complete, runnable snapshot of the **KagazSetu project** (Nepal government
+document automation portal), **including both SQLite databases with all live
+data** (users, companies, documents, billing history, generated files).
 
-Snapshot date: 2026-11-22 (UTC)
+Snapshot date: **2026-12-08** (UTC)
 
 ---
 
 ## Integrate with Antigravity (or any agentic IDE) — 3 steps
 
-**1. Get the project** — either the downloaded workspace archive or the
-in-app backup ZIP (home page banner → "Download"). Unzip anywhere, e.g.
-`~/projects/kagazsetu-project` (the workspace archive extracts as the repo
-contents directly).
+**1. Get the project** — download the workspace archive
+(`kagazsetu-workspace-<date>.tar.gz`, ~100 MB) from the running preview
+(`/downloads/…` link) or the platform workspace download. Extract it
+anywhere, e.g. `~/projects/kagazsetu`:
+
+```bash
+mkdir -p ~/projects/kagazsetu && tar -xzf kagazsetu-workspace-*.tar.gz -C ~/projects/kagazsetu
+```
 
 **2. Open the folder in Antigravity.** The project includes `AGENTS.md`
 at the root — Antigravity reads it automatically. It contains the
@@ -38,10 +43,32 @@ Requirements: **Bun ≥ 1.2** only (<https://bun.sh>) — no external database,
 Redis or other services; everything is SQLite files included here.
 
 > Note: the bundled `.env` uses a portable relative path
-> (`DATABASE_URL=file:../db/custom.db`, resolved against `prisma/schema.prisma`),
-> so the app runs from any location. `NEXT_PUBLIC_API_PORT=3001` is the default.
-> The Next.js server also auto-revives the API on port 3001 if it isn't
-> running (`src/lib/ensure-api-service.ts`).
+> (`DATABASE_URL=file:../db/custom.db`, resolved against
+> `prisma/schema.prisma`), so the app runs from any location.
+> `NEXT_PUBLIC_API_PORT=3001` is the default. The Next.js server also
+> auto-revives the API on port 3001 if it isn't running
+> (`src/lib/ensure-api-service.ts`).
+
+## What's new in this snapshot (since 2026-11-22)
+
+- **Subscriptions & billing** — three plans (Free / Daily NPR 1,000
+  incl. 5 documents / Monthly NPR 14,000 incl. 150 documents), quota
+  enforcement, renewal & extension, idempotent re-purchase.
+- **Khalti QR payments** — staged scan-then-submit flow: the portal
+  shows the merchant QR, the user submits the Khalti transaction ID,
+  and an admin verifies it (admin console → Billing). The Khalti
+  *wallet* option was removed from the payment screen.
+- **Dashboard cleanup** — visitor dashboard focused on documents,
+  companies and billing; unused options removed.
+- **Functional Settings** — profile, password, company profile and
+  preferences now save for real.
+- **New document flows** — business & sole-proprietorship registration,
+  business agreements, director appointment/removal (Companies Act 2063
+  §§86/89), joint-venture, foreign investment (FITTA 2075), industry
+  registration, court plaint (फारिसि), share-transfer deed, rent
+  agreement, employment/empowerment contracts, tax-return pack,
+  trademark & PAN/VAT registration.
+- 41 screens, 41 API route modules, 18 migrations, 69 tables.
 
 ## What is inside
 
@@ -51,19 +78,20 @@ Redis or other services; everything is SQLite files included here.
 | `prisma/` | Prisma schema (SQLite) for main-app bookkeeping |
 | `db/custom.db` | **Prisma SQLite database (live data, verified snapshot)** |
 | `mini-services/api/` | KagazSetu API — Bun + Hono service (port 3001), all document engines (docx/pdf), auth, billing, CMS |
-| `mini-services/api/data/kagazsetu.db` | **Main application SQLite database (live data — 68 tables)** |
+| `mini-services/api/data/kagazsetu.db` | **Main application SQLite database (live data — 69 tables)** |
 | `mini-services/api/data/r2/` | Object store: master .docx templates + generated documents (PDF/DOCX) |
 | `mini-services/api/assets/` | Master template .docx assets used by the engine |
+| `mini-services/api/upload/` | Uploaded dynamic templates (.docx) and working documents |
 | `public/` | Static assets (logo, pdf.js worker) |
-| `upload/` | Uploaded dynamic templates (.docx) and working documents |
 | `docs/` | Phase documentation (architecture, API, DB, deployment) |
-| `scripts/`, `tests/`, `examples/`, `skills/` | Helper scripts, examples, AI skill docs |
+| `scripts/`, `tests/`, `examples/` | Helper scripts, test suite, examples |
 | `AGENTS.md` | Agent guidance for Antigravity & other AI IDEs (architecture, rules, run commands) |
+| `.git/` | Full git history (7 commits) — continue development and push to GitHub from it |
 | `Caddyfile` | Sandbox gateway config (reference only — not needed locally) |
 
-**Not included / excluded where applicable** (regenerable / not needed to
-run): `node_modules/` (both roots — restore with `bun install`), `.next/`
-build cache, log files, QA verification screenshots.
+**Not included / excluded** (regenerable / not needed to run):
+`node_modules/` (both roots — restore with `bun install`), `.next/` build
+cache, log files, QA verification screenshots, sandbox tooling folders.
 
 ## Services & ports
 
@@ -83,7 +111,7 @@ Two independent SQLite databases are included **with data**:
 
 1. `mini-services/api/data/kagazsetu.db` — the main application database
    (users, RBAC, companies, documents, templates, billing, CMS, processes,
-   notifications … 68 tables). Schema migrations live in
+   notifications … 69 tables). Schema migrations live in
    `mini-services/api/src/db/migrations/` and are applied automatically by
    `boot.ts` on start.
 2. `db/custom.db` — Prisma bookkeeping database for the Next.js app.
@@ -124,6 +152,16 @@ bun run typecheck     # strict TS, zero errors required
 bun run test          # 43 tests: unit + in-process integration
 ```
 
+## Next steps (mobile app + GitHub + Cloudflare)
+
+- **Mobile app** — the same SPA shell renders a dedicated mobile layout
+  (`src/arena/screens/Mobile*`); wrap with Capacitor/PWA as needed.
+- **GitHub** — the `.git` history is included; push with
+  `SKIP_DB=1 ./scripts/push-to-github.sh <url>` for a public repo
+  (keeps databases out), or `git push` as-is for a private repo.
+- **Cloudflare** — see `DEPLOY-CLOUDFLARE.md` and `docs/DEPLOYMENT.md`
+  (API on Workers + D1, frontend on Pages with OpenNext).
+
 ## Deployment (optional)
 
 The API service is dual-runtime (local Bun + Cloudflare Workers). See
@@ -133,4 +171,4 @@ The API service is dual-runtime (local Bun + Cloudflare Workers). See
 ---
 
 *Code, templates, generated documents and databases are exactly as they
-were in the sandbox on 2026-11-22.*
+were in the sandbox on 2026-12-08.*

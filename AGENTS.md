@@ -3,7 +3,7 @@
 Welcome to **KagazSetu** (कागज सेतु) — a Nepal government document
 automation SaaS. Read this before touching code.
 
-> **LOCAL SNAPSHOT NOTICE (downloaded backup, 2026-11-22):**
+> **LOCAL SNAPSHOT NOTICE (downloaded backup, 2026-12-08):**
 > This copy is a full project backup **including live databases with real
 > data** (`mini-services/api/data/kagazsetu.db`, `db/custom.db`) and the
 > R2 object store (`mini-services/api/data/r2/`). Treat them as valuable
@@ -35,9 +35,9 @@ formats with Bikram Sambat dates.
 └── mini-services/api/        THE API (Hono 4, dual-runtime)
     ├── index.ts              Bun entry (local dev, port 3001)
     ├── src/worker.ts         Cloudflare Workers entry (production)
-    ├── src/routes/           19 route modules
+    ├── src/routes/           41 route modules
     ├── src/lib/engine/       DOCX/PDF generation, Nepali numerals
-    ├── src/db/               13 SQL migrations + idempotent seeds
+    ├── src/db/               18 SQL migrations + idempotent seeds
     └── assets/master-templates/  master DOCX templates (the product!)
 ```
 

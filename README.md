@@ -9,7 +9,7 @@ Bikram Sambat dates, office-specific formats and numbered documents.
 |---|---|
 | **Frontend** | Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · TanStack Query · Zustand |
 | **API** | Hono 4 on **dual runtime**: Bun (local dev / self-hosted) and **Cloudflare Workers** (production) — one codebase, one test suite |
-| **Database** | Cloudflare **D1** (SQLite) — 15 migrations, 68 tables, full FK integrity |
+| **Database** | Cloudflare **D1** (SQLite) — 18 migrations, 69 tables, full FK integrity |
 | **Storage** | Cloudflare **R2** — private per-document keys (owner-checked downloads) |
 | **Auth** | HTTP-only cookie sessions (PBKDF2, sha256-hashed tokens, sliding renewal) + CSRF double-submit |
 | **RBAC** | 9 roles · 68 permissions · per-module restrictions, enforced server-side on every route |
@@ -25,12 +25,12 @@ src/                        Next.js frontend (the KagazSetu app shell)
   lib/api/                  API client + typed hooks (cookie session, CSRF)
   lib/engine/               shared template engine types + Bikram Sambat calendar
 mini-services/api/          THE API SERVICE (dual-runtime)
-  src/routes/               19 modules: auth, users, companies, services,
+  src/routes/               41 modules: auth, users, companies, services,
                             templates, documents, processes, compliance,
                             payments, subscriptions, admin*, cms, support…
   src/lib/                  auth, billing, gateways, storage, ratelimit,
                             audit, notify, engine (pdf/docx/render/nepali)
-  src/db/migrations/        0015 SQL migrations (D1 + local SQLite)
+  src/db/migrations/        0018 SQL migrations (D1 + local SQLite)
   src/db/seed*.ts           idempotent seed scripts (INSERT OR IGNORE)
   src/adapters/             D1/R2 local adapters for the Bun runtime
   src/worker.ts             Cloudflare Workers entry point
