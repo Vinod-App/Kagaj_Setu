@@ -16,14 +16,33 @@
 import { spawn } from 'node:child_process';
 import { promises as fsp } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { AppError } from '../errors';
 
 const SOFFICE_TIMEOUT_MS = 90_000;
 
 function resolveSoffice(): string | null {
   if (process.env.KS_SOFFICE) return process.env.KS_SOFFICE;
+  if (process.platform === 'win32') {
+    /* Windows: per-machine install (Program Files), per-user install
+       (LocalAppData\Programs), then PATH. Prefer soffice.com — the
+       console launcher that waits for the conversion to finish —
+       over soffice.exe, whose GUI launcher can detach. */
+    const roots = [
+      process.env.ProgramFiles ?? 'C:\\Program Files',
+      process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)',
+      process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs') : ''
+    ].filter(Boolean);
+    const candidates: string[] = [];
+    for (const root of roots) {
+      candidates.push(join(root, 'LibreOffice', 'program', 'soffice.com'));
+      candidates.push(join(root, 'LibreOffice', 'program', 'soffice.exe'));
+    }
+    for (const c of candidates) if (existsSync(c)) return c;
+    return 'soffice.com'; /* last resort: PATH search by spawn */
+  }
   const candidates = ['/usr/bin/soffice', '/usr/local/bin/soffice', '/snap/bin/soffice'];
   for (const c of candidates) if (existsSync(c)) return c;
   return null;
@@ -37,13 +56,19 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-function runSoffice(docxPath: string, outDir: string): Promise<string> {
+async function runSoffice(docxPath: string, outDir: string): Promise<string> {
   const bin = resolveSoffice();
   if (!bin) throw new AppError('PDF_ERROR', 'LibreOffice (soffice) is not installed on this runtime');
+  /* Isolated LibreOffice profile under the OS temp dir — a file:// URL
+     built from the real path (the old hardcoded file:///tmp/... only
+     works on Linux; Windows needs file:///C:/...). */
+  const profileDir = join(tmpdir(), 'ks-lo-profile');
+  await fsp.mkdir(profileDir, { recursive: true });
+  const profileUrl = pathToFileURL(profileDir).href;
   return new Promise((resolve, reject) => {
     const proc = spawn(bin, [
       '--headless', '--norestore', '--nologo', '--nolockcheck',
-      '-env:UserInstallation=file:///tmp/ks-lo-profile',
+      `-env:UserInstallation=${profileUrl}`,
       '--convert-to', 'pdf:writer_pdf_Export',
       '--outdir', outDir,
       docxPath
@@ -61,8 +86,18 @@ function runSoffice(docxPath: string, outDir: string): Promise<string> {
     proc.on('close', (code) => {
       clearTimeout(timer);
       if (code === 0) {
-        const base = docxPath.split('/').pop()!.replace(/\.docx$/i, '');
-        resolve(join(outDir, `${base}.pdf`));
+        const base = basename(docxPath).replace(/\.docx$/i, '');
+        const pdfPath = join(outDir, `${base}.pdf`);
+        /* The Windows soffice.exe launcher can return before the
+           soffice.bin worker has written the PDF — poll briefly for
+           the output instead of racing it. */
+        const started = Date.now();
+        const poll = () => {
+          if (existsSync(pdfPath)) resolve(pdfPath);
+          else if (Date.now() - started > 20_000) reject(new AppError('PDF_ERROR', 'DOCX→PDF conversion produced no PDF output', { details: [stderr.slice(0, 800)] }));
+          else setTimeout(poll, 250);
+        };
+        poll();
       } else {
         reject(new AppError('PDF_ERROR', `DOCX→PDF conversion failed (exit ${code})`, { details: [stderr.slice(0, 800)] }));
       }

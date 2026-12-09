@@ -25,6 +25,7 @@
    ═══════════════════════════════════════════════════════════════ */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 
@@ -131,7 +132,7 @@ const SEED_SETTLE_TIMEOUT_MS = 180_000; // LibreOffice PDF renders are slow on f
 const POLL_MS = 1_000;
 const MAX_ARTIFACT_RESTARTS = 3;
 const PORT = Number(process.env.PORT ?? 3001);
-const LOCK_FILE = '/tmp/ks-api-boot.lock';
+const LOCK_FILE = join(tmpdir(), 'ks-api-boot.lock');
 
 function log(message: string, extra?: Record<string, unknown>): void {
   const line = { ts: new Date().toISOString(), level: 'info', message: 'boot-supervisor', detail: message, ...extra };
