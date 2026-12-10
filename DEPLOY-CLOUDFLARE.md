@@ -36,38 +36,37 @@ bunx wrangler secret put PDF_BRIDGE_TOKEN     # scripts/pdf-bridge-server.ts
 
 ## 2. Frontend (Next.js 16) → Cloudflare
 
-Use OpenNext for Cloudflare:
+Implemented with OpenNext (`@opennextjs/cloudflare`):
+
+- `wrangler.jsonc` (repo root) — worker `kagazsetu-web`, `nodejs_compat`,
+  static assets from `.open-next/assets`, and a **service binding**
+  `API` → `kagazsetu-api`.
+- `cloudflare-worker.ts` — thin wrapper in front of the OpenNext
+  worker: `/api/*` is forwarded to the API worker via the service
+  binding (same-origin for the browser, so cookie auth + CSRF work
+  unchanged); everything else is served by Next.js.
+- `NEXT_PUBLIC_API_PORT=""` at build time → the client calls
+  `/api/v1` same-origin (no gateway port).
+- **Build on Linux/CI, not Windows** — OpenNext bundling fails on
+  Windows paths. `.github/workflows/deploy-web.yml` builds
+  (`bunx opennextjs-cloudflare build`) and deploys on push to main
+  (needs the `CLOUDFLARE_API_TOKEN` repo secret; deploy the API
+  worker first so the service binding resolves).
+
+Manual deploy (Linux/macOS/CI):
 
 ```bash
-bun add -D @opennextjs/cloudflare wrangler
-```
-
-Create `wrangler.jsonc` (frontend root):
-
-```jsonc
-{
-  "name": "kagazsetu-web",
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2025-01-15",
-  "assets": { "directory": ".open-next/assets" },
-  "vars": { "NEXT_PUBLIC_API_PORT": "" }
-}
-```
-
-Build & deploy:
-
-```bash
-bunx opennextjs-cloudflare build
+NEXT_PUBLIC_API_PORT="" bunx opennextjs-cloudflare build
 bunx wrangler deploy
 ```
 
-Set `NEXT_PUBLIC_API_PORT=""` in the frontend env so the API client
-calls `/api/v1` on the same origin — then either route the Worker to
-the API worker on the same domain, or add the frontend origin to the
-API worker's `CORS_ORIGINS` (wrangler.jsonc) — cookie auth needs it.
+Custom domain later: point the domain at `kagazsetu-web` and add it
+to `CORS_ORIGINS` in `mini-services/api/wrangler.jsonc` (plus
+`kagazsetu-api` route for direct API access if desired).
 
 Alternative: any Node host (`bun run build && bun run start`) also
-works — the frontend is standard Next.js.
+works — the frontend is standard Next.js; in that topology put the
+API behind the same origin (e.g. Caddy/reverse-proxy `/api/*`).
 
 ## 3. First-run bootstrap
 
