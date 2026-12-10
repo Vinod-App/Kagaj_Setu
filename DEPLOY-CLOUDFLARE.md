@@ -38,7 +38,9 @@ bunx wrangler secret put PDF_BRIDGE_TOKEN     # scripts/pdf-bridge-server.ts
 
 Implemented with OpenNext (`@opennextjs/cloudflare`):
 
-- `wrangler.jsonc` (repo root) — worker `kagazsetu-web`, `nodejs_compat`,
+- `wrangler.jsonc` (repo root) — worker `kagaj-setu` (the script
+  Cloudflare Workers Builds is connected to, so GitHub pushes
+  build+deploy it), `nodejs_compat`,
   static assets from `.open-next/assets`, and a **service binding**
   `API` → `kagazsetu-api`.
 - `cloudflare-worker.ts` — thin wrapper in front of the OpenNext

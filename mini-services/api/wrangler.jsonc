@@ -22,7 +22,7 @@
     // default domain). Comma-separated, no trailing slash. Cookie auth
     // requires credentials:true (already set in code), so '*' is not
     // allowed in production.
-    "CORS_ORIGINS": "https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
+    "CORS_ORIGINS": "https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
     "PBKDF2_ITERATIONS": "100000",
     "SESSION_TTL_HOURS": "168",
     "LOG_LEVEL": "info",
