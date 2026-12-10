@@ -63,7 +63,7 @@ type ScalarKey =
   | "landlord_name" | "landlord_address" | "landlord_citizenship" | "landlord_contact"
   | "property_kitta_no" | "rented_portion" | "rent_agreement_date" | "rent_from_date" | "rent_to_date"
   | "rent_duration" | "monthly_rent_amount" | "monthly_rent_words" | "rent_payment_day"
-  | "witness_1_address" | "witness_2_address"
+  | "witness_1_name" | "witness_1_address" | "witness_2_name" | "witness_2_address"
   /* चरण ३ — IRD (PAN / VAT) registration */
   | "ird_office_location" | "firm_reg_no" | "firm_reg_date" | "ird_submission_no" | "proprietor_personal_pan";
 
@@ -231,7 +231,7 @@ const WitnessPrev = ({ v }: { v: SpView }) => {
   const d = v.v;
   return (
     <p className="mt-3" style={{ fontSize: 9.5 }}>
-      {`साक्षीहरुः १. ${SIGN_DOTS} (ठेगानाः ${orDots(d.witness_1_address)})   २. ${SIGN_DOTS} (ठेगानाः ${orDots(d.witness_2_address)})`}
+      {`साक्षीहरुः १. ${d.witness_1_name?.trim() ? d.witness_1_name.trim() : SIGN_DOTS} (ठेगानाः ${orDots(d.witness_1_address)})   २. ${d.witness_2_name?.trim() ? d.witness_2_name.trim() : SIGN_DOTS} (ठेगानाः ${orDots(d.witness_2_address)})`}
     </p>
   );
 };
@@ -671,7 +671,9 @@ export default function SoleProprietorship({
       monthly_rent_amount: "",
       monthly_rent_words: "",
       rent_payment_day: "",
+      witness_1_name: "",
       witness_1_address: "",
+      witness_2_name: "",
       witness_2_address: "",
       /* चरण ३ — IRD (PAN / VAT) registration */
       ird_office_location: "",
@@ -892,7 +894,7 @@ export default function SoleProprietorship({
         "landlord_name", "landlord_address", "landlord_citizenship", "landlord_contact",
         "property_kitta_no", "rented_portion", "rent_agreement_date", "rent_from_date", "rent_to_date",
         "rent_duration", "monthly_rent_amount", "monthly_rent_words", "rent_payment_day",
-        "witness_1_address", "witness_2_address",
+        "witness_1_name", "witness_1_address", "witness_2_name", "witness_2_address",
         "ird_office_location", "firm_reg_no", "firm_reg_date", "ird_submission_no", "proprietor_personal_pan",
       ];
       const payload: Record<string, unknown> = { tax_reg_type: data.tax_reg_type };
@@ -1226,10 +1228,16 @@ export default function SoleProprietorship({
                 </Section>
 
                 <Section icon="users" title={p("साक्षी विवरण (घरबहाल सम्झौताका लागि)", "Witness Details (lease)")}
-                  sub={p("घरबहाल सम्झौताको साक्षी खण्डमा छापिन्छ — नाम त हस्ताक्षर गर्दा आफैं लेखिन्छ ।", "Prints in the lease's witness block — names are handwritten at signing.")}>
+                  sub={p("घरबहाल सम्झौताको साक्षी खण्डमा नाम र ठेगाना छापिन्छ — नाम खाली छोड्दा हस्ताक्षर गर्ने ठाउँ खाली नै रहन्छ ।", "Prints in the lease's witness block — leave the name blank to keep the signature space empty.")}>
                   <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={p("साक्षी १ को नाम र थर", "Witness 1 name & surname")}>
+                      <Txt k="witness_1_name" ph="राम कार्की" />
+                    </Field>
                     <Field label={p("साक्षी १ को ठेगाना", "Witness 1 address")}>
                       <Txt k="witness_1_address" ph="काठमाडौं, बानेश्वर-९" />
+                    </Field>
+                    <Field label={p("साक्षी २ को नाम र थर", "Witness 2 name & surname")}>
+                      <Txt k="witness_2_name" ph="श्याम श्रेष्ठ" />
                     </Field>
                     <Field label={p("साक्षी २ को ठेगाना", "Witness 2 address")}>
                       <Txt k="witness_2_address" ph="ललितपुर, सानेपा-२" />
@@ -1336,7 +1344,7 @@ export default function SoleProprietorship({
                       [p("अवधि", "Period"), `${data.rent_from_date} → ${data.rent_to_date}${data.rent_duration ? ` (${data.rent_duration})` : ""}`],
                       [p("मासिक बहाल", "Monthly rent"), `रू. ${data.monthly_rent_amount} (${data.monthly_rent_words})`],
                       [p("भुक्तानी गते", "Payment day"), data.rent_payment_day],
-                      [p("साक्षी", "Witnesses"), `${data.witness_1_address || "………"} · ${data.witness_2_address || "………"}`],
+                      [p("साक्षी", "Witnesses"), `${data.witness_1_name || "………"} (${data.witness_1_address || "………"}) · ${data.witness_2_name || "………"} (${data.witness_2_address || "……"})`],
                     ]} />
                   <ReviewGroup icon="receipt" title={p("कर दर्ता (IRD)", "Tax registration (IRD)")} stepNo={3} onGo={goTo}
                     rows={[

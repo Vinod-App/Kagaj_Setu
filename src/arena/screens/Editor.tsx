@@ -24,7 +24,7 @@ import {
   useRestoreVersion, downloadDocFile, fetchMasterPreview, saveDocumentData, useCompanyProfile,
 } from "@/lib/api/doc-hooks";
 import { useTemplate } from "@/lib/api/doc-hooks";
-import { DynField, type Lang } from "@/arena/screens/Wizard";
+import { DynField, soleFounderRow, type Lang } from "@/arena/screens/Wizard";
 import { isFieldVisible, type BlockStyle, type RenderedDocument, type ResolvedBlock, type FormData } from "@/lib/doc-engine";
 
 /* blocks whose text the editor can edit */
@@ -114,7 +114,27 @@ export default function Editor() {
 
   const setField = useCallback((key: string, value: unknown) => {
     formDirty.current = true;
-    setFormData((d) => ({ ...d, [key]: value }));
+    setFormData((d) => {
+      const next: FormData = { ...d, [key]: value };
+      /* single-company (एकल) mode: the sole-founder / sole-witness
+         fields print only through the one synced shareholders row —
+         rebuild it atomically with the edit so the founder table
+         (and its witness column) never lags behind the form */
+      const isSoleKey =
+        key.startsWith("sole_founder_") || key.startsWith("sole_witness_");
+      if (isSoleKey && String(d.entity_mode ?? "") === "single") {
+        const row = soleFounderRow(next);
+        if (row) next.shareholders = [row];
+      }
+      /* fiscal-year packs: editing the single audit_fiscal_year text
+         field replaces the multi-year selection with just that year
+         so generation/preview never expand a stale year list */
+      if (key === "audit_fiscal_year") {
+        const v = String(value ?? "").trim();
+        next.audit_fiscal_years = v ? [v] : [];
+      }
+      return next;
+    });
   }, []);
 
   /* company for the vault sync: the document row first, then the
@@ -516,7 +536,7 @@ export default function Editor() {
                           : b.type === "pageBreak" ? <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--ks-muted)]">— पृष्ठ विभाजन / page break —</span>
                           : b.type === "divider" ? <span className="block h-px bg-[var(--line-strong)]" />
                           : b.type === "signatures" ? <span className="text-[11.5px] text-[var(--ks-muted)]">{p("हस्ताक्षर क्षेत्र", "Signature area")} · {b.slots.map((s) => s.name).filter(Boolean).join(" / ")}</span>
-                          : b.type === "witnesses" ? <span className="text-[11.5px] text-[var(--ks-muted)]">{p("साक्षी क्षेत्र", "Witness area")}</span>
+                          : b.type === "witnesses" ? <span className="text-[11.5px] text-[var(--ks-muted)]">{p("साक्षी क्षेत्र", "Witness area")} · {b.slots.map((s) => [s.name, s.address].filter(Boolean).join(" · ")).filter(Boolean).join(" / ")}</span>
                           : b.type === "meta" ? <span className="text-[11.5px] text-[var(--ks-muted)]">{b.rows.map((r) => `${r.label ?? ""} ${r.text}`.trim()).filter(Boolean).join(" · ")}</span>
                           : b.type === "fieldTable" ? <span className="text-[11.5px] text-[var(--ks-muted)]">{b.rows.map((r) => `${r.label}: ${r.text}`).join(" · ")}</span>
                           : b.type === "repeatTable" ? <span className="text-[11.5px] text-[var(--ks-muted)]">{p("तालिका", "Table")} · {b.columns.map((c) => c.label).join(" | ")} ({b.rows.length} {p("पंक्ति", "rows")})</span>

@@ -333,9 +333,14 @@ export function resolveDocument(
         resolveBlocks.push({
           type: 'witnesses',
           title: pickText(block.title) || (lang === 'ne' ? 'साक्षी' : 'Witnesses'),
-          slots: block.slots.map((s) => ({
-            name: s.nameField ? interpolate(fieldValue(data, s.nameField, spec, ctx, lang), data, ctx, lang) : ''
-          }))
+          slots: block.slots.map((s) => {
+            const given = s.nameField ? interpolate(fieldValue(data, s.nameField, spec, ctx, lang), data, ctx, lang) : '';
+            const surname = s.surnameField ? interpolate(fieldValue(data, s.surnameField, spec, ctx, lang), data, ctx, lang) : '';
+            return {
+              name: [given, surname].map((v) => v.trim()).filter(Boolean).join(' '),
+              address: s.addressField ? interpolate(fieldValue(data, s.addressField, spec, ctx, lang), data, ctx, lang) : ''
+            };
+          })
         });
         break;
       case 'annexList':

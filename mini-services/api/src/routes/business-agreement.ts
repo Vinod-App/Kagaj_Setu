@@ -120,7 +120,9 @@ const generateSchema = z.object({
   marketing_fee_percent: optionalText(120),
   royalty_due_day: optionalText(120),
   /* step ३ — witnesses */
+  witness_1_name: optionalText(300),
   witness_1_address: optionalText(600),
+  witness_2_name: optionalText(300),
   witness_2_address: optionalText(600)
 });
 

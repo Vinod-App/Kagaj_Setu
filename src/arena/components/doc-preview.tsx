@@ -139,6 +139,7 @@ function BlockView({ b }: { b: ResolvedBlock }) {
               <div key={i} className="min-w-[170px] text-center">
                 <div className="mx-auto h-8 w-40 border-b border-dotted border-[rgba(20,23,31,.55)]" />
                 <p className="mt-1 text-[10.5px] font-semibold" dangerouslySetInnerHTML={{ __html: sanitizeInline(s.name) }} />
+                {s.address && <p className="text-[9.5px] text-[rgba(20,23,31,.7)]" dangerouslySetInnerHTML={{ __html: sanitizeInline(s.address) }} />}
               </div>
             ))}
           </div>

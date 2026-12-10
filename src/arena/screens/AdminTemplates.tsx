@@ -813,11 +813,18 @@ function LayoutTab({ spec, mutate }: { spec: TemplateSpec; mutate: (fn: (d: Temp
                     </L>
                   )}
                   {b.type === "witnesses" && (
-                    <L label={p("साक्षी फिल्डहरू (लाइनैपिच्छे)", "Witness fields (per line)")}>
+                    <L label={p("साक्षी फिल्डहरू (नाम|थर|ठेगाना, लाइनैपिच्छे)", "Witness fields (name|surname|address per line)")}>
                       <textarea className={cn(inputCls, "min-h-[60px] font-mono text-[11.5px]")}
-                        value={(b.slots ?? []).map((s) => s.nameField ?? "").join("\n")}
+                        value={(b.slots ?? []).map((s) => `${s.nameField ?? ""}|${(s as { surnameField?: string }).surnameField ?? ""}|${(s as { addressField?: string }).addressField ?? ""}`).join("\n")}
                         onChange={(e) => updateBlock(i, {
-                          slots: e.target.value.split("\n").filter((l) => l.trim()).map((l) => ({ nameField: l.trim() })),
+                          slots: e.target.value.split("\n").filter((l) => l.trim()).map((line) => {
+                            const [nameField, surnameField, addressField] = line.split("|");
+                            return {
+                              nameField: nameField?.trim() || undefined,
+                              surnameField: surnameField?.trim() || undefined,
+                              addressField: addressField?.trim() || undefined,
+                            };
+                          }),
                         })} />
                     </L>
                   )}

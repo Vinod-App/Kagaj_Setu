@@ -131,7 +131,7 @@ function blockHtml(b: ResolvedBlock): string {
       return `<div class="sig-row spread">${b.slots.map(slot).join('')}</div>`;
     }
     case 'witnesses':
-      return `<div class="witness-block"><p class="witness-title">${sanitizeInline(b.title)}</p><div class="sig-row spread">${b.slots.map((s) => `<div class="sig-slot"><div class="sig-line"></div><p class="sig-name">${sanitizeInline(s.name)}</p></div>`).join('')}</div></div>`;
+      return `<div class="witness-block"><p class="witness-title">${sanitizeInline(b.title)}</p><div class="sig-row spread">${b.slots.map((s) => `<div class="sig-slot"><div class="sig-line"></div><p class="sig-name">${sanitizeInline(s.name)}</p>${s.address ? `<p class="sig-role">${sanitizeInline(s.address)}</p>` : ''}</div>`).join('')}</div></div>`;
     case 'annexList':
       return `<div class="annex-block"><p class="annex-title">${sanitizeInline(b.title)}</p><ul>${b.items.map((i) => `<li>${sanitizeInline(i)}</li>`).join('')}</ul></div>`;
   }

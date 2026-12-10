@@ -62,7 +62,7 @@ const SERVICE_SLUG = 'company-registration';
 const TEMPLATE_CODE = 'company-registration-single';
 const MASTER_VERSION = '1.0';
 /* Form revision for THIS template (marker-guarded republish). */
-const FORM_REVISION = 2;
+const FORM_REVISION = 3;
 const MASTER_KEY = `templates/master/${TEMPLATE_CODE}/v1/master.docx`;
 const REFERENCE_KEY = `templates/master/${TEMPLATE_CODE}/v1/reference.pdf`;
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -244,7 +244,7 @@ const BINDINGS: MasterBindingInput[] = [
       /* subscribed shares cell */
       { cell: 3, find: '२५,००० थान', template: '{shares_subscribed|group} थान' },
       /* witness name/address cell — sample FILLED; blank to the label when absent */
-      { cell: 4, find: 'नामः- प्रकाश पराजुली', template: 'नामः- {witness_name}', optional: true, emptyTemplate: 'नामः- ' },
+      { cell: 4, find: 'नामः- प्रकाश पराजुली', template: 'नामः- {witness_name} {witness_surname}', optional: true, emptyTemplate: 'नामः- ' },
       { cell: 4, find: 'ठेगानाः-  स्याङ्गजा जिल्ला, सिमिकोट- ९', template: 'ठेगानाः- {witness_address}', optional: true, emptyTemplate: 'ठेगानाः- ' },
       /* witness citizenship cell — sample FILLED; blank to the label when absent */
       { cell: 5, find: 'ना.प्र.नं. ४२-०२-७३-०५३८४ स्याङ्गजा', template: 'ना.प्र.नं. {witness_citizenship_no|digits} {witness_district}', optional: true, emptyTemplate: 'ना.प्र.नं. ' }

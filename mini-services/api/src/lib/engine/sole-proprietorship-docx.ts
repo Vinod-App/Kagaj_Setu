@@ -114,7 +114,9 @@ export interface SoleProprietorshipPayload {
   monthly_rent_amount: string;
   monthly_rent_words: string;
   rent_payment_day: string;
+  witness_1_name: string;
   witness_1_address: string;
+  witness_2_name: string;
   witness_2_address: string;
   /* step ३ — IRD (PAN / VAT) registration */
   ird_office_location: string;
@@ -553,12 +555,15 @@ function commercialLeaseDoc(p: SoleProprietorshipPayload): (Paragraph | Table)[]
     })
   );
 
-  /* the witness line */
+  /* the witness line — entered names print in place of the dotted
+     signature space; blank keeps the dots for hand signing */
+  const witnessName = (v: string | undefined | null): string =>
+    s(v) || '........................................';
   out.push(
     para(
       [
         run(
-          `साक्षीहरुः १. ........................................ (ठेगानाः ${orDots(p.witness_1_address)})   २. ........................................ (ठेगानाः ${orDots(p.witness_2_address)})`,
+          `साक्षीहरुः १. ${witnessName(p.witness_1_name)} (ठेगानाः ${orDots(p.witness_1_address)})   २. ${witnessName(p.witness_2_name)} (ठेगानाः ${orDots(p.witness_2_address)})`,
           SZ.sign
         )
       ],

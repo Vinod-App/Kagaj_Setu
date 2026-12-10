@@ -237,7 +237,11 @@ export const blockSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('witnesses'),
     title: biSchema.optional(),
-    slots: z.array(z.object({ nameField: z.string().optional() }))
+    slots: z.array(z.object({
+      nameField: z.string().optional(),
+      surnameField: z.string().optional(),
+      addressField: z.string().optional()
+    }))
   }),
   z.object({
     type: z.literal('annexList'),
@@ -503,7 +507,7 @@ export type ResolvedBlock =
     }
   | { type: 'declaration'; text: string; signatureLabel: string; style?: BlockStyle }
   | { type: 'signatures'; layout: 'row' | 'spread' | 'right'; slots: { label?: string; name: string; role: string; showDate: boolean }[] }
-  | { type: 'witnesses'; title: string; slots: { name: string }[] }
+  | { type: 'witnesses'; title: string; slots: { name: string; address: string }[] }
   | { type: 'annexList'; title: string; items: string[] };
 
 export interface RenderedDocument {

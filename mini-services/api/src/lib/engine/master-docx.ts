@@ -491,7 +491,10 @@ function renderRowTemplate(
   row: Record<string, unknown>,
   indexOneBased: number
 ): string {
-  return renderTemplate(template, (name, mod) => {
+  /* collapse whitespace left behind by empty substitutions (e.g.
+     "नामः- {witness_name} {witness_surname}" with no surname) and
+     drop trailing blanks so cell text prints cleanly */
+  const rendered = renderTemplate(template, (name, mod) => {
     if (name === 'i') return toNe(String(indexOneBased));
     const raw = sanitizeXmlText(String(row?.[name] ?? '')).trim();
     if (mod === '') return raw;
@@ -505,6 +508,7 @@ function renderRowTemplate(
       default: return raw;
     }
   });
+  return rendered.replace(/[ \t]+/g, ' ').replace(/[\s]+$/, '');
 }
 
 /** Column keys referenced by a row template ({name}, {name|mod}). */
@@ -1196,6 +1200,130 @@ export function renderMasterDocx(
     out[name] = name === 'word/document.xml' ? strToU8(xml) : data;
   }
   return { bytes: zipSync(out, { level: 6 }), replacements, founderCount };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Multi-fiscal-year packs (Board Meeting Minute: AGM / Auditor
+   Change / Section-51 लगत). The Party Details form collects
+   `audit_fiscal_years` (one or many fiscal years, e.g.
+   ["२०८०/०८१"] or ["२०८०/०८१","२०८१/०८२","२०८२/०८३"]). One year
+   renders the single document as before; many years render the
+   full pack once per year — only `audit_fiscal_year` changes, and
+   `next_fiscal_year` (AGM) shifts by the same year delta — then
+   the rendered DOCXs are compiled into ONE Word file (page-break
+   separated), from which PDF conversion also produces one PDF.
+   ═══════════════════════════════════════════════════════════════ */
+
+/** Start year of a fiscal-year label ("२०८२/०८३", "2082/83", "२०८२-८३"
+ *  → 2082). Two-digit short forms ("८२/८३") map to 20xx. Null when
+ *  the value is not a recognisable fiscal-year label. */
+export function fiscalYearStart(value: unknown): number | null {
+  const en = toEnglishDigits(String(value ?? '')).trim();
+  const m = en.match(/^(\d{2,4})\s*[/\-–—]\s*(\d{2,4})$/);
+  if (!m) return null;
+  const start = Number(m[1]);
+  return m[1].length === 2 ? 2000 + start : start;
+}
+
+/** Shift a fiscal-year label by whole years, preserving the
+ *  caller's script (Nepali digits stay Nepali) and 4-digit/2-digit
+ *  start style. Returns the input untouched when unparseable. */
+export function shiftFiscalYear(value: string, deltaYears: number): string {
+  const start = fiscalYearStart(value);
+  if (start === null || deltaYears === 0) return value;
+  const nepali = /[०-९]/.test(value);
+  const newStart = start + deltaYears;
+  /* preserve the input's style: 4-digit start / 3-digit end
+     (२०८२/०८३), 4-digit start / 2-digit end (2082/83), or
+     2-digit short forms (८२/८३) */
+  const groups = toEnglishDigits(value).trim().match(/^(\d{2,4})\s*[/\-–—]\s*(\d{2,4})$/);
+  const startLen = groups?.[1].length ?? 4;
+  const endLen = groups?.[2].length ?? 3;
+  const en = startLen === 2
+    ? `${String(newStart % 100).padStart(2, '0')}/${String((newStart + 1) % 100).padStart(2, '0')}`
+    : endLen <= 2
+      ? `${newStart}/${String((newStart + 1) % 100).padStart(2, '0')}`
+      : `${newStart}/${String((newStart + 1) % 1000).padStart(3, '0')}`;
+  return nepali ? toNepaliDigits(en) : en;
+}
+
+/** Expand form data into one variant per selected fiscal year.
+ *  No-op (single variant, data untouched) unless the template has
+ *  an `audit_fiscal_year` field AND `audit_fiscal_years` carries at
+ *  least one usable year — so single-year and legacy documents
+ *  behave exactly as before. Years are de-duplicated and ordered
+ *  ascending; `next_fiscal_year` shifts by the same delta from the
+ *  first selected year's offset so a hand-entered offset (usually
+ *  audit+1) is preserved per year. */
+export function expandFiscalYearVariants(data: FormData, spec?: TemplateSpec): FormData[] {
+  if (spec && !spec.fields.some((f) => f.key === 'audit_fiscal_year')) return [data];
+  const raw = data.audit_fiscal_years;
+  if (!Array.isArray(raw)) return [data];
+  const years = [...new Set(raw.map((v) => String(v ?? '').trim()).filter((v) => v !== ''))];
+  if (years.length === 0) return [data];
+  const sorted = years
+    .map((y, i) => ({ y, i, start: fiscalYearStart(y) }))
+    .sort((a, b) => {
+      if (a.start !== null && b.start !== null) return a.start - b.start || a.i - b.i;
+      if (a.start !== null) return -1;
+      if (b.start !== null) return 1;
+      return a.i - b.i;
+    })
+    .map((x) => x.y);
+  const baseStart = fiscalYearStart(data.audit_fiscal_year) ?? fiscalYearStart(sorted[0]);
+  const nextBase = typeof data.next_fiscal_year === 'string' ? data.next_fiscal_year : null;
+  return sorted.map((fy) => {
+    const variant: FormData = { ...data, audit_fiscal_year: fy };
+    const start = fiscalYearStart(fy);
+    if (nextBase && baseStart !== null && start !== null) {
+      variant.next_fiscal_year = shiftFiscalYear(nextBase, start - baseStart);
+    }
+    return variant;
+  });
+}
+
+/** Split a document.xml body into its content (minus the trailing
+ *  section-properties block) and that trailing sectPr, so several
+ *  rendered documents can be compiled into one file that keeps the
+ *  FIRST document's page setup. All parts are renders of the same
+ *  master, so styles/fonts/numbering parts are identical. */
+function splitBody(xml: string): { core: string; sectPr: string } {
+  const m = xml.match(/<w:body[^>]*>([\s\S]*)<\/w:body>\s*<\/w:document>\s*$/);
+  if (!m) throw new AppError('TEMPLATE_ERROR', 'Rendered DOCX has no recognisable document body');
+  const inner = m[1];
+  const sectAt = inner.lastIndexOf('<w:sectPr');
+  if (sectAt >= 0 && /^\s*<w:sectPr[\s\S]*<\/w:sectPr>\s*$/.test(inner.slice(sectAt))) {
+    return { core: inner.slice(0, sectAt), sectPr: inner.slice(sectAt) };
+  }
+  return { core: inner, sectPr: '' };
+}
+
+/** Compile several renders of the same master into ONE .docx:
+ *  bodies concatenated with a page break between documents, the
+ *  first document's sectPr (page size/margins) kept at the end. */
+export function mergeRenderedDocxs(parts: Uint8Array[]): Uint8Array {
+  if (parts.length === 0) throw new AppError('TEMPLATE_ERROR', 'Nothing to compile — no documents were rendered');
+  if (parts.length === 1) return parts[0];
+  const files = unzipSync(parts[0]);
+  const baseEntry = files['word/document.xml'];
+  if (!baseEntry) throw new AppError('TEMPLATE_ERROR', 'Rendered DOCX is missing word/document.xml');
+  const baseXml = strFromU8(baseEntry);
+  const base = splitBody(baseXml);
+  const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  let merged = base.core;
+  for (let i = 1; i < parts.length; i++) {
+    const other = unzipSync(parts[i])['word/document.xml'];
+    if (!other) throw new AppError('TEMPLATE_ERROR', 'Rendered DOCX is missing word/document.xml');
+    merged += pageBreak + splitBody(strFromU8(other)).core;
+  }
+  merged += base.sectPr;
+  const out: Record<string, Uint8Array> = {};
+  for (const [name, bytes] of Object.entries(files)) {
+    out[name] = name === 'word/document.xml'
+      ? strToU8(baseXml.replace(/(<w:body[^>]*>)[\s\S]*(<\/w:body>\s*<\/w:document>\s*)$/, (_m, g1: string, g2: string) => `${g1}${merged}${g2}`))
+      : bytes;
+  }
+  return zipSync(out, { level: 6 });
 }
 
 /** Convenience: unzip + document.xml as text (admin tooling/tests). */

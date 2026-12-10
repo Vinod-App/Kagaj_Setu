@@ -99,6 +99,38 @@ const SOLE_KEYS = [
   "sole_founder_citizenship_no", "sole_founder_citizenship_district", "sole_founder_shares",
 ] as const;
 
+/** Sole-company witness field keys — synced into the one founder
+ *  row's witness_* columns (name + surname + address (+ district /
+ *  citizenship)) so the witness prints in both founder tables. */
+const SOLE_WITNESS_KEYS = [
+  "sole_witness_name", "sole_witness_surname", "sole_witness_address",
+  "sole_witness_citizenship_no", "sole_witness_district",
+] as const;
+
+/** Build the one founder row the MOA/AOA master tables render from
+ *  the sole-promoter (+ sole-witness) fields. Shared by the wizard's
+ *  single-mode sync and the document Editor so edits in either
+ *  surface print the same founder + witness. Null while the sole
+ *  founder name is still empty (nothing to arrange yet). */
+export function soleFounderRow(data: FormData): Record<string, string> | null {
+  const name = asString(data.sole_founder_name).trim();
+  if (name === "") return null;
+  return {
+    name_ne: name,
+    name_en: hasDevanagari(name) ? "" : name,
+    father_husband_name: asString(data.sole_founder_father),
+    address: asString(data.sole_founder_address),
+    citizenship_no: asString(data.sole_founder_citizenship_no),
+    citizenship_district: asString(data.sole_founder_citizenship_district),
+    shares_subscribed: asString(data.sole_founder_shares),
+    witness_name: asString(data.sole_witness_name),
+    witness_surname: asString(data.sole_witness_surname),
+    witness_address: asString(data.sole_witness_address),
+    witness_district: asString(data.sole_witness_district),
+    witness_citizenship_no: asString(data.sole_witness_citizenship_no),
+  };
+}
+
 /* ══════════════════════════════════════════════════════════════
    COMPANY SETUP DASHBOARD — the choice screen between "Service &
    format" and "Party details". Single company opens the simplified
@@ -1045,15 +1077,25 @@ function ShareholderSummary({ data, spec, lang }: { data: FormData; spec: Templa
             const sh = num(r.shares_subscribed);
             const pct = totalShares > 0 ? (sh / totalShares) * 100 : 0;
             const name = String(r.name_ne ?? r.name_en ?? `${i + 1}`).trim() || `${p("संस्थापक", "Founder")} ${i + 1}`;
+            const witnessName = [r.witness_name, r.witness_surname].map((v) => String(v ?? "").trim()).filter(Boolean).join(" ");
+            const witnessAddr = String(r.witness_address ?? "").trim();
             return (
-              <div key={i} className="flex items-center gap-2">
-                <span className="w-32 shrink-0 truncate text-[11.5px] font-semibold text-[var(--ink)]" title={name}>{name}</span>
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--line)_60%,transparent)]">
-                  <div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.max(2, pct)}%` }} />
+              <div key={i}>
+                <div className="flex items-center gap-2">
+                  <span className="w-32 shrink-0 truncate text-[11.5px] font-semibold text-[var(--ink)]" title={name}>{name}</span>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--line)_60%,transparent)]">
+                    <div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.max(2, pct)}%` }} />
+                  </div>
+                  <span className="w-24 shrink-0 text-right font-mono text-[11px] font-bold text-[var(--brand-fg)]">
+                    {toNepaliDigits(formatIndianNumber(sh))} · {pct.toFixed(1)}%
+                  </span>
                 </div>
-                <span className="w-24 shrink-0 text-right font-mono text-[11px] font-bold text-[var(--brand-fg)]">
-                  {toNepaliDigits(formatIndianNumber(sh))} · {pct.toFixed(1)}%
-                </span>
+                {(witnessName || witnessAddr) && (
+                  <p className="mt-0.5 pl-[8.5rem] text-[10.5px] text-[var(--ks-muted)]">
+                    {p("साक्षी", "Witness")}: {witnessName || "—"}
+                    {witnessAddr ? ` · ${witnessAddr}` : ""}
+                  </p>
+                )}
               </div>
             );
           })}
@@ -1082,6 +1124,128 @@ function ShareholderSummary({ data, spec, lang }: { data: FormData; spec: Templa
 /* ══════════════════════════════════════════════════════════════
    Wizard
    ══════════════════════════════════════════════════════════════ */
+/* ── Board Meeting Minute fiscal-year picker ───────────────────
+   Replaces the single audit_fiscal_year text field for the meeting
+   types whose templates print a fiscal year (AGM, Auditor Change,
+   Section-51 लगत). The user picks a fiscal-year RANGE (or removes
+   chips for any subset): one year → one document; several years →
+   the server repeats the pack per year into ONE compiled
+   Word/PDF file. Selection lives in data.audit_fiscal_years
+   (full Nepali labels, e.g. २०८०/०८१); audit_fiscal_year mirrors
+   the first selected year for validation/preview compatibility. */
+const FY_MINUTE_TYPES = ["agm", "auditor_change", "section_51"] as const;
+
+function fiscalYearLabel(startYear: number): string {
+  /* document style: २०८२/०८३ (4-digit start, 3-digit end) */
+  return `${toNepaliDigits(startYear)}/${toNepaliDigits(String((startYear + 1) % 1000).padStart(3, "0"))}`;
+}
+
+/** BS fiscal year (आ.व.) start year for a BS date — FY runs
+ *  Shrawan (month 4) to Ashadh. Mirrors bsFiscalYear. */
+function currentFiscalYearStart(): number {
+  const t = todayBs();
+  return t.month >= 4 ? t.year : t.year - 1;
+}
+
+function parseFiscalYears(data: FormData): string[] {
+  const raw = data.audit_fiscal_years;
+  if (Array.isArray(raw)) {
+    const list = raw.map((v) => String(v ?? "").trim()).filter(Boolean);
+    if (list.length > 0) return list;
+  }
+  const single = asString(data.audit_fiscal_year).trim();
+  return single ? [single] : [];
+}
+
+function FiscalYearPicker({ f, data, onChange, error }: {
+  f: FieldDef; data: FormData; onChange: (years: string[]) => void; error?: string;
+}) {
+  const { p, lang, toast } = useApp();
+  const years = parseFiscalYears(data);
+  const currentStart = currentFiscalYearStart();
+  const options = useMemo(
+    () => Array.from({ length: 14 }, (_, i) => currentStart - 10 + i),
+    [currentStart]
+  );
+  const [fromYear, setFromYear] = useState(currentStart);
+  const [toYear, setToYear] = useState(currentStart);
+
+  /* default: the current fiscal year alone (= one document) */
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    if (parseFiscalYears(data).length === 0) onChange([fiscalYearLabel(currentStart)]);
+  }, []);
+
+  const addRange = () => {
+    const lo = Math.min(fromYear, toYear);
+    const hi = Math.max(fromYear, toYear);
+    if (hi - lo > 9) {
+      toast(p("एकपटकमा बढीमा १० आर्थिक वर्ष छान्नुहोस्", "Select at most 10 fiscal years at a time"), "warn");
+      return;
+    }
+    const merged = [...years];
+    for (let y = lo; y <= hi; y++) {
+      const label = fiscalYearLabel(y);
+      if (!merged.includes(label)) merged.push(label);
+    }
+    merged.sort();
+    onChange(merged);
+  };
+
+  return (
+    <div className="sm:col-span-2">
+      <Field
+        label={p("आर्थिक वर्ष छान्नुहोस् (एक वा धेरै)", "Select fiscal year(s)")}
+        required
+        hint={p("एउटा वर्ष = एउटा कागजात; धेरै वर्ष छान्दा प्रत्येक वर्षको कागजात एउटै Word/PDF फाइलमा संकलित हुन्छ।", "One year = one document; several years compile one document per year into a single Word/PDF file.")}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <select className={inputCls} value={fromYear} onChange={(e) => setFromYear(Number(e.target.value))} aria-label={p("देखि आर्थिक वर्ष", "From fiscal year")}>
+            {options.map((y) => <option key={y} value={y}>{fiscalYearLabel(y)}</option>)}
+          </select>
+          <span className="text-[12px] font-semibold text-[var(--ks-muted)]">—</span>
+          <select className={inputCls} value={toYear} onChange={(e) => setToYear(Number(e.target.value))} aria-label={p("सम्म आर्थिक वर्ष", "To fiscal year")}>
+            {options.map((y) => <option key={y} value={y}>{fiscalYearLabel(y)}</option>)}
+          </select>
+          <Btn size="sm" variant="soft" icon="plus" onClick={addRange}>{p("थप्नुहोस्", "Add")}</Btn>
+        </div>
+        {years.length > 0 ? (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {years.map((y) => (
+              <span key={y} className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--brand)_12%,transparent)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--brand-fg)]">
+                {y}
+                <button
+                  type="button"
+                  className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full hover:bg-[color-mix(in_srgb,var(--brand)_25%,transparent)]"
+                  title={p("हटाउनुहोस्", "Remove")}
+                  onClick={() => onChange(years.filter((x) => x !== y))}
+                >
+                  <Icon n="x" className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-[11.5px] font-semibold text-[var(--crimson-fg)]">
+            {p("कम्तीमा एउटा आर्थिक वर्ष छान्नुहोस्", "Select at least one fiscal year")}
+          </p>
+        )}
+        <p className="mt-1.5 text-[11px] text-[var(--ks-muted)]">
+          {years.length === 1
+            ? p("१ आर्थिक वर्ष — १ कागजात बन्छ।", "1 fiscal year — 1 document will be generated.")
+            : years.length > 1
+              ? p(`${toNepaliDigits(years.length)} आर्थिक वर्ष — ${toNepaliDigits(years.length)} कागजात एउटै फाइलमा संकलित हुन्छन्।`, `${years.length} fiscal years — ${years.length} documents compiled into a single file.`)
+              : ""}
+        </p>
+        {f.help && <p className="mt-1 text-[11px] text-[var(--ks-muted)]">{lang === "ne" ? f.help.ne : f.help.en}</p>}
+        {error && <p className="mt-1 text-[11px] font-semibold text-[var(--crimson-fg)]">{error}</p>}
+      </Field>
+    </div>
+  );
+}
+
 export default function Wizard() {
   const { route, p, lang, toast, navigate } = useApp();
   const authUser = useAuthStore((s) => s.user);
@@ -1696,21 +1860,23 @@ export default function Wizard() {
           set("sole_founder_citizenship_district", asString(r.citizenship_district));
           set("sole_founder_shares", asString(r.shares_subscribed));
         }
+        /* carry the founder row's witness into the sole-witness fields
+           (only while they are still empty) so switching modes never
+           drops a witness typed in the multiple table */
+        const soleWitnessEmpty = SOLE_WITNESS_KEYS.every((k) => asString(data[k]).trim() === "");
+        if (r && soleWitnessEmpty) {
+          dirty.current = true;
+          set("sole_witness_name", asString(r.witness_name));
+          set("sole_witness_surname", asString(r.witness_surname));
+          set("sole_witness_address", asString(r.witness_address));
+          set("sole_witness_citizenship_no", asString(r.witness_citizenship_no));
+          set("sole_witness_district", asString(r.witness_district));
+        }
       }
     }
     if (mode !== "single") return;
-    const name = asString(data.sole_founder_name).trim();
-    if (name === "") return; /* nothing to arrange yet */
-    const row: Record<string, string> = {
-      name_ne: name,
-      name_en: hasDevanagari(name) ? "" : name,
-      father_husband_name: asString(data.sole_founder_father),
-      address: asString(data.sole_founder_address),
-      citizenship_no: asString(data.sole_founder_citizenship_no),
-      citizenship_district: asString(data.sole_founder_citizenship_district),
-      shares_subscribed: asString(data.sole_founder_shares),
-      witness_name: "", witness_address: "", witness_district: "", witness_citizenship_no: "",
-    };
+    const row = soleFounderRow(data);
+    if (!row) return; /* nothing to arrange yet */
     const snap = JSON.stringify([row]);
     if (snap === lastSoleRow.current) return;
     lastSoleRow.current = snap;
@@ -1720,7 +1886,8 @@ export default function Wizard() {
     set("shareholders", [row]);
   }, [data.entity_mode, data.shareholders, data.sole_founder_name, data.sole_founder_father,
       data.sole_founder_address, data.sole_founder_citizenship_no, data.sole_founder_citizenship_district,
-      data.sole_founder_shares, set]);
+      data.sole_founder_shares, data.sole_witness_name, data.sole_witness_surname,
+      data.sole_witness_address, data.sole_witness_citizenship_no, data.sole_witness_district, set]);
 
   /* ── validation ── */
   const issues = useMemo(() => (spec ? validateFormData(spec, data) : []), [spec, data]);
@@ -1888,6 +2055,16 @@ export default function Wizard() {
       if (rows.length === 0) {
         setShowErrors(true);
         toast(p("कम्तीमा एउटा कागजात छान्नुहोस्", "Select at least one document type first"), "warn");
+        return;
+      }
+    }
+    /* Board Meeting Minute fiscal-year picker: at least one fiscal
+       year must be selected before leaving Party Details (one year
+       = one document; several = compiled multi-year file) */
+    if (svc?.slug === "board-minute" && (FY_MINUTE_TYPES as readonly string[]).includes(minuteType) && step === formStepOffset + 1) {
+      if (parseFiscalYears(data).length === 0) {
+        setShowErrors(true);
+        toast(p("कम्तीमा एउटा आर्थिक वर्ष छान्नुहोस्", "Select at least one fiscal year first"), "warn");
         return;
       }
     }
@@ -3302,7 +3479,21 @@ export default function Wizard() {
                   )}
                   <div className="grid gap-4 sm:grid-cols-2">
                     {sec.fields.map((f) => (
-                      <DynField key={f.key} f={f} data={data} set={setAndDirty} lang={lang as Lang} error={issueFor(f.key)} profile={profile} companyId={companyId} navigate={navigate} />
+                      f.key === "audit_fiscal_year" && svc?.slug === "board-minute" &&
+                      (FY_MINUTE_TYPES as readonly string[]).includes(minuteType) ? (
+                        <FiscalYearPicker
+                          key={f.key}
+                          f={f}
+                          data={data}
+                          error={issueFor(f.key)}
+                          onChange={(years) => {
+                            setAndDirty("audit_fiscal_years", years);
+                            setAndDirty("audit_fiscal_year", years[0] ?? "");
+                          }}
+                        />
+                      ) : (
+                        <DynField key={f.key} f={f} data={data} set={setAndDirty} lang={lang as Lang} error={issueFor(f.key)} profile={profile} companyId={companyId} navigate={navigate} />
+                      )
                     ))}
                   </div>
 

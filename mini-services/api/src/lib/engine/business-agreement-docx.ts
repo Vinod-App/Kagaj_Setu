@@ -136,7 +136,9 @@ export interface BusinessAgreementPayload {
   marketing_fee_percent: string;
   royalty_due_day: string;
   /* step ३ — witnesses */
+  witness_1_name: string;
   witness_1_address: string;
+  witness_2_name: string;
   witness_2_address: string;
 }
 
@@ -356,11 +358,15 @@ function signatureTable(p: BusinessAgreementPayload): Table {
 }
 
 /* ── the witness line (per the template) ─────────────────────── */
+/* entered witness name prints in place of the dotted signature
+   space; blank keeps the dots for hand signing */
+const witnessName = (v: string | undefined | null): string =>
+  s(v) || '........................................';
 function witnessLine(p: BusinessAgreementPayload): Paragraph {
   return para(
     [
       run(
-        `साक्षीहरुः १. ........................................ (ठेगानाः ${orDots(p.witness_1_address)})   २. ........................................ (ठेगानाः ${orDots(p.witness_2_address)})`,
+        `साक्षीहरुः १. ${witnessName(p.witness_1_name)} (ठेगानाः ${orDots(p.witness_1_address)})   २. ${witnessName(p.witness_2_name)} (ठेगानाः ${orDots(p.witness_2_address)})`,
         SZ.body
       )
     ],

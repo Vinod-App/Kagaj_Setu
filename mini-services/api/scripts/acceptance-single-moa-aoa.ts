@@ -121,7 +121,8 @@ const shareholderRow = (witness: boolean): Record<string, unknown>[] => [{
   citizenship_no: '12-01-75-01234',
   citizenship_district: 'काठमाडौं',
   shares_subscribed: '50000',
-  witness_name: witness ? 'रमेश थापा' : '',
+  witness_name: witness ? 'रमेश' : '',
+  witness_surname: witness ? 'थापा' : '',
   witness_address: witness ? 'ललितपुर म.न.पा. - ५, जावलाखेल' : '',
   witness_district: witness ? 'ललितपुर' : '',
   witness_citizenship_no: witness ? '23-01-76-04567' : ''

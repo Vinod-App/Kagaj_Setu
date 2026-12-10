@@ -96,7 +96,9 @@ const generateSchema = z.object({
   monthly_rent_amount: z.string().min(1, 'monthly_rent_amount is required').max(200),
   monthly_rent_words: z.string().min(1, 'monthly_rent_words is required').max(400),
   rent_payment_day: optionalText(120),
+  witness_1_name: optionalText(300),
   witness_1_address: optionalText(600),
+  witness_2_name: optionalText(300),
   witness_2_address: optionalText(600),
   /* step ३ — IRD (PAN / VAT) registration */
   ird_office_location: z.string().min(1, 'ird_office_location is required').max(300),

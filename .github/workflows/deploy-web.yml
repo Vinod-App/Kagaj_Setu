@@ -1,0 +1,51 @@
+name: Deploy Web (Cloudflare Workers via OpenNext)
+
+# Frontend deployment pipeline. Runs on push to main when the
+# frontend changes. NOTE: OpenNext bundling does not work on
+# Windows paths — this workflow (Ubuntu) is the canonical build.
+#
+# Required repository secrets (Settings → Secrets → Actions):
+#   CLOUDFLARE_API_TOKEN — token with Workers Scripts:Edit for the
+#                          target account (same token as deploy-api)
+# The API worker (kagazsetu-api) must exist before the web worker's
+# /api service binding can resolve; deploy-api.yml handles that.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'next.config.ts'
+      - 'open-next.config.ts'
+      - 'wrangler.jsonc'
+      - 'cloudflare-worker.ts'
+      - '.github/workflows/deploy-web.yml'
+
+concurrency:
+  group: deploy-web-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build (OpenNext) → Deploy Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Build (same-origin /api — no gateway port in production)
+        run: bunx opennextjs-cloudflare build
+        env:
+          NEXT_PUBLIC_API_PORT: ""
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy

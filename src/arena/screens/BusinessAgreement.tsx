@@ -84,7 +84,7 @@ type ScalarKey =
   | "franchise_term" | "franchise_brand_name" | "franchise_outlet_location"
   | "initial_franchise_fee" | "royalty_percent" | "marketing_fee_percent" | "royalty_due_day"
   /* चरण ४ — witnesses */
-  | "witness_1_address" | "witness_2_address";
+  | "witness_1_name" | "witness_1_address" | "witness_2_name" | "witness_2_address";
 
 interface BaForm extends Record<ScalarKey, string> {
   atype: AgreementType | "";
@@ -288,7 +288,7 @@ function WitnessPrev({ v }: { v: BaView }) {
   const d = v.v;
   return (
     <p className="mt-4" style={{ fontSize: 9.5 }}>
-      {`साक्षीहरुः १. ${SIGN_DOTS} (ठेगानाः ${orDots(d.witness_1_address)})   २. ${SIGN_DOTS} (ठेगानाः ${orDots(d.witness_2_address)})`}
+      {`साक्षीहरुः १. ${d.witness_1_name?.trim() ? d.witness_1_name.trim() : SIGN_DOTS} (ठेगानाः ${orDots(d.witness_1_address)})   २. ${d.witness_2_name?.trim() ? d.witness_2_name.trim() : SIGN_DOTS} (ठेगानाः ${orDots(d.witness_2_address)})`}
     </p>
   );
 }
@@ -743,7 +743,9 @@ export default function BusinessAgreement({
       marketing_fee_percent: "",
       royalty_due_day: "",
       /* चरण ४ — witnesses */
+      witness_1_name: "",
       witness_1_address: "",
+      witness_2_name: "",
       witness_2_address: "",
     };
   });
@@ -976,7 +978,7 @@ export default function BusinessAgreement({
         "minimum_sales_target", "distributor_margin", "payment_terms_dist", "security_deposit",
         "franchise_term", "franchise_brand_name", "franchise_outlet_location",
         "initial_franchise_fee", "royalty_percent", "marketing_fee_percent", "royalty_due_day",
-        "witness_1_address", "witness_2_address",
+        "witness_1_name", "witness_1_address", "witness_2_name", "witness_2_address",
       ];
       const payload: Record<string, unknown> = { atype: data.atype };
       for (const k of scalarKeys) payload[k] = data[k];
@@ -1443,10 +1445,16 @@ export default function BusinessAgreement({
             {step === 4 && (
               <>
                 <Section icon="users" title={p("साक्षी विवरण (Witness Details)", "Witness Details")}
-                  sub={p("सम्झौताको अन्तिम साक्षी खण्डमा छापिन्छ — नाम त हस्ताक्षर गर्दा आफैं लेखिन्छ ।", "Prints in the witness block — names are handwritten at signing.")}>
+                  sub={p("सम्झौताको अन्तिम साक्षी खण्डमा नाम र ठेगाना छापिन्छ — नाम खाली छोड्दा हस्ताक्षर गर्ने ठाउँ खाली नै रहन्छ ।", "Prints in the witness block at the end of the agreement — leave the name blank to keep the signature space empty.")}>
                   <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={p("साक्षी १ को नाम र थर", "Witness 1 name & surname")}>
+                      <Txt k="witness_1_name" ph="राम कार्की" />
+                    </Field>
                     <Field label={p("साक्षी १ को ठेगाना", "Witness 1 address")}>
                       <Txt k="witness_1_address" ph="काठमाडौं, बानेश्वर-९" />
+                    </Field>
+                    <Field label={p("साक्षी २ को नाम र थर", "Witness 2 name & surname")}>
+                      <Txt k="witness_2_name" ph="श्याम श्रेष्ठ" />
                     </Field>
                     <Field label={p("साक्षी २ को ठेगाना", "Witness 2 address")}>
                       <Txt k="witness_2_address" ph="ललितपुर, सानेपा-२" />
@@ -1561,8 +1569,8 @@ export default function BusinessAgreement({
 
                   <ReviewGroup icon="users" title={p("साक्षीहरु", "Witnesses")} stepNo={4} onGo={goTo}
                     rows={[
-                      [p("साक्षी १", "Witness 1"), data.witness_1_address],
-                      [p("साक्षी २", "Witness 2"), data.witness_2_address],
+                      [p("साक्षी १", "Witness 1"), `${data.witness_1_name || "………"} · ${data.witness_1_address || "………"}`],
+                      [p("साक्षी २", "Witness 2"), `${data.witness_2_name || "………"} · ${data.witness_2_address || "……"}`],
                     ]} />
                 </div>
 

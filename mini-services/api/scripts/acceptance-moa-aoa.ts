@@ -107,7 +107,8 @@ const TEST: FormData = {
       citizenship_no: '९९९९/८२',
       citizenship_district: 'काठमाडौं',
       shares_subscribed: '50000',
-      witness_name: 'साक्षी राम कार्की (टेस्ट)',
+      witness_name: 'साक्षी राम',
+      witness_surname: 'कार्की (टेस्ट)',
       witness_address: 'ललितपुर',
       witness_district: 'ललितपुर',
       witness_citizenship_no: '८८८८/८१'

@@ -51,6 +51,10 @@ import {
 const SERVICE_SLUG = 'moa-aoa';
 const TEMPLATE_CODE = 'moa-aoa';
 const MASTER_VERSION = '2.0';
+/* Visitor-form revision (marker-guarded republish, like the other
+   MOA/AOA seeds) — bumped whenever buildMoaAoaSpec's form fields or
+   the shared bindings change so this card republishes too. */
+const FORM_REVISION = 1;
 const MASTER_KEY = `templates/master/${TEMPLATE_CODE}/v1/master.docx`;
 const REFERENCE_KEY = `templates/master/${TEMPLATE_CODE}/v1/reference.pdf`;
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -203,7 +207,14 @@ export async function runMoaAoaCardSeed(db: D1Database, bucket: R2Bucket): Promi
     .first<{ id: string }>();
   if (!template) return skip('template row missing after insert');
 
-  /* 4 ── idempotency: this exact master already published? ────── */
+  /* 4 ── idempotency: this exact master + current form revision already published? ── */
+  const formRevRow = await db
+    .prepare("SELECT value_json AS v FROM system_settings WHERE key = 'seed.moa_aoa_card.form_rev'")
+    .first<{ v: string }>();
+  let currentFormRev: number | null = null;
+  if (formRevRow?.v) {
+    try { currentFormRev = Number(JSON.parse(formRevRow.v)); } catch { currentFormRev = null; }
+  }
   const active = (
     await db
       .prepare("SELECT version_no, body_template_json FROM document_template_versions WHERE template_id = ? AND status != 'archived' ORDER BY version_no DESC LIMIT 1")
@@ -214,7 +225,7 @@ export async function runMoaAoaCardSeed(db: D1Database, bucket: R2Bucket): Promi
   if (active?.body_template_json) {
     try {
       const current = JSON.parse(active.body_template_json) as { masterDocx?: { r2Key?: string; sha256?: string } };
-      if (current.masterDocx?.r2Key === MASTER_KEY && current.masterDocx?.sha256 === sha256) {
+      if (current.masterDocx?.r2Key === MASTER_KEY && current.masterDocx?.sha256 === sha256 && currentFormRev === FORM_REVISION) {
         alreadyPublished = true;
       }
     } catch {
@@ -291,7 +302,14 @@ export async function runMoaAoaCardSeed(db: D1Database, bucket: R2Bucket): Promi
            SET current_version_no = ?, is_active = 1, updated_at = ?
          WHERE id = ?`
       )
-      .bind(nextVersionNo, now, template.id)
+      .bind(nextVersionNo, now, template.id),
+    db
+      .prepare(
+        `INSERT INTO system_settings (key, value_json, type, updated_at)
+         VALUES ('seed.moa_aoa_card.form_rev', ?, 'string', ?)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
+      )
+      .bind(String(FORM_REVISION), now)
   ]);
 
   logLine('info', {

@@ -42,8 +42,9 @@ skills/
 .DS_Store
 Thumbs.db
 
-# Wrangler
+# Wrangler / OpenNext build output
 .wrangler/
+.open-next/
 
 # Large one-off exports (regenerate with scripts/, not source)
 public/*.zip

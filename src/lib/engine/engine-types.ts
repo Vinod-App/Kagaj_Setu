@@ -131,7 +131,7 @@ export type Block =
       layout: "row" | "spread" | "right";
       slots: { label?: Bi; nameField?: string; roleField?: string; dateBelow?: boolean }[];
     }
-  | { type: "witnesses"; title?: Bi; slots: { nameField?: string }[] }
+  | { type: "witnesses"; title?: Bi; slots: { nameField?: string; surnameField?: string; addressField?: string }[] }
   | {
       type: "annexList";
       title?: Bi;
@@ -308,7 +308,7 @@ export type ResolvedBlock =
   | { type: "repeatTable"; columns: { key: string; label: string }[]; rows: Record<string, string>[]; totalRow: { label: string; cells: string[] } | null }
   | { type: "declaration"; text: string; signatureLabel: string; style?: BlockStyle }
   | { type: "signatures"; layout: "row" | "spread" | "right"; slots: { label?: string; name: string; role: string; showDate: boolean }[] }
-  | { type: "witnesses"; title: string; slots: { name: string }[] }
+  | { type: "witnesses"; title: string; slots: { name: string; address: string }[] }
   | { type: "annexList"; title: string; items: string[] };
 
 export interface RenderedDocument {

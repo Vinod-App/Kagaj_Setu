@@ -299,7 +299,7 @@ function blockToElements(b: ResolvedBlock): (Paragraph | Table)[] {
         new Paragraph({ spacing: { before: 240 }, children: [new TextRun({ text: b.title, bold: true, font: FONT })] }),
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: [new TableRow({ children: b.slots.map((s) => new TableCell({ borders: noBorders, children: [sigParagraph({ name: s.name, role: '', showDate: false })] })) })]
+          rows: [new TableRow({ children: b.slots.map((s) => new TableCell({ borders: noBorders, children: [sigParagraph({ name: s.name, role: s.address, showDate: false })] })) })]
         })
       ];
     case 'annexList':

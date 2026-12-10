@@ -26,7 +26,7 @@ import { validateFormData } from './validate';
 import { allocateDocumentNumber } from './numbering';
 import { adToBs, todayBs, bsFiscalYear } from './nepali';
 import { renderPdf } from './pdf-registry';
-import { renderMasterDocx, sha256Hex } from './master-docx';
+import { renderMasterDocx, sha256Hex, expandFiscalYearVariants, mergeRenderedDocxs } from './master-docx';
 import { convertDocxToPdf } from './docxpdf-registry';
 import { injectDocxTextWatermark } from './watermark';
 
@@ -164,8 +164,23 @@ export async function renderMasterForDocument(
   const config = template.spec.masterDocx;
   if (!config) throw new AppError('INTERNAL_ERROR', 'renderMasterForDocument called for a non-master template');
   const masterBytes = await loadMasterTemplateBytes(bucket, config);
-  const result = renderMasterDocx(masterBytes, config, formData, template.spec);
-  return { docx: result.bytes, replacements: result.replacements, founderCount: result.founderCount };
+  /* multi-fiscal-year packs (Board Meeting Minute): render the pack
+     once per selected year and compile into ONE Word file */
+  const variants = expandFiscalYearVariants(formData, template.spec);
+  if (variants.length === 1) {
+    const result = renderMasterDocx(masterBytes, config, variants[0], template.spec);
+    return { docx: result.bytes, replacements: result.replacements, founderCount: result.founderCount };
+  }
+  const parts: Uint8Array[] = [];
+  const replacements: { token: string; from: string; to: string }[] = [];
+  let founderCount = 0;
+  for (const variant of variants) {
+    const result = renderMasterDocx(masterBytes, config, variant, template.spec);
+    parts.push(result.bytes);
+    replacements.push(...result.replacements);
+    founderCount += result.founderCount;
+  }
+  return { docx: mergeRenderedDocxs(parts), replacements, founderCount };
 }
 
 export interface GenerateResult {
@@ -225,8 +240,10 @@ export async function generateDocumentFiles(
     .first<{ field_data_json: string }>();
   const formData = parseJson<FormData>(versionRow?.field_data_json ?? '{}', {});
 
-  /* 3 ── validation */
-  const issues = validateFormData(template.spec, formData);
+  /* 3 ── validation (per fiscal-year variant — multi-year packs
+        repeat the whole form, so every year's variant must pass) ── */
+  const fyVariants = expandFiscalYearVariants(formData, template.spec);
+  const issues = fyVariants.flatMap((variant) => validateFormData(template.spec, variant));
   if (issues.length > 0) {
     throw new AppError('VALIDATION_ERROR', 'Form data has validation errors', { details: issues });
   }
@@ -290,8 +307,16 @@ export async function generateDocumentFiles(
   const master = template.spec.masterDocx ?? null;
   let masterDocx: Uint8Array | null = null;
   if (master) {
-    const masterRendered = await renderMasterDocx(await loadMasterTemplateBytes(bucket, master), master, formData, template.spec);
-    masterDocx = masterRendered.bytes;
+    const masterBytes = await loadMasterTemplateBytes(bucket, master);
+    if (fyVariants.length === 1) {
+      masterDocx = renderMasterDocx(masterBytes, master, fyVariants[0], template.spec).bytes;
+    } else {
+      /* one compiled Word file: the full pack repeated per fiscal
+         year, page-break separated (PDF converts from this DOCX) */
+      masterDocx = mergeRenderedDocxs(
+        fyVariants.map((variant) => renderMasterDocx(masterBytes, master, variant, template.spec).bytes)
+      );
+    }
   }
 
   let rendered: RenderedDocument | null = null;

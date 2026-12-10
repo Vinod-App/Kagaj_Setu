@@ -53,7 +53,7 @@ const MASTER_VERSION = '2.2';
 /* Visitor-form revision (independent of the master DOCX bytes) — bumped
    whenever the FORM changes so the seed republishes a new version even
    though the master file (and its sha-256) stays identical. */
-const FORM_REVISION = 3;
+const FORM_REVISION = 4;
 const MASTER_KEY = `templates/master/${TEMPLATE_CODE}/v5/master.docx`;
 const REFERENCE_KEY = `templates/master/${TEMPLATE_CODE}/v5/reference.pdf`;
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -260,8 +260,10 @@ const BINDINGS: MasterBindingInput[] = [
       { find: 'नागरीकता नं. १२२०/०४४', template: 'नागरीकता नं. {citizenship_no}' },
       { find: 'जिल्लाः- चितवन', template: 'जिल्लाः- {citizenship_district}' },
       { find: '२५,००० थान', template: '{shares_subscribed|group} थान' },
-      /* witness column — left blank (for hand signing) when empty */
-      { find: 'नामः- ', template: 'नामः- {witness_name}', optional: true },
+      /* witness column — left blank (for hand signing) when empty.
+         name + surname print together as the witness's full name in
+         the "साक्षीको नाम,थर,ठेगाना र सहीछाप" column. */
+      { find: 'नामः- ', template: 'नामः- {witness_name} {witness_surname}', optional: true },
       { find: 'ठेगानाः-', template: 'ठेगानाः- {witness_address}', optional: true },
       { find: 'जिल्ला, ', template: 'जिल्ला, {witness_district}', optional: true }
     ],
@@ -332,7 +334,7 @@ function buildMoaAoaSpec(
       { id: 'capital', title: { en: 'Capital details', ne: 'पूँजी विवरण' }, step: 1 },
       { id: 'objectives', title: { en: 'Company objectives', ne: 'कम्पनीको उद्देश्य' }, step: 1 },
       { id: 'shareholders', title: { en: 'Founders / shareholders & witnesses', ne: 'संस्थापक / शेयरधनी र साक्षी' }, step: 2 },
-      { id: 'sole_founder', title: { en: 'Sole promoter (single company)', ne: 'एकल संस्थापक (एकल कम्पनी)' }, step: 2 },
+      { id: 'sole_founder', title: { en: 'Sole promoter & witness (single company)', ne: 'एकल संस्थापक र साक्षी (एकल कम्पनी)' }, step: 2 },
       { id: 'directors', title: { en: 'Directors (first board)', ne: 'संचालक (प्रथम संचालक समिति)' }, step: 2 },
       { id: 'legal', title: { en: 'Drafter & legal details', ne: 'मस्यौदाकार तथा कानूनी विवरण' }, step: 3 }
     ],
@@ -488,7 +490,7 @@ function buildMoaAoaSpec(
           {
             name_ne: '', name_en: '', father_husband_name: '', address: '',
             citizenship_no: '', citizenship_district: '', shares_subscribed: '',
-            witness_name: '', witness_address: '', witness_district: '', witness_citizenship_no: ''
+            witness_name: '', witness_surname: '', witness_address: '', witness_district: '', witness_citizenship_no: ''
           }
         ],
         tableColumns: [
@@ -500,6 +502,7 @@ function buildMoaAoaSpec(
           { key: 'citizenship_district', label: { ne: 'नागरिकता जिल्ला', en: 'Citizenship district' }, type: 'text', required: true },
           { key: 'shares_subscribed', label: { ne: 'लिन कबुल गरेको शेयर', en: 'Subscribed shares' }, type: 'number', required: true },
           { key: 'witness_name', label: { ne: 'साक्षीको नाम', en: 'Witness name' }, type: 'text' },
+          { key: 'witness_surname', label: { ne: 'साक्षीको थर', en: 'Witness surname' }, type: 'text' },
           { key: 'witness_address', label: { ne: 'साक्षीको ठेगाना', en: 'Witness address' }, type: 'text' },
           { key: 'witness_district', label: { ne: 'साक्षीको जिल्ला', en: 'Witness district' }, type: 'text' },
           { key: 'witness_citizenship_no', label: { ne: 'साक्षीको ना.प्र.प.नं.', en: 'Witness citizenship no.' }, type: 'text' }
@@ -545,6 +548,47 @@ function buildMoaAoaSpec(
         key: 'sole_founder_shares', type: 'number', required: true, section: 'sole_founder', step: 2,
         label: { ne: 'लिन कबुल गरेको शेयर (कित्ता)', en: 'Subscribed shares' },
         help: { ne: 'चुक्ता शेयर संख्यासँगै मिल्नुपर्छ (दफा ६ग)।', en: 'Must match the total paid-up shares (Clause ६ग).' },
+        visibleWhen: { field: 'entity_mode', equals: 'single' }
+      },
+      /* ── Step 2 — sole company's witness (single mode) ────
+         Optional: prints in the साक्षी column of BOTH founder tables
+         (MOA दफा १५ + AOA नियम २१) as "नामः- {name} {surname}" /
+         "ठेगानाः- {address}" next to the sole founder — the wizard
+         sync maps these into the one shareholders row the master
+         tableRows binding renders. Blank → signature space stays
+         blank for hand signing. */
+      {
+        key: 'sole_witness_name', type: 'text', section: 'sole_founder', step: 2,
+        label: { ne: 'साक्षीको नाम', en: 'Witness name' },
+        placeholder: { ne: 'राम', en: 'Ram' },
+        help: {
+          ne: 'साक्षीको नाम, थर र ठेगाना संस्थापक तालिकाको साक्षी खण्डमा छापिन्छन्। खाली छोड्दा हस्ताक्षर गर्ने ठाउँ खाली नै रहन्छ।',
+          en: 'The witness name, surname and address print in the witness column of the founder table. Leave blank to keep the signature space empty.'
+        },
+        visibleWhen: { field: 'entity_mode', equals: 'single' }
+      },
+      {
+        key: 'sole_witness_surname', type: 'text', section: 'sole_founder', step: 2,
+        label: { ne: 'साक्षीको थर', en: 'Witness surname' },
+        placeholder: { ne: 'कार्की', en: 'Karki' },
+        visibleWhen: { field: 'entity_mode', equals: 'single' }
+      },
+      {
+        key: 'sole_witness_address', type: 'text', section: 'sole_founder', step: 2, colSpan: 2,
+        label: { ne: 'साक्षीको ठेगाना', en: 'Witness address' },
+        placeholder: { ne: 'काठमाडौं म.न.पा. - १०, बानेश्वर', en: 'Kathmandu - 10, Baneshwor' },
+        visibleWhen: { field: 'entity_mode', equals: 'single' }
+      },
+      {
+        key: 'sole_witness_citizenship_no', type: 'text', section: 'sole_founder', step: 2,
+        label: { ne: 'साक्षीको ना.प्र.प.नं.', en: 'Witness citizenship no.' },
+        placeholder: { ne: '२७-०१-७०-०१२३४', en: '27-01-70-01234' },
+        visibleWhen: { field: 'entity_mode', equals: 'single' }
+      },
+      {
+        key: 'sole_witness_district', type: 'text', section: 'sole_founder', step: 2,
+        label: { ne: 'साक्षीको जिल्ला', en: 'Witness district' },
+        placeholder: { ne: 'काठमाडौं', en: 'Kathmandu' },
         visibleWhen: { field: 'entity_mode', equals: 'single' }
       },
       /* ── Step 2 — directors ────────────────────────────── */
