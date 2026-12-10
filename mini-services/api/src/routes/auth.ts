@@ -75,9 +75,11 @@ import { logSecurityEvent } from '../lib/audit';
 const auth = new Hono<AppEnv>();
 
 /* Auth requests per minute per IP (module bucket). Default 30; raise
-   via AUTH_RATE_LIMIT_PER_MIN when running automated verification. */
+   via AUTH_RATE_LIMIT_PER_MIN when running automated verification.
+   Read through globalThis so Workers (no `process` global) boots. */
 const AUTH_RATE_LIMIT_PER_MIN = (() => {
-  const n = Number(process.env.AUTH_RATE_LIMIT_PER_MIN ?? 30);
+  const raw = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.AUTH_RATE_LIMIT_PER_MIN;
+  const n = Number(raw ?? 30);
   return Number.isInteger(n) && n >= 5 && n <= 1000 ? n : 30;
 })();
 auth.use('*', rateLimitPerIp(AUTH_RATE_LIMIT_PER_MIN, 60_000, 'auth'));

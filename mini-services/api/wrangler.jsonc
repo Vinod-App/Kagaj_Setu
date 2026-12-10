@@ -22,7 +22,7 @@
     // default domain). Comma-separated, no trailing slash. Cookie auth
     // requires credentials:true (already set in code), so '*' is not
     // allowed in production.
-    "CORS_ORIGINS": "https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
+    "CORS_ORIGINS": "https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
     "PBKDF2_ITERATIONS": "100000",
     "SESSION_TTL_HOURS": "168",
     "LOG_LEVEL": "info",
@@ -42,14 +42,16 @@
     {
       "binding": "DB",
       "database_name": "kagazsetu",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
-      "migrations_dir": "src/db/migrations"
+      "database_id": "89c7edf5-f420-4eb5-b177-244066884c0f",
+      "migrations_dir": "src/db/migrations",
+      "remote": true
     }
   ],
   "r2_buckets": [
     {
       "binding": "BUCKET",
-      "bucket_name": "kagazsetu-documents"
+      "bucket_name": "kagazsetu-documents",
+      "remote": true
     }
   ]
 }

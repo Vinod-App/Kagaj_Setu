@@ -10,6 +10,7 @@
     "bootstrap": "bun scripts/bootstrap-admin.ts",
     "db:migrate:local": "bun index.ts --migrate-only",
     "db:seed:local": "bun index.ts --seed-only",
+    "db:seed:remote": "tsx scripts/seed-remote.ts",
     "dev": "bun boot.ts",
     "seed:extract": "bun scripts/extract-seed.ts",
     "start": "bun index.ts",

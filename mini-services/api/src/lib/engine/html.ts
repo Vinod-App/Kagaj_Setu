@@ -8,7 +8,9 @@
    ═══════════════════════════════════════════════════════════════ */
 import type { RenderedDocument, ResolvedBlock } from './types';
 
-export const FONT_DIR = process.env.KS_FONT_DIR ?? '/home/z/.local/share/fonts';
+/* globalThis-guarded: Workers has no `process` global (top-level
+   process.env here previously crashed Worker startup validation) */
+export const FONT_DIR = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.KS_FONT_DIR ?? '/home/z/.local/share/fonts';
 
 const FONT_FILES: Record<string, { regular: string; bold: string }> = {
   sans: {
