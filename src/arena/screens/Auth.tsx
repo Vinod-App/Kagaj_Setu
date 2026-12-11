@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { useAuthStore, ACCOUNT_TYPE_OPTIONS, type AccountTypeSlug } from "@/lib/api/auth-store";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, oauthStartUrl } from "@/lib/api/client";
 import { Badge, Btn, Field, Icon, inputCls, LangToggle, ThemeToggle } from "@/arena/components/ui";
 import { Logo, Page } from "@/arena/components/chrome";
 
@@ -114,6 +114,23 @@ export default function Auth() {
   }, [otpSeconds]);
 
   const store = useAuthStore();
+
+  // Surface OAuth callback errors/success (redirected back from backend OAuth callback)
+  useEffect(() => {
+    const oauthError = route.query.get("oauth_error");
+    const oauthOk = route.query.get("oauth");
+    if (oauthError) {
+      toast(decodeURIComponent(oauthError), "warn");
+      try { window.history.replaceState(null, "", window.location.pathname + window.location.search + "#/auth"); } catch {}
+    } else if (oauthOk === "success") {
+      // Session cookie was set by backend; AuthBridge will hydrate.
+      toast(p("गुगल खाताबाट साइन इन भयो।", "Signed in with Google."), "ok");
+      const next = route.query.get("next");
+      const dest = next && next.startsWith("/") && !next.startsWith("//") && next !== "/admin" ? next : "/app";
+      try { window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + dest); } catch {}
+      navigate(dest);
+    }
+  }, []);
 
   const strength = useMemo(() => {
     const v = tab === "reset" ? newPw : pw;
@@ -541,7 +558,12 @@ export default function Auth() {
                     <span className="h-px flex-1 bg-[var(--line)]" />
                   </div>
 
-                  <button type="button" onClick={() => toast(p("गुगल साइन-इन चाँडै उपलब्ध हुनेछ।", "Google sign-in is coming soon."), "info")}
+                  <button type="button" onClick={() => {
+                      const next = route.query.get("next");
+                      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/app";
+                      // Full-page navigation to backend OAuth start (sets state cookie/session-less flow)
+                      window.location.href = oauthStartUrl("google", safeNext);
+                    }}
                     className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel-solid)] py-3 font-display text-[13px] font-bold text-[var(--ink)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--brand)_40%,var(--line))]">
                     <svg viewBox="0 0 24 24" className="h-4 w-4"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" /><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z" /><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" /></svg>
                     {p("गुगलबाट जारी राख्नुहोस्", "Continue with Google")}

@@ -178,3 +178,8 @@ export const api = {
 export function apiUrl(path: string, params?: Record<string, QueryValue>): string {
   return buildUrl(path, params);
 }
+
+/** Absolute URL for OAuth start (browser navigation, not fetch). */
+export function oauthStartUrl(provider: 'google', next?: string): string {
+  return buildUrl(`/auth/oauth/${provider}/start`, next ? { next } : undefined);
+}

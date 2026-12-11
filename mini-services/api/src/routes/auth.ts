@@ -71,7 +71,25 @@ import type { PublicUser } from '../lib/auth';
 import { checkRateLimit, clientIp, rateLimitPerIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
 import { logSecurityEvent } from '../lib/audit';
+import { sendSms, sendEmail, passwordResetEmail } from '../lib/messaging';
+import { assertConfigured, consumeOAuthState, createOAuthState, createPkce, exchangeGoogleCode, googleAuthUrl, googleConfig, sanitizeNext } from '../lib/oauth';
 
+
+function frontendBase(c: Context<AppEnv>): string {
+  const envBase = ((c.env.APP_BASE_URL ?? c.env.FRONTEND_URL) ?? '').trim().replace(/\/$/, '');
+  if (envBase) return envBase;
+  // Browser navigation (OAuth start) carries Origin/Referer from the frontend origin.
+  const origin = (c.req.header('origin') ?? '').trim();
+  if (origin && /^https?:\/\//i.test(origin)) return origin.replace(/\/$/, '');
+  const ref = (c.req.header('referer') ?? '').trim();
+  if (ref) {
+    try { const u = new URL(ref); if (/^https?:$/i.test(u.protocol)) return u.origin; } catch { /* ignore */ }
+  }
+  const reqOrigin = new URL(c.req.url).origin.replace(/\/$/, '');
+  // Local dev: API runs on :3001 while frontend runs on :3000.
+  if (reqOrigin === 'http://localhost:3001' || reqOrigin === 'http://127.0.0.1:3001') return 'http://localhost:3000';
+  return reqOrigin;
+}
 const auth = new Hono<AppEnv>();
 
 /* Auth requests per minute per IP (module bucket). Default 30; raise
@@ -676,9 +694,12 @@ auth.post('/otp/request', async (c) => {
   const phone = normalizeNepaliPhone(body.phone);
   if (!phone) throw new AppError('VALIDATION_ERROR', 'A valid Nepali mobile number is required');
 
-  /* 3 OTP requests per phone per 10 minutes */
-  const { allowed, retryAfterMs } = checkRateLimit(`otp:${phone}`, 3, 10 * 60_000);
-  if (!allowed) {
+  /* Rate limits: 3 / 10 min per phone + 10 / 10 min per IP (anti-abuse). */
+  const ip = clientIp(c);
+  const byPhone = checkRateLimit(`otp:phone:${phone}`, 3, 10 * 60_000);
+  const byIp = checkRateLimit(`otp:ip:${ip}`, 10, 10 * 60_000);
+  if (!byPhone.allowed || !byIp.allowed) {
+    const retryAfterMs = Math.max(byPhone.retryAfterMs, byIp.retryAfterMs);
     throw new AppError('RATE_LIMITED', `Too many OTP requests — retry in ${Math.ceil(retryAfterMs / 60_000)} minute(s)`);
   }
 
@@ -718,12 +739,37 @@ auth.post('/otp/request', async (c) => {
     context: { phone, purpose }
   });
 
+  // Real SMS delivery (required for production). Never expose the OTP.
+  const smsText = `KagazSetu verification code: ${code}. Expires in ${Math.round(otpTtlSecondsFromEnv(c.env) / 60)} minutes. Do not share this code.`;
+  const sms = await sendSms(db, c.env, phone, smsText);
+  if (!sms.ok) {
+    // Do not leave an active code behind when delivery failed.
+    await db.prepare('UPDATE otp_codes SET consumed_at = ? WHERE phone = ? AND consumed_at IS NULL AND code_hash = ?').bind(now, phone, codeHash).run().catch(() => undefined);
+    await logSecurityEvent(db, {
+      actorUserId: existing?.id ?? null,
+      action: 'auth.otp_send_failed',
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { phone, purpose, provider: sms.provider, error: sms.error }
+    });
+    throw new AppError('CONFLICT', sms.error ? `OTP could not be sent: ${sms.error}` : 'OTP could not be sent. Please try again later.');
+  }
+
+  await logSecurityEvent(db, {
+    actorUserId: existing?.id ?? null,
+    action: 'auth.otp_requested',
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { phone, purpose, provider: sms.provider }
+  });
+
   return ok(c, {
     purpose,
     expires_in: otpTtlSecondsFromEnv(c.env),
-    /* Dev only — no SMS provider in the sandbox. Production wires an
-       SMS gateway (Sparrow/Himalayan) and never returns the code. */
-    ...(isDev(c.env) ? { dev_otp_code: code } : {})
+    delivery: 'sms',
+    ...(sms.provider === 'log' && isDev(c.env) ? { dev_otp_code: code } : {})
   });
 });
 
@@ -871,12 +917,12 @@ auth.post('/forgot-password', async (c) => {
   const db = c.env.DB;
   const identifier = body.identifier.trim();
 
-  /* 5 requests / hour / identifier */
-  const { allowed } = checkRateLimit(`forgot:${identifier.toLowerCase()}`, 5, 3_600_000);
-  if (!allowed) throw new AppError('RATE_LIMITED', 'Too many reset requests — try again later');
+  /* 5 requests / hour / identifier + per-IP cap */
+  const byId = checkRateLimit(`forgot:id:${identifier.toLowerCase()}`, 5, 3_600_000);
+  const byIp = checkRateLimit(`forgot:ip:${clientIp(c)}`, 20, 3_600_000);
+  if (!byId.allowed || !byIp.allowed) throw new AppError('RATE_LIMITED', 'Too many reset requests — try again later');
 
   const row = await findUserByIdentifier(db, identifier);
-  const devOut: Record<string, unknown> = {};
   if (row && row.status === 'active') {
     const token = await createVerificationToken(
       db,
@@ -885,21 +931,47 @@ auth.post('/forgot-password', async (c) => {
       passwordResetTtlMsFromEnv(c.env),
       clientIp(c)
     );
-    if (isDev(c.env)) devOut.dev_reset_token = token;
-    await logSecurityEvent(db, {
-      actorUserId: row.id,
-      action: 'auth.password_reset_requested',
-      entityType: 'user',
-      entityId: row.id,
-      ipAddress: clientIp(c),
-      userAgent: c.req.header('user-agent'),
-      requestId: c.get('requestId')
-    });
+    if (row.email) {
+      const appBase = frontendBase(c);
+      const resetUrl = `${appBase}/#auth?mode=reset&token=${encodeURIComponent(token)}`;
+      const minutes = Math.max(1, Math.round(passwordResetTtlMsFromEnv(c.env) / 60000));
+      const mail = passwordResetEmail({ name: row.full_name || 'there', resetUrl, minutes });
+      const sent = await sendEmail(db, c.env, { to: row.email, subject: mail.subject, html: mail.html, text: mail.text });
+      if (!sent.ok) {
+        await logSecurityEvent(db, {
+          actorUserId: row.id,
+          action: 'auth.password_reset_email_failed',
+          entityType: 'user',
+          entityId: row.id,
+          ipAddress: clientIp(c),
+          userAgent: c.req.header('user-agent'),
+          requestId: c.get('requestId'),
+          context: { provider: sent.provider, error: sent.error }
+        });
+      } else {
+        await logSecurityEvent(db, {
+          actorUserId: row.id,
+          action: 'auth.password_reset_requested',
+          entityType: 'user',
+          entityId: row.id,
+          ipAddress: clientIp(c),
+          userAgent: c.req.header('user-agent'),
+          requestId: c.get('requestId'),
+          context: { provider: sent.provider }
+        });
+      }
+    }
+    // In dev, also return token to keep local flows testable (never in production).
+    if (isDev(c.env)) {
+      return ok(c, {
+        message: 'If an account exists for that email or phone, a password reset link has been sent.',
+        dev_reset_token: token
+      });
+    }
   }
   /* Always the same generic answer — no account enumeration. */
   return ok(c, {
-    message: 'If an account exists for that email or phone, a password reset link has been sent.',
-    ...devOut
+    message: 'If an account exists for that email or phone, a password reset link has been sent.'
   });
 });
 
@@ -1127,4 +1199,132 @@ auth.post('/bootstrap', async (c) => {
   return ok(c, { user: { ...user, roles }, bootstrapped: true }, null, 201);
 });
 
+
+/* ── Google OAuth 2.0 (real sign-in) ─────────────────────────── */
+
+auth.get('/oauth/google/start', async (c) => {
+  const appBase = frontendBase(c);
+  const cfg = googleConfig(c.env, new URL(c.req.url).origin);
+  if (!cfg) {
+    return c.redirect(`${appBase}/#/auth?oauth_error=${encodeURIComponent('Google sign-in is not configured on the server. Please contact support.')}`, 302);
+  }
+  const next = sanitizeNext(c.req.query('next'));
+  const pkce = await createPkce();
+  const state = await createOAuthState(c.env.DB, c, { provider: 'google', codeVerifier: pkce.verifier, redirectTo: next });
+  const url = googleAuthUrl(cfg, state, pkce.challenge);
+  return c.redirect(url, 302);
+});
+
+auth.get('/oauth/google/callback', async (c) => {
+  const db = c.env.DB;
+  const cfg = assertConfigured(googleConfig(c.env, new URL(c.req.url).origin));
+  const appBase = (c.env.APP_BASE_URL ?? c.env.FRONTEND_URL ?? new URL(c.req.url).origin).replace(/\/$/, '');
+  const fail = (reason: string) => c.redirect(`${appBase}/#auth?oauth_error=${encodeURIComponent(reason)}`, 302);
+
+  const err = c.req.query('error');
+  if (err) {
+    const desc = c.req.query('error_description') || err;
+    return fail(desc);
+  }
+  const code = c.req.query('code');
+  const state = c.req.query('state');
+  if (!code || !state) return fail('Missing OAuth response. Please try again.');
+
+  const st = await consumeOAuthState(db, state, 'google');
+  if (!st || !st.code_verifier) return fail('Sign-in session expired or invalid. Please try again.');
+
+  let profile;
+  try {
+    profile = await exchangeGoogleCode(cfg, code, st.code_verifier);
+  } catch (e: any) {
+    const msg = e instanceof AppError ? e.message : 'Google sign-in failed. Please try again.';
+    return fail(msg);
+  }
+
+  const now = new Date().toISOString();
+  const provider = 'google';
+  const subject = profile.sub;
+
+  // 1) Existing OAuth identity -> login
+  const existingOauth = await db
+    .prepare('SELECT id, user_id FROM oauth_accounts WHERE provider = ? AND provider_subject = ?')
+    .bind(provider, subject)
+    .first<{ id: string; user_id: string }>();
+
+  let userId: string | null = existingOauth?.user_id ?? null;
+
+  // 2) Verified-email account linking (no duplicate accounts)
+  if (!userId && profile.email && profile.email_verified) {
+    const byEmail = await db.prepare('SELECT id, status, email_verified_at FROM users WHERE email = ?').bind(profile.email.toLowerCase()).first<{ id: string; status: string; email_verified_at: string | null }>();
+    if (byEmail) {
+      if (byEmail.status !== 'active') return fail(`Account is ${byEmail.status}`);
+      userId = byEmail.id;
+      // Link identity
+      await db.prepare(
+        `INSERT OR IGNORE INTO oauth_accounts (id, user_id, provider, provider_subject, email, email_verified, display_name, avatar_url, profile_json, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+      ).bind(uuid(), userId, provider, subject, profile.email.toLowerCase(), 1, profile.name, profile.picture, JSON.stringify(profile), now, now).run();
+      // Mark email verified if not already
+      if (!byEmail.email_verified_at) {
+        await db.prepare('UPDATE users SET email_verified_at = ?, updated_at = ? WHERE id = ?').bind(now, now, userId).run();
+      }
+      await logSecurityEvent(db, { actorUserId: userId, action: 'auth.oauth_linked', entityType: 'user', entityId: userId, ipAddress: clientIp(c), userAgent: c.req.header('user-agent'), requestId: c.get('requestId'), context: { provider, subject } });
+    }
+  }
+
+  // 3) New user (only when we have a verified email, or create a unique email-less? better require email)
+  if (!userId) {
+    if (!profile.email || !profile.email_verified) {
+      return fail('Google account did not provide a verified email address. Please use email/password or phone login.');
+    }
+    // Safety: re-check race
+    const again = await db.prepare('SELECT id, status FROM users WHERE email = ?').bind(profile.email.toLowerCase()).first<{ id: string; status: string }>();
+    if (again) {
+      if (again.status !== 'active') return fail(`Account is ${again.status}`);
+      userId = again.id;
+      await db.prepare(
+        `INSERT OR IGNORE INTO oauth_accounts (id, user_id, provider, provider_subject, email, email_verified, display_name, avatar_url, profile_json, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+      ).bind(uuid(), userId, provider, subject, profile.email.toLowerCase(), 1, profile.name, profile.picture, JSON.stringify(profile), now, now).run();
+    } else {
+      userId = uuid();
+      const randomSecret = randomToken();
+      const passwordHash = await hashPassword(randomSecret, undefined);
+      const fullName = (profile.name && profile.name.trim()) || profile.email.split('@')[0] || 'Google User';
+      await db.batch([
+        db.prepare(
+          `INSERT INTO users (id, email, phone, password_hash, full_name, locale, account_type,
+                               email_verified_at, phone_verified_at, must_change_password, password_set_at,
+                               status, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+        ).bind(userId, profile.email.toLowerCase(), null, passwordHash, fullName, 'en', 'individual', now, null, 0, null, 'active', now, now),
+        db.prepare(`INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = 'customer'`).bind(userId),
+        db.prepare(
+          `INSERT INTO oauth_accounts (id, user_id, provider, provider_subject, email, email_verified, display_name, avatar_url, profile_json, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+        ).bind(uuid(), userId, provider, subject, profile.email.toLowerCase(), 1, profile.name, profile.picture, JSON.stringify(profile), now, now)
+      ]);
+      await logSecurityEvent(db, { actorUserId: userId, action: 'auth.register_oauth', entityType: 'user', entityId: userId, ipAddress: clientIp(c), userAgent: c.req.header('user-agent'), requestId: c.get('requestId'), context: { provider, email: profile.email.toLowerCase() } });
+    }
+  } else {
+    // Update existing oauth account profile
+    await db.prepare('UPDATE oauth_accounts SET email = ?, email_verified = ?, display_name = ?, avatar_url = ?, profile_json = ?, updated_at = ? WHERE provider = ? AND provider_subject = ?')
+      .bind(profile.email?.toLowerCase() ?? null, profile.email_verified ? 1 : 0, profile.name, profile.picture, JSON.stringify(profile), now, provider, subject).run();
+  }
+
+  // Ensure active
+  const userRow = await db.prepare('SELECT id, status FROM users WHERE id = ?').bind(userId).first<{ id: string; status: string }>();
+  if (!userRow || userRow.status !== 'active') return fail(`Account is ${userRow?.status ?? 'not active'}`);
+
+  await db.prepare('UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?').bind(now, now, userId).run();
+  await issueSessionAndRespond(c, db, userId);
+  await logSecurityEvent(db, { actorUserId: userId, action: 'auth.login.oauth_success', entityType: 'user', entityId: userId, ipAddress: clientIp(c), userAgent: c.req.header('user-agent'), requestId: c.get('requestId'), context: { provider } });
+
+  const next = sanitizeNext(st.redirect_to) || '/app';
+  const dest = next.startsWith('/admin') ? '/app' : next; // never send public OAuth login to admin
+  const hashPath = dest.startsWith('/') ? dest : `/${dest}`;
+  // Land on auth screen so it can show confirmation then navigate; session cookie is already set.
+  const q = new URLSearchParams({ oauth: 'success', next: hashPath });
+  return c.redirect(`${appBase}/#/auth?${q.toString()}`, 302);
+});
 export default auth;

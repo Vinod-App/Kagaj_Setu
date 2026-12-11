@@ -66,7 +66,8 @@ export function loginLockoutMsFromEnv(env: Pick<Env, 'LOGIN_LOCKOUT_MINUTES'> | 
   return intFromEnv(env, 'LOGIN_LOCKOUT_MINUTES', 15, 1, 24 * 60) * 60_000;
 }
 export function passwordResetTtlMsFromEnv(env: Pick<Env, 'PASSWORD_RESET_TTL_MINUTES'> | undefined): number {
-  return intFromEnv(env, 'PASSWORD_RESET_TTL_MINUTES', 60, 5, 24 * 60) * 60_000;
+  // Default 30 minutes (within requested 15-30 min window). Configurable via env.
+  return intFromEnv(env, 'PASSWORD_RESET_TTL_MINUTES', 30, 15, 60) * 60_000;
 }
 
 /* ── Cookie security attributes ───────────────────────────────── */

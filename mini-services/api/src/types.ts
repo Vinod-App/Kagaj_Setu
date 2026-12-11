@@ -68,6 +68,24 @@ export interface Env {
   PUBLIC_BASE_URL?: string;
   /** Frontend origin for gateway redirects (default same-origin). */
   FRONTEND_URL?: string;
+
+  /* ── Auth: Google OAuth 2.0 (real sign-in) ── */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Full callback URL, e.g. https://<domain>/api/v1/auth/oauth/google/callback */
+  GOOGLE_REDIRECT_URI?: string;
+
+  /* ── Auth: SMS OTP provider (real delivery) ── */
+  SMS_PROVIDER?: string; // 'none' | 'log' | 'sparrow' | 'aakash'
+  SMS_API_TOKEN?: string;
+  SMS_SENDER_ID?: string;
+  SMS_API_BASE_URL?: string; // optional override
+
+  /* ── Auth: email delivery (password reset / verification) ── */
+  EMAIL_PROVIDER?: string; // 'none' | 'log' | 'resend'
+  EMAIL_API_KEY?: string;
+  EMAIL_FROM?: string;
+  APP_BASE_URL?: string; // public frontend base URL for reset links
 }
 
 /* ── D1 prepared-statement API (structural subset) ───────────── */
