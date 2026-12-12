@@ -75,7 +75,20 @@ export async function fetchPdfBridge(
   }
   const cfg = pdfBridgeFromEnv(env);
   if (!cfg) throw new AppError('PDF_UNAVAILABLE', 'PDF bridge is not configured');
-  return fetch(`${cfg.url}${path}`, init);
+  /* Free-tier container hosts (Render/Fly free) spin the bridge down
+     when idle; the first request wakes it (~30-60s) and can fail with
+     a bare network error. Conversion is idempotent (same input bytes
+     → same PDF), so one retry after a short pause is safe and turns
+     most cold-start failures into successes. */
+  try {
+    return await fetch(`${cfg.url}${path}`, init);
+  } catch (e) {
+    if (e instanceof TypeError) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return fetch(`${cfg.url}${path}`, init);
+    }
+    throw e;
+  }
 }
 
 /** Resolve the optional HTTPS bridge config from env (Workers path). */

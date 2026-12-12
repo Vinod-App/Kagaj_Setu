@@ -1,0 +1,46 @@
+# KagazSetu PDF bridge — Render blueprint (free tier).
+#
+# Cloudflare Workers (Free) cannot run LibreOffice/WeasyPrint, so the
+# API delegates PDF rendering to this container over HTTPS:
+#   POST /render   HTML → PDF (WeasyPrint)
+#   POST /convert  DOCX → PDF (LibreOffice headless)
+#   GET  /health
+#
+# Deploy (one time, ~5 min, free account):
+#   1. Create a free account at https://render.com (GitHub sign-in ok).
+#   2. Dashboard → New → Blueprint → select this repo (Vinod-App/Kagaj_Setu).
+#      Render reads this file and creates the web service below.
+#      (Or: New → Web Service → connect the repo → Runtime: Docker →
+#       Dockerfile path: mini-services/api/Dockerfile.pdf-bridge)
+#   3. When prompted for KS_BRIDGE_TOKEN, enter a long random string
+#      (e.g. generate one with a password manager — keep it secret).
+#   4. Create Web Service. First build takes several minutes
+#      (LibreOffice is large). Service URL looks like:
+#        https://kagazsetu-pdf-bridge.onrender.com
+#   5. Give that URL + the token to whoever wires the Worker secrets
+#      (see docs/PDF-BRIDGE-DEPLOY.md), or run the wrangler commands
+#      there yourself.
+#
+# Free-plan note: Render free services spin down after ~15 min idle;
+# the first PDF request after idle wakes the container (retry in the
+# Worker covers most cold starts). For always-warm behaviour, ping
+# https://<service>.onrender.com/health every ~10 minutes from any
+# free cron service.
+services:
+  - type: web
+    name: kagazsetu-pdf-bridge
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./mini-services/api/Dockerfile.pdf-bridge
+    dockerContext: ./mini-services/api
+    healthCheckPath: /health
+    envVars:
+      # Shared secret between Worker and bridge. Set in the Render
+      # dashboard (sync: false = never committed to git). The bridge
+      # reads it as KS_BRIDGE_TOKEN; the Worker uses the same value
+      # as PDF_BRIDGE_TOKEN.
+      - key: KS_BRIDGE_TOKEN
+        sync: false
+      # PORT is injected by Render (default 10000); the bridge reads
+      # process.env.PORT, so no configuration is needed here.
