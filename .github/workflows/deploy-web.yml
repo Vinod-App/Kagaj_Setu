@@ -44,8 +44,12 @@ jobs:
         run: bunx opennextjs-cloudflare build
         env:
           NEXT_PUBLIC_API_PORT: ""
+      # NOTE: do NOT use cloudflare/wrangler-action here — plain
+      # `wrangler deploy` auto-detects OpenNext and spawns a nested
+      # deploy that loses CLOUDFLARE_API_TOKEN (fails non-interactive).
+      # Call the OpenNext deploy directly with the env present.
       - name: Deploy Worker
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          command: deploy
+        run: bunx opennextjs-cloudflare deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a56523a01272061819cb287ed38caa07
