@@ -34,7 +34,12 @@
     "PASSWORD_RESET_TTL_MINUTES": "60",
     "MAX_SESSIONS_PER_USER": "10",
     "COOKIE_SECURE": "true",
-    "COOKIE_SAMESITE": "None"
+    "COOKIE_SAMESITE": "None",
+    // Google OAuth (public config). Secret is set separately:
+    //   wrangler secret put GOOGLE_CLIENT_SECRET
+    "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com",
+    "GOOGLE_REDIRECT_URI": "https://kagazsetu-api.online-ear2022.workers.dev/api/v1/auth/oauth/google/callback",
+    "APP_BASE_URL": "https://kagaj-setu.online-ear2022.workers.dev"
     // BOOTSTRAP_TOKEN is a SECRET, not a var:
     //   wrangler secret put BOOTSTRAP_TOKEN
   },

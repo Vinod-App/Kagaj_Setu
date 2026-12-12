@@ -82,6 +82,47 @@ export async function consumeOAuthState(
   return { code_verifier: row.code_verifier, redirect_to: row.redirect_to };
 }
 
+/* One-time session-exchange code: the OAuth callback runs on the API
+   host, so its host-only session cookie would not reach the frontend
+   host. Instead the callback redirects to the frontend with this
+   short-lived code (stored hashed, provider='google_exchange',
+   redirect_to=user_id) and the frontend exchanges it same-origin
+   (POST /auth/oauth/google/exchange) for a session cookie set on the
+   frontend host. Single-use, 2-minute expiry. */
+export async function createExchangeCode(
+  db: D1Database,
+  c: Context<AppEnv>,
+  userId: string
+): Promise<string> {
+  const code = randomToken();
+  const codeHash = await sha256Hex(code);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 2 * 60_000).toISOString();
+  await db
+    .prepare(
+      `INSERT INTO oauth_states (id, state_hash, provider, code_verifier, redirect_to, expires_at, created_ip, created_at)
+       VALUES (?,?,?,?,?,?,?,?)`
+    )
+    .bind(uuid(), codeHash, 'google_exchange', null, userId, expiresAt, clientIp(c), now.toISOString())
+    .run();
+  return code;
+}
+
+export async function consumeExchangeCode(db: D1Database, code: string): Promise<string | null> {
+  const codeHash = await sha256Hex(code);
+  const row = await db
+    .prepare(
+      `SELECT id, redirect_to, expires_at, consumed_at FROM oauth_states
+        WHERE state_hash = ? AND provider = 'google_exchange'`
+    )
+    .bind(codeHash)
+    .first<{ id: string; redirect_to: string | null; expires_at: string; consumed_at: string | null }>();
+  if (!row || !row.redirect_to) return null;
+  if (row.consumed_at || Date.parse(row.expires_at) <= Date.now()) return null;
+  await db.prepare('UPDATE oauth_states SET consumed_at = ? WHERE id = ?').bind(new Date().toISOString(), row.id).run();
+  return row.redirect_to;
+}
+
 export interface GoogleProfile {
   sub: string;
   email: string | null;

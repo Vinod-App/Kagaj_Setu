@@ -50,6 +50,7 @@ const CSRF_EXEMPT_PATHS = new Set([
   '/api/v1/auth/reset-password',
   '/api/v1/auth/verify-email',
   '/api/v1/auth/resend-verification',
+  '/api/v1/auth/oauth/google/exchange',
   '/api/v1/auth/logout',
   '/api/v1/auth/logout-all',
   /* Phase 6: the sandbox simulator's hosted checkout page posts the

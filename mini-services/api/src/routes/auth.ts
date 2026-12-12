@@ -72,7 +72,7 @@ import { checkRateLimit, clientIp, rateLimitPerIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
 import { logSecurityEvent } from '../lib/audit';
 import { sendSms, sendEmail, passwordResetEmail } from '../lib/messaging';
-import { assertConfigured, consumeOAuthState, createOAuthState, createPkce, exchangeGoogleCode, googleAuthUrl, googleConfig, sanitizeNext } from '../lib/oauth';
+import { assertConfigured, consumeExchangeCode, consumeOAuthState, createExchangeCode, createOAuthState, createPkce, exchangeGoogleCode, googleAuthUrl, googleConfig, sanitizeNext } from '../lib/oauth';
 
 
 function frontendBase(c: Context<AppEnv>): string {
@@ -1218,8 +1218,8 @@ auth.get('/oauth/google/start', async (c) => {
 auth.get('/oauth/google/callback', async (c) => {
   const db = c.env.DB;
   const cfg = assertConfigured(googleConfig(c.env, new URL(c.req.url).origin));
-  const appBase = (c.env.APP_BASE_URL ?? c.env.FRONTEND_URL ?? new URL(c.req.url).origin).replace(/\/$/, '');
-  const fail = (reason: string) => c.redirect(`${appBase}/#auth?oauth_error=${encodeURIComponent(reason)}`, 302);
+  const appBase = frontendBase(c);
+  const fail = (reason: string) => c.redirect(`${appBase}/#/auth?oauth_error=${encodeURIComponent(reason)}`, 302);
 
   const err = c.req.query('error');
   if (err) {
@@ -1317,14 +1317,29 @@ auth.get('/oauth/google/callback', async (c) => {
   if (!userRow || userRow.status !== 'active') return fail(`Account is ${userRow?.status ?? 'not active'}`);
 
   await db.prepare('UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?').bind(now, now, userId).run();
-  await issueSessionAndRespond(c, db, userId);
   await logSecurityEvent(db, { actorUserId: userId, action: 'auth.login.oauth_success', entityType: 'user', entityId: userId, ipAddress: clientIp(c), userAgent: c.req.header('user-agent'), requestId: c.get('requestId'), context: { provider } });
 
   const next = sanitizeNext(st.redirect_to) || '/app';
   const dest = next.startsWith('/admin') ? '/app' : next; // never send public OAuth login to admin
   const hashPath = dest.startsWith('/') ? dest : `/${dest}`;
-  // Land on auth screen so it can show confirmation then navigate; session cookie is already set.
-  const q = new URLSearchParams({ oauth: 'success', next: hashPath });
+  // The callback runs on the API host; a host-only session cookie set
+  // here would not reach the frontend host. Hand the frontend a
+  // one-time exchange code instead — it exchanges it same-origin for
+  // a session cookie on the frontend host (see completeGoogleLogin).
+  const exchangeCode = await createExchangeCode(db, c, userId);
+  const q = new URLSearchParams({ oauth: 'exchange', code: exchangeCode, next: hashPath });
   return c.redirect(`${appBase}/#/auth?${q.toString()}`, 302);
+});
+
+/* Exchange a one-time OAuth code for a session (frontend same-origin). */
+auth.post('/oauth/google/exchange', async (c) => {
+  const body = await parseJsonBody(c, z.object({ code: z.string().min(8).max(300) }));
+  const db = c.env.DB;
+  const userId = await consumeExchangeCode(db, body.code.trim());
+  if (!userId) throw new AppError('UNAUTHORIZED', 'Sign-in session expired or invalid. Please try Google sign-in again.');
+  const userRow = await db.prepare('SELECT id, status FROM users WHERE id = ?').bind(userId).first<{ id: string; status: string }>();
+  if (!userRow || userRow.status !== 'active') throw new AppError('FORBIDDEN', `Account is ${userRow?.status ?? 'not active'}`);
+  await issueSessionAndRespond(c, db, userId);
+  return ok(c, { authenticated: true });
 });
 export default auth;

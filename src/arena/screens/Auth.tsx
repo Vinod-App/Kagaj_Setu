@@ -122,6 +122,27 @@ export default function Auth() {
     if (oauthError) {
       toast(decodeURIComponent(oauthError), "warn");
       try { window.history.replaceState(null, "", window.location.pathname + window.location.search + "#/auth"); } catch {}
+    } else if (oauthOk === "exchange") {
+      // Backend callback ran on the API host; exchange the one-time
+      // code same-origin so the session cookie lands on this host.
+      const code = route.query.get("code") || "";
+      const next = route.query.get("next");
+      const dest = next && next.startsWith("/") && !next.startsWith("//") && next !== "/admin" ? next : "/app";
+      try { window.history.replaceState(null, "", window.location.pathname + window.location.search + "#/auth"); } catch {}
+      if (!code) {
+        toast(p("गुगल साइन-इन कोड छैन। कृपया फेरि प्रयास गर्नुहोस्।", "Missing Google sign-in code. Please try again."), "warn");
+        return;
+      }
+      void (async () => {
+        try {
+          await store.exchangeOAuth(code);
+          setLoggedIn(true);
+          toast(p("गुगल खाताबाट साइन इन भयो।", "Signed in with Google."), "ok");
+          navigate(dest);
+        } catch {
+          toast(p("गुगल साइन-इन सकियो। कृपया फेरि प्रयास गर्नुहोस्।", "Google sign-in expired. Please try again."), "warn");
+        }
+      })();
     } else if (oauthOk === "success") {
       // Session cookie was set by backend; AuthBridge will hydrate.
       toast(p("गुगल खाताबाट साइन इन भयो।", "Signed in with Google."), "ok");

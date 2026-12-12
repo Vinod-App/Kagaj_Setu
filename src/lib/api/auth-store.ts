@@ -112,6 +112,7 @@ interface AuthState {
     account_type?: AccountTypeSlug;
   }) => Promise<AuthUser>;
   verifyEmail: (token: string) => Promise<void>;
+  exchangeOAuth: (code: string) => Promise<AuthUser>;
   resendVerification: () => Promise<{ sent: boolean; dev_verification_token?: string }>;
   forgotPassword: (identifier: string) => Promise<{ message: string; dev_reset_token?: string }>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
@@ -244,6 +245,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         full_name: input.full_name.trim(),
         account_type: input.account_type ?? "individual",
       });
+      const me = await hydrateMe();
+      applyMe(set, me);
+      return me.user;
+    } catch (e) {
+      set({ status: "unauthenticated", user: null, roles: [], permissions: [], restrictedModules: [] });
+      setSessionHint(false);
+      throw e;
+    }
+  },
+
+  exchangeOAuth: async (code) => {
+    set({ status: "loading" });
+    try {
+      await api.post("/auth/oauth/google/exchange", { code: code.trim() });
       const me = await hydrateMe();
       applyMe(set, me);
       return me.user;
