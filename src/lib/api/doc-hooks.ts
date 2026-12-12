@@ -454,9 +454,20 @@ export async function fetchMasterPreviewAny(
     const url = await fetchMasterPreview(documentId, data, timeoutMs);
     return { kind: "pdf", url };
   } catch (e) {
-    const status = e instanceof ApiError ? e.status : undefined;
-    const code = e instanceof ApiError ? e.code : undefined;
-    const isPdfUnavailable = status === 501 || code === "PDF_UNAVAILABLE";
+    /* Duck-type the error instead of `instanceof ApiError`: in the
+       production (OpenNext/Turbopack) bundle the client module can
+       be duplicated across chunks, which makes instanceof fail and
+       silently skip this fallback — the preview then stays blank on
+       Cloudflare even though /preview-docx works. Status 501,
+       code PDF_UNAVAILABLE, or the server's message all qualify. */
+    const err = e as { status?: unknown; code?: unknown; message?: unknown };
+    const status = typeof err?.status === "number" ? err.status : undefined;
+    const code = typeof err?.code === "string" ? err.code : undefined;
+    const message = typeof err?.message === "string" ? err.message : "";
+    const isPdfUnavailable =
+      status === 501 ||
+      code === "PDF_UNAVAILABLE" ||
+      /not available in this runtime|PDF_BRIDGE_URL|conversion is not available/i.test(message);
     if (!isPdfUnavailable) throw e;
   }
   /* PDF unavailable → DOCX bytes → mammoth HTML (same-origin, CSRF) */
@@ -481,8 +492,29 @@ export async function fetchMasterPreviewAny(
   }
   const buf = await res.arrayBuffer();
   if (buf.byteLength === 0) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
-  const mammoth = (await import("mammoth")).default;
-  const { value: html } = await mammoth.convertToHtml({ arrayBuffer: buf });
+  /* Mammoth interop varies by bundler (CJS default vs named export
+     vs the pre-bundled browser build) — resolve convertToHtml
+     defensively so the fallback works in dev and in the OpenNext
+     production build alike. The browser entry (browser/unzip.js)
+     requires { arrayBuffer } input. */
+  const mod = (await import("mammoth")) as {
+    default?: { convertToHtml?: unknown };
+    convertToHtml?: unknown;
+  };
+  let convertToHtml = (typeof mod.convertToHtml === "function" ? mod.convertToHtml : undefined) ??
+    (typeof mod.default?.convertToHtml === "function" ? mod.default.convertToHtml : undefined);
+  if (typeof convertToHtml !== "function") {
+    const browserMod = (await import("mammoth/mammoth.browser.js")) as {
+      default?: { convertToHtml?: unknown };
+      convertToHtml?: unknown;
+    };
+    convertToHtml = (typeof browserMod.convertToHtml === "function" ? browserMod.convertToHtml : undefined) ??
+      (typeof browserMod.default?.convertToHtml === "function" ? browserMod.default.convertToHtml : undefined);
+  }
+  if (typeof convertToHtml !== "function") {
+    throw new ApiError("PREVIEW_FAILED", "DOCX preview library failed to load", 0);
+  }
+  const { value: html } = await (convertToHtml as (input: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>)({ arrayBuffer: buf });
   if (!html.trim()) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
   return { kind: "html", html };
 }
