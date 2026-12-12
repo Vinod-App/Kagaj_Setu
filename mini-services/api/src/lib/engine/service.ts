@@ -25,9 +25,9 @@ import { renderHtml } from './html';
 import { validateFormData } from './validate';
 import { allocateDocumentNumber } from './numbering';
 import { adToBs, todayBs, bsFiscalYear } from './nepali';
-import { renderPdf } from './pdf-registry';
+import { pdfAvailable, renderPdf } from './pdf-registry';
 import { renderMasterDocx, sha256Hex, expandFiscalYearVariants, mergeRenderedDocxs } from './master-docx';
-import { convertDocxToPdf } from './docxpdf-registry';
+import { convertDocxToPdf, hasDocxPdfRenderer } from './docxpdf-registry';
 import { injectDocxTextWatermark } from './watermark';
 
 export interface LoadedTemplate {
@@ -188,6 +188,11 @@ export interface GenerateResult {
   docNumber: string | null;
   status: string;
   files: { id: string; format: string; file_name: string; size_bytes: number; download_url: string }[];
+  /** Non-fatal issues (e.g. PDF unavailable on the Free Workers plan —
+   *  DOCX was produced instead). Surfaced to the user as a warning. */
+  warnings?: string[];
+  /** False when no PDF renderer/bridge is configured in this runtime. */
+  pdfAvailable?: boolean;
 }
 
 /** Generation options — `watermark` stamps the KagazSetu logo mark
@@ -337,28 +342,51 @@ export async function generateDocumentFiles(
   const safeNumber = (docNumber ?? 'draft').replace(/[^\w.-]+/g, '_');
   const titleBase = (template.code ?? 'document').replace(/[^\w.-]+/g, '_');
 
-  for (const format of formats) {
+  /* Free-plan Workers have no PDF renderer/bridge: never fail the
+     whole generation for that — produce the DOCX (always available)
+     and report the missing PDF as a warning. If only PDF was
+     requested, fall back to DOCX so the user still gets their file. */
+  const pdfOk = master ? hasDocxPdfRenderer(pdfEnv) : pdfAvailable(pdfEnv);
+  const warnings: string[] = [];
+  const effectiveFormats: ('pdf' | 'docx')[] = [...formats];
+  if (!pdfOk && effectiveFormats.includes('pdf')) {
+    warnings.push('PDF rendering is not available on this server (Free Cloudflare plan) — DOCX was generated instead. Open the DOCX in Word/LibreOffice to export PDF.');
+    if (!effectiveFormats.includes('docx')) effectiveFormats.push('docx');
+  }
+
+  for (const format of effectiveFormats) {
+    if (format === 'pdf' && !pdfOk) continue;
     let bytes: Uint8Array;
     let mime: string;
-    if (master && masterDocx) {
-      if (format === 'pdf') {
-        /* Watermark the DOCX first — the PDF then inherits it on
-           every page through the faithful DOCX→PDF conversion. */
-        const src = opts.watermark ? await injectDocxTextWatermark(masterDocx) : masterDocx;
-        bytes = await convertDocxToPdf(src, pdfEnv);
+    try {
+      if (master && masterDocx) {
+        if (format === 'pdf') {
+          /* Watermark the DOCX first — the PDF then inherits it on
+             every page through the faithful DOCX→PDF conversion. */
+          const src = opts.watermark ? await injectDocxTextWatermark(masterDocx) : masterDocx;
+          bytes = await convertDocxToPdf(src, pdfEnv);
+          mime = 'application/pdf';
+        } else {
+          bytes = opts.watermark ? await injectDocxTextWatermark(masterDocx) : masterDocx;
+          mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        }
+      } else if (format === 'pdf') {
+        bytes = await renderPdf(renderHtml(rendered as RenderedDocument, { watermark: opts.watermark }), pdfEnv);
         mime = 'application/pdf';
       } else {
-        bytes = opts.watermark ? await injectDocxTextWatermark(masterDocx) : masterDocx;
+        const { renderedDocToDocx } = await import('./docx');
+        const docxBytes = await renderedDocToDocx(rendered as RenderedDocument);
+        bytes = opts.watermark ? await injectDocxTextWatermark(docxBytes) : docxBytes;
         mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
       }
-    } else if (format === 'pdf') {
-      bytes = await renderPdf(renderHtml(rendered as RenderedDocument, { watermark: opts.watermark }), pdfEnv);
-      mime = 'application/pdf';
-    } else {
-      const { renderedDocToDocx } = await import('./docx');
-      const docxBytes = await renderedDocToDocx(rendered as RenderedDocument);
-      bytes = opts.watermark ? await injectDocxTextWatermark(docxBytes) : docxBytes;
-      mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    } catch (e) {
+      /* PDF became unavailable mid-flight (friendlier than failing
+         generation): warn and continue with any remaining formats. */
+      if (format === 'pdf' && e instanceof AppError && e.code === 'PDF_UNAVAILABLE') {
+        warnings.push('PDF rendering is not available on this server — DOCX output remains available.');
+        continue;
+      }
+      throw e;
     }
 
     const key = `documents/${documentId}/v${doc.current_version_no}/${format}/${safeNumber}.${format}`;
@@ -394,7 +422,16 @@ export async function generateDocumentFiles(
     .bind(docNumber, bsFiscalYear(bsDate), now, template.versionNo, now, documentId)
     .run();
 
-  return { documentId, docNumber, status: 'generated', files };
+  if (files.length === 0) {
+    throw new AppError('PDF_UNAVAILABLE', 'PDF rendering is not available on this server and no DOCX could be produced.');
+  }
+  return {
+    documentId,
+    docNumber,
+    status: 'generated',
+    files,
+    ...(warnings.length ? { warnings, pdfAvailable: false } : { pdfAvailable: pdfOk })
+  };
 }
 
 /** Resolved RenderedDocument for the editor (content_json if present, else fresh resolve). */
@@ -486,6 +523,40 @@ export async function renderMasterPreviewPdf(
 
   const { docx } = await renderMasterForDocument(db, bucket, template, formData);
   return convertDocxToPdf(docx, pdfEnv);
+}
+
+/** MASTER-DOCX preview as DOCX bytes (Free-plan fallback): used when
+ *  no PDF renderer/bridge exists (Cloudflare Workers Free). The
+ *  frontend renders this DOCX to HTML client-side (mammoth) for the
+ *  live preview — no LibreOffice/WeasyPrint required. */
+export async function renderMasterPreviewDocx(
+  db: D1Database,
+  bucket: R2Bucket,
+  documentId: string,
+  dataOverride?: FormData
+): Promise<Uint8Array> {
+  const doc = await db
+    .prepare('SELECT template_id, current_version_no FROM generated_documents WHERE id = ?')
+    .bind(documentId)
+    .first<{ template_id: string | null; current_version_no: number }>();
+  if (!doc) throw new AppError('NOT_FOUND', 'Document not found');
+  if (!doc.template_id) throw new AppError('VALIDATION_ERROR', 'Document has no template');
+
+  const template = await loadTemplate(db, doc.template_id);
+  const config = template.spec.masterDocx;
+  if (!config) throw new AppError('VALIDATION_ERROR', 'This template does not use an official master DOCX');
+
+  let formData = dataOverride;
+  if (!formData) {
+    const versionRow = await db
+      .prepare('SELECT field_data_json FROM document_versions WHERE document_id = ? AND version_no = ?')
+      .bind(documentId, doc.current_version_no)
+      .first<{ field_data_json: string }>();
+    formData = parseJson<FormData>(versionRow?.field_data_json ?? '{}', {});
+  }
+
+  const { docx } = await renderMasterForDocument(db, bucket, template, formData);
+  return docx;
 }
 
 /** Rendered HTML for the editor preview iframe (no files stored). */

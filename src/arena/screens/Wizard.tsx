@@ -18,7 +18,7 @@ import { useAuthStore } from "@/lib/api/auth-store";
 import {
   useMyCompanies, useCompanyProfile, useTemplates, useTemplate, useCreateDocument,
   useGenerateDocument, useDocument, useRestoreVersion, useUploadAttachment,
-  useDocumentAttachments, useDocumentFiles, downloadDocFile, fetchMasterPreview,
+  useDocumentAttachments, useDocumentFiles, downloadDocFile, fetchMasterPreviewAny,
   useInitiateDocumentPayment, useVerifyPayment, saveDocumentData,
 } from "@/lib/api/doc-hooks";
 import {
@@ -31,6 +31,7 @@ import { districtsOfProvince, localUnitsOfDistrict, geoDependentsOf, geoParentKe
 import { useObjectiveLibrary, type ObjectiveCategory } from "@/lib/api/doc-hooks";
 import { DocPreview } from "@/arena/components/doc-preview";
 import { PdfCanvasPreview } from "@/arena/components/pdf-canvas-preview";
+import { DocxHtmlPreview } from "@/arena/components/docx-html-preview";
 import { CERTIFIED_DOC_TYPES, CertifiedDocPicker, parseDocIds } from "@/arena/components/certified-doc-picker";
 import { Badge, Btn, Card, Field, Icon, Meter, Ring, Stepper, inputCls } from "@/arena/components/ui";
 import QrPayPanel from "@/arena/components/qr-pay-panel";
@@ -1415,6 +1416,7 @@ export default function Wizard() {
 
   /* ── official master-DOCX live preview (server-rendered PDF) ── */
   const [masterUrl, setMasterUrl] = useState<string | null>(null);
+  const [masterHtml, setMasterHtml] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
   const [masterError, setMasterError] = useState<string>("");
   const masterUrlRef = useRef<string | null>(null);
@@ -1467,11 +1469,23 @@ export default function Wizard() {
       setMasterBusy(true);
       setMasterError("");
       try {
-        const url = await fetchMasterPreview(docId, data);
-        if (seq !== masterSeq.current) { URL.revokeObjectURL(url); return; }
-        if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
-        masterUrlRef.current = url;
-        setMasterUrl(url);
+        const preview = await fetchMasterPreviewAny(docId, data);
+        if (seq !== masterSeq.current) {
+          if (preview.kind === "pdf") URL.revokeObjectURL(preview.url);
+          return;
+        }
+        if (preview.kind === "pdf") {
+          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          masterUrlRef.current = preview.url;
+          setMasterUrl(preview.url);
+          setMasterHtml(null);
+        } else {
+          /* Free-plan fallback: DOCX rendered client-side (mammoth) */
+          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          masterUrlRef.current = null;
+          setMasterUrl(null);
+          setMasterHtml(preview.html);
+        }
       } catch (e) {
         if (seq !== masterSeq.current) return;
         setMasterError(e instanceof Error ? e.message : "Preview failed");
@@ -2097,7 +2111,11 @@ export default function Wizard() {
       const result = await generate.mutateAsync({ id: docId, format: "both" });
       setGenFiles(result.files);
       setPayInfo(null);
-      toast(p(`कागजात तयार — नं. ${result.docNumber ?? ""}`, `Document generated — no. ${result.docNumber ?? ""}`), "ok");
+      if (result.warnings?.length) {
+        toast(p(`कागजात तयार (DOCX मात्र) — नं. ${result.docNumber ?? ""} · PDF यस सर्वरमा उपलब्ध छैन`, `Document generated (DOCX only) — no. ${result.docNumber ?? ""} · PDF is not available on this server`), "warn");
+      } else {
+        toast(p(`कागजात तयार — नं. ${result.docNumber ?? ""}`, `Document generated — no. ${result.docNumber ?? ""}`), "ok");
+      }
       void refetchAttachments();
     } catch (e) {
       const err = e as { status?: number; details?: { amount_npr?: number } };
@@ -3697,6 +3715,13 @@ export default function Wizard() {
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
                   />
                 </div>
+              ) : masterHtml ? (
+                <div className="hidden min-h-0 flex-1 flex-col xl:flex">
+                  <DocxHtmlPreview
+                    html={masterHtml}
+                    title={lang === "ne" ? svc?.title.ne : svc?.title.en}
+                  />
+                </div>
               ) : (
                 <div className="hidden min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--ks-muted)_8%,transparent)] px-6 py-10 text-center xl:flex">
                   {masterError ? (
@@ -3841,6 +3866,12 @@ export default function Wizard() {
                     url={masterUrl}
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
                     expandable={false}
+                    className="min-h-0"
+                  />
+                ) : masterHtml ? (
+                  <DocxHtmlPreview
+                    html={masterHtml}
+                    title={lang === "ne" ? svc?.title.ne : svc?.title.en}
                     className="min-h-0"
                   />
                 ) : (

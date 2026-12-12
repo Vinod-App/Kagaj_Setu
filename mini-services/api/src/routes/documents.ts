@@ -33,6 +33,7 @@ import {
 import {
   generateDocumentFiles,
   renderPreviewHtml,
+  renderMasterPreviewDocx,
   renderMasterPreviewPdf,
   resolveDocumentForApi
 } from '../lib/engine/service';
@@ -515,6 +516,26 @@ documents.post('/:id/preview-file', async (c) => {
   return c.body(pdf.buffer as ArrayBuffer, 200, {
     'Content-Type': 'application/pdf',
     'Content-Disposition': 'inline; filename="preview.pdf"',
+    'Cache-Control': 'no-store'
+  });
+});
+
+/* DOCX preview — Free-plan fallback when no PDF renderer/bridge is
+   configured (Cloudflare Workers Free has no LibreOffice). The
+   frontend renders these bytes client-side (mammoth → HTML) for the
+   live preview; nothing is stored. */
+documents.post('/:id/preview-docx', async (c) => {
+  await loadDocument(c, c.req.param('id'));
+  const body = await parseJsonBody(c, previewFileSchema);
+  const docx = await renderMasterPreviewDocx(
+    c.env.DB,
+    c.env.BUCKET,
+    c.req.param('id'),
+    body.data as Record<string, unknown> | undefined
+  );
+  return c.body(docx.buffer as ArrayBuffer, 200, {
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'Content-Disposition': 'inline; filename="preview.docx"',
     'Cache-Control': 'no-store'
   });
 });

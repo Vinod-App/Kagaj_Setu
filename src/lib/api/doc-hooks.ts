@@ -302,7 +302,7 @@ export function useGenerateDocument() {
   return useMutation({
     mutationFn: async ({ id, format }: { id: string; format: "pdf" | "docx" | "both" }) =>
       (
-        await api.post<{ documentId: string; docNumber: string | null; status: string; files: { id: string; format: string; file_name: string; size_bytes: number; download_url: string }[] }>(
+        await api.post<{ documentId: string; docNumber: string | null; status: string; files: { id: string; format: string; file_name: string; size_bytes: number; download_url: string }[]; warnings?: string[]; pdfAvailable?: boolean }>(
           `/documents/${id}/generate`,
           { format },
         )
@@ -432,6 +432,59 @@ export async function fetchMasterPreview(documentId: string, data: FormData, tim
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+/* ── Master preview with Free-plan DOCX fallback ──────────────
+   Cloudflare Workers (Free) has no LibreOffice PDF bridge, so
+   /preview-file answers 501 PDF_UNAVAILABLE there. In that case
+   fetch the same rendered document as DOCX (/preview-docx, pure
+   server-side OOXML — always works) and convert it to HTML in the
+   browser with mammoth for the live preview. Locally / on a bridged
+   deployment the faithful PDF path is unchanged. */
+export type MasterPreview =
+  | { kind: "pdf"; url: string }
+  | { kind: "html"; html: string };
+
+export async function fetchMasterPreviewAny(
+  documentId: string,
+  data: FormData,
+  timeoutMs = 60_000
+): Promise<MasterPreview> {
+  try {
+    const url = await fetchMasterPreview(documentId, data, timeoutMs);
+    return { kind: "pdf", url };
+  } catch (e) {
+    const status = e instanceof ApiError ? e.status : undefined;
+    const code = e instanceof ApiError ? e.code : undefined;
+    const isPdfUnavailable = status === 501 || code === "PDF_UNAVAILABLE";
+    if (!isPdfUnavailable) throw e;
+  }
+  /* PDF unavailable → DOCX bytes → mammoth HTML (same-origin, CSRF) */
+  const gatewayPort = process.env.NEXT_PUBLIC_API_PORT ?? "3001";
+  const res = await fetch(`/api/v1/documents/${documentId}/preview-docx?XTransformPort=${gatewayPort}`, {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Type": "application/json",
+      ...(readCsrfCookie() ? { "X-CSRF-Token": readCsrfCookie() } : {}),
+    },
+    credentials: "include",
+    body: JSON.stringify({ data }),
+  });
+  if (!res.ok) {
+    let message = `Preview failed (${res.status})`;
+    try {
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (json?.error?.message) message = json.error.message;
+    } catch { /* keep default */ }
+    throw new ApiError("PREVIEW_FAILED", message, res.status);
+  }
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength === 0) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
+  const mammoth = (await import("mammoth")).default;
+  const { value: html } = await mammoth.convertToHtml({ arrayBuffer: buf });
+  if (!html.trim()) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
+  return { kind: "html", html };
 }
 
 /* ── Payment flow (sandbox) ─────────────────────────────────── */

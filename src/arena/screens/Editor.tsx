@@ -18,10 +18,11 @@ import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { DocPreview } from "@/arena/components/doc-preview";
 import { PdfCanvasPreview } from "@/arena/components/pdf-canvas-preview";
+import { DocxHtmlPreview } from "@/arena/components/docx-html-preview";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
 import {
   useDocument, useDocumentContent, useSaveContent, useGenerateDocument, useDocumentFiles,
-  useRestoreVersion, downloadDocFile, fetchMasterPreview, saveDocumentData, useCompanyProfile,
+  useRestoreVersion, downloadDocFile, fetchMasterPreviewAny, saveDocumentData, useCompanyProfile,
 } from "@/lib/api/doc-hooks";
 import { useTemplate } from "@/lib/api/doc-hooks";
 import { DynField, soleFounderRow, type Lang } from "@/arena/screens/Wizard";
@@ -164,6 +165,7 @@ export default function Editor() {
      renders from the R2 master DOCX with the CURRENT form data —
      exactly what generation produces, fonts and layout included. */
   const [masterUrl, setMasterUrl] = useState<string | null>(null);
+  const [masterHtml, setMasterHtml] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
   const [masterError, setMasterError] = useState<string>("");
   const masterUrlRef = useRef<string | null>(null);
@@ -191,11 +193,22 @@ export default function Editor() {
       setMasterBusy(true);
       setMasterError("");
       try {
-        const url = await fetchMasterPreview(docId, formData);
-        if (seq !== masterSeq.current) { URL.revokeObjectURL(url); return; }
-        if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
-        masterUrlRef.current = url;
-        setMasterUrl(url);
+        const preview = await fetchMasterPreviewAny(docId, formData);
+        if (seq !== masterSeq.current) {
+          if (preview.kind === "pdf") URL.revokeObjectURL(preview.url);
+          return;
+        }
+        if (preview.kind === "pdf") {
+          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          masterUrlRef.current = preview.url;
+          setMasterUrl(preview.url);
+          setMasterHtml(null);
+        } else {
+          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          masterUrlRef.current = null;
+          setMasterUrl(null);
+          setMasterHtml(preview.html);
+        }
       } catch (e) {
         if (seq !== masterSeq.current) return;
         setMasterError(e instanceof Error ? e.message : "Preview failed");
@@ -303,7 +316,11 @@ export default function Editor() {
         dirtyRef.current = false;
       }
       const result = await generate.mutateAsync({ id: docId, format });
-      toast(p("फाइल तयार — डाउनलोड सुरु", "File ready — download started"), "ok");
+      if (result.warnings?.length) {
+        toast(p("DOCX तयार — PDF यस सर्वरमा उपलब्ध छैन", "DOCX ready — PDF is not available on this server"), "warn");
+      } else {
+        toast(p("फाइल तयार — डाउनलोड सुरु", "File ready — download started"), "ok");
+      }
       const first = result.files[0];
       if (first) void downloadDocFile(first.download_url, first.file_name);
     } catch (e) {
@@ -574,6 +591,8 @@ export default function Editor() {
                     title={docTitle}
                     className="min-h-0 flex-1"
                   />
+                ) : masterHtml ? (
+                  <DocxHtmlPreview html={masterHtml} title={docTitle} className="min-h-0 flex-1" />
                 ) : masterError ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
                     <Icon n="warn" className="h-5 w-5 text-[var(--warn-fg)]" />
