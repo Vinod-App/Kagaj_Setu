@@ -509,7 +509,8 @@ documents.post('/:id/preview-file', async (c) => {
     c.env.DB,
     c.env.BUCKET,
     c.req.param('id'),
-    body.data as Record<string, unknown> | undefined
+    body.data as Record<string, unknown> | undefined,
+    c.env
   );
   return c.body(pdf.buffer as ArrayBuffer, 200, {
     'Content-Type': 'application/pdf',

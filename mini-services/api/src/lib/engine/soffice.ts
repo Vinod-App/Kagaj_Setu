@@ -33,7 +33,8 @@ function resolveSoffice(): string | null {
     const roots = [
       process.env.ProgramFiles ?? 'C:\\Program Files',
       process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)',
-      process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs') : ''
+      process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs') : '',
+      'D:\\'
     ].filter(Boolean);
     const candidates: string[] = [];
     for (const root of roots) {

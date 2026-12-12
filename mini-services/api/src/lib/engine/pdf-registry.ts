@@ -48,7 +48,10 @@ export interface PdfBridgeConfig {
 export function pdfBridgeFromEnv(env: { PDF_BRIDGE_URL?: string; PDF_BRIDGE_TOKEN?: string } | undefined): PdfBridgeConfig | null {
   const url = (env?.PDF_BRIDGE_URL ?? '').trim();
   if (!url) return null;
-  if (!/^https:\/\/.+/i.test(url)) {
+  /* https everywhere, except loopback http for local bridge testing
+     (a Workers runtime cannot reach a visitor's localhost anyway). */
+  const isLoopback = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url);
+  if (!/^https:\/\/.+/i.test(url) && !isLoopback) {
     throw new AppError('INTERNAL_ERROR', 'PDF_BRIDGE_URL must be an https:// URL');
   }
   return { url: url.replace(/\/+$/, ''), token: env?.PDF_BRIDGE_TOKEN };

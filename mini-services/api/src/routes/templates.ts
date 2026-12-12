@@ -571,8 +571,8 @@ templates.post('/:id/master-docx', requireAuth, requireRole('admin'), async (c) 
   const { convertDocxToPdf } = await import('../lib/engine/docxpdf-registry');
   const { hasDocxPdfRenderer } = await import('../lib/engine/docxpdf-registry');
   let referenceKey: string | undefined;
-  if (hasDocxPdfRenderer()) {
-    const refBytes = await convertDocxToPdf(bytes);
+  if (hasDocxPdfRenderer(c.env)) {
+    const refBytes = await convertDocxToPdf(bytes, c.env);
     referenceKey = `templates/master/${template.code}/v${nextVersionNo}/reference.pdf`;
     await c.env.BUCKET.put(referenceKey, refBytes.buffer as ArrayBuffer, { httpMetadata: { contentType: 'application/pdf' } });
   }
@@ -688,7 +688,7 @@ templates.post('/:id/test-generate', requireAuth, requireRole('admin'), async (c
   };
 
   const { convertDocxToPdf, hasDocxPdfRenderer } = await import('../lib/engine/docxpdf-registry');
-  const pdf = hasDocxPdfRenderer() ? await convertDocxToPdf(rendered.bytes) : null;
+  const pdf = hasDocxPdfRenderer(c.env) ? await convertDocxToPdf(rendered.bytes, c.env) : null;
 
   const toB64 = (u8: Uint8Array): string => {
     let bin = '';

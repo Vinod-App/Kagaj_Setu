@@ -345,7 +345,7 @@ export async function generateDocumentFiles(
         /* Watermark the DOCX first — the PDF then inherits it on
            every page through the faithful DOCX→PDF conversion. */
         const src = opts.watermark ? await injectDocxTextWatermark(masterDocx) : masterDocx;
-        bytes = await convertDocxToPdf(src);
+        bytes = await convertDocxToPdf(src, pdfEnv);
         mime = 'application/pdf';
       } else {
         bytes = opts.watermark ? await injectDocxTextWatermark(masterDocx) : masterDocx;
@@ -461,7 +461,8 @@ export async function renderMasterPreviewPdf(
   db: D1Database,
   bucket: R2Bucket,
   documentId: string,
-  dataOverride?: FormData
+  dataOverride?: FormData,
+  pdfEnv?: { PDF_BRIDGE_URL?: string; PDF_BRIDGE_TOKEN?: string }
 ): Promise<Uint8Array> {
   const doc = await db
     .prepare('SELECT template_id, current_version_no FROM generated_documents WHERE id = ?')
@@ -484,7 +485,7 @@ export async function renderMasterPreviewPdf(
   }
 
   const { docx } = await renderMasterForDocument(db, bucket, template, formData);
-  return convertDocxToPdf(docx);
+  return convertDocxToPdf(docx, pdfEnv);
 }
 
 /** Rendered HTML for the editor preview iframe (no files stored). */
