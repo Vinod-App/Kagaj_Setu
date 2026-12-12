@@ -9,7 +9,7 @@
    • account-type onboarding picker (6 types)
    • Google button stays decorative until an OAuth provider is wired
    ══════════════════════════════════════════════════════════════ */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { useAuthStore, ACCOUNT_TYPE_OPTIONS, type AccountTypeSlug } from "@/lib/api/auth-store";
@@ -86,32 +86,18 @@ export default function Auth() {
   const [tab, setTab] = useState<Mode>(mode === "reset" ? "reset" : mode);
   useEffect(() => setTab(mode === "reset" ? "reset" : mode), [mode]);
 
-  const [method, setMethod] = useState<"email" | "phone">("phone");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("98");
   const [pw, setPw] = useState("");
   const [name, setName] = useState("");
   const [accountType, setAccountType] = useState<AccountTypeSlug>("individual");
   const [agree, setAgree] = useState(false);
-  const [otpStep, setOtpStep] = useState(false);
-  const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   /* reset-password flow state */
   const [resetToken, setResetToken] = useState(() => route.query.get("token") ?? "");
   useEffect(() => setResetToken(route.query.get("token") ?? ""), [route]);
   const [newPw, setNewPw] = useState("");
-
-  /* OTP countdown (seconds left; server gives the TTL) */
-  const [otpSeconds, setOtpSeconds] = useState(0);
-  const [otpBusy, setOtpBusy] = useState(false);
-  useEffect(() => {
-    if (otpSeconds <= 0) return;
-    const t = window.setInterval(() => setOtpSeconds((s) => Math.max(0, s - 1)), 1000);
-    return () => window.clearInterval(t);
-  }, [otpSeconds]);
 
   const store = useAuthStore();
 
@@ -204,59 +190,6 @@ export default function Auth() {
     navigate(next && next.startsWith("/") && next !== "/admin" ? next : "/app");
   };
 
-  const startOtp = async (): Promise<boolean> => {
-    if (otpBusy) return false;
-    setOtpBusy(true);
-    try {
-      const res = await store.requestOtp(phone);
-      setOtpStep(true);
-      setOtp(["", "", "", "", "", ""]);
-      setOtpSeconds(res.expires_in);
-      const devHint = res.dev_otp_code ? p(` (डेमो कोड: ${res.dev_otp_code})`, ` (demo code: ${res.dev_otp_code})`) : "";
-      toast(p(`+977 ${phone} मा कोड पठाइयो${devHint}`, `Code sent to +977 ${phone}${devHint}`), "info");
-      window.setTimeout(() => otpRefs.current[0]?.focus(), 60);
-      return true;
-    } catch (err) {
-      toast(friendlyError(err), "warn");
-      return false;
-    } finally {
-      setOtpBusy(false);
-    }
-  };
-
-  const submitOtp = async (code: string) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await store.verifyOtp(phone, code, "public");
-      if (res.authenticated) {
-        enterApp();
-        return;
-      }
-      if (res.registration_token) {
-        /* unknown number → finish passwordless registration */
-        const user = await store.completePhoneRegistration({
-          phone,
-          registration_token: res.registration_token,
-          full_name: name.trim() || `+977 ${phone}`,
-          account_type: accountType,
-        });
-        enterApp(
-          user?.email ? "स्वागत छ! ड्यासबोर्ड खुल्दैछ।" : "खाता तयार! स्वागत छ।",
-          user?.email ? "Welcome! Opening your dashboard." : "Account created — welcome!",
-        );
-        return;
-      }
-      throw new ApiError("UNAUTHORIZED", "Unexpected OTP response", 500);
-    } catch (err) {
-      toast(friendlyError(err), "warn");
-      setOtp(["", "", "", "", "", ""]);
-      otpRefs.current[0]?.focus();
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const submit = async (e: React.FormEvent | Event) => {
     e.preventDefault();
 
@@ -284,9 +217,9 @@ export default function Auth() {
 
     /* ── forgot password → server sends reset token/link ── */
     if (tab === "forgot") {
-      const identifier = email.trim() || phone;
+      const identifier = email.trim();
       if (!identifier) {
-        toast(p("दर्ता गरेको इमेल वा फोन लेख्नुहोस्।", "Enter your registered email or phone."), "warn");
+        toast(p("दर्ता गरेको इमेल लेख्नुहोस्।", "Enter your registered email."), "warn");
         return;
       }
       setBusy(true);
@@ -308,21 +241,6 @@ export default function Auth() {
       } finally {
         setBusy(false);
       }
-      return;
-    }
-
-    /* ── phone OTP flows ── */
-    if (method === "phone" && !otpStep) {
-      await startOtp();
-      return;
-    }
-    if (method === "phone" && otpStep) {
-      const code = otp.join("");
-      if (code.length !== 6) {
-        toast(p("६ अंकको कोड पूरा गर्नुहोस्।", "Enter the full 6-digit code."), "warn");
-        return;
-      }
-      await submitOtp(code);
       return;
     }
 
@@ -356,18 +274,6 @@ export default function Auth() {
     }
   };
 
-  const onOtp = (i: number, v: string) => {
-    const val = v.replace(/\D/g, "").slice(-1);
-    setOtp((o) => { const n = [...o]; n[i] = val; return n; });
-    if (val && i < 5) otpRefs.current[i + 1]?.focus();
-    if (i === 5 && val) {
-      const code = otp.map((d, k) => (k === 5 ? val : d)).join("");
-      if (code.length === 6) submitOtp(code);
-    }
-  };
-
-  const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-
   const tabs: { id: Mode; l: string }[] = [
     { id: "login", l: p("लगइन", "Login") },
     { id: "register", l: p("दर्ता", "Register") },
@@ -391,7 +297,7 @@ export default function Auth() {
           <div className="glass flex flex-col justify-center rounded-3xl p-6 sm:p-9">
             <div className="mb-6 flex gap-1 rounded-full border border-[var(--line)] bg-[var(--field)] p-1">
               {tabs.map((x) => (
-                <button key={x.id} onClick={() => { setTab(x.id); setOtpStep(false); }}
+                <button key={x.id} onClick={() => { setTab(x.id); }}
                   className={cn("flex-1 rounded-full py-2 font-display text-[12.5px] font-bold transition-all duration-300",
                     tab === x.id ? "grad-fill text-white shadow-[0_10px_24px_-12px_var(--shadow-a)]" : "text-[var(--ks-muted)] hover:text-[var(--ink)]")}>
                   {x.l}
@@ -406,38 +312,13 @@ export default function Auth() {
               {tab === "reset" && p("नयाँ पासवर्ड राख्नुहोस्", "Set a new password")}
             </h1>
             <p className="mt-2 text-[13px] text-[var(--ks-muted)]">
-              {tab === "login" && p("फोन नम्बर वा इमेलबाट लगइन गर्नुहोस्।", "Login with your phone number or email.")}
+              {tab === "login" && p("इमेलबाट लगइन गर्नुहोस्।", "Login with your email.")}
               {tab === "register" && p("९० सेकेन्ड — कार्ड चाहिँदैन, दिनको १ निःशुल्क कागजात।", "90 seconds · no card · 1 free document every day.")}
-              {tab === "forgot" && p("दर्ता गरेको इमेल वा फोन नम्बर लेख्नुहोस्।", "Enter the email or phone you registered with.")}
+              {tab === "forgot" && p("दर्ता गरेको इमेल लेख्नुहोस्।", "Enter the email you registered with.")}
               {tab === "reset" && p("इमेलमा पठाइएको रिसेट कोड र नयाँ पासवर्ड राख्नुहोस्।", "Paste the reset code from your email and choose a new password.")}
             </p>
 
             <form onSubmit={submit} className="mt-6 space-y-4">
-              {tab !== "forgot" && tab !== "reset" && (
-                <div className="flex gap-2 rounded-xl border border-[var(--line)] bg-[var(--field)] p-1">
-                  {([["phone", p("फोन ओटीपी", "Phone OTP")], ["email", p("इमेल / पासवर्ड", "Email + password")]] as const).map(([m, l]) => (
-                    <button type="button" key={m} onClick={() => { setMethod(m); setOtpStep(false); }}
-                      className={cn("flex-1 rounded-lg py-1.5 text-[12px] font-semibold transition-all duration-300",
-                        method === m ? "bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] text-[var(--brand-fg)]" : "text-[var(--ks-muted)] hover:text-[var(--ink)]")}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {(tab === "forgot" && method === "phone") && (
-                <Field label={p("मोबाइल नम्बर", "Mobile number")} required>
-                  <div className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--field)] px-3 focus-within:border-[color-mix(in_srgb,var(--brand)_55%,var(--line))]">
-                    <span className="flex items-center gap-1.5 border-r border-[var(--line)] pr-3 font-mono text-[13px] font-semibold text-[var(--ks-muted)]">
-                      <span className="inline-block h-3 w-4 rounded-[2px]" style={{ background: "linear-gradient(180deg,#DC143C 33%,#003893 33% 66%,#fff 66%)" }} />
-                      +977
-                    </span>
-                    <input className="w-full bg-transparent py-2.5 font-mono text-[14px] text-[var(--ink)] outline-none" value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="98XXXXXXXX" required minLength={10} />
-                  </div>
-                </Field>
-              )}
-
               {tab === "register" && (
                 <Field label={p("पूरा नाम", "Full name")} required>
                   <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder={p("विशाल गुरुङ", "Bishal Gurung")} required />
@@ -461,20 +342,7 @@ export default function Auth() {
                 </Field>
               )}
 
-              {method === "phone" && !otpStep && tab !== "forgot" && tab !== "reset" ? (
-                <Field label={p("मोबाइल नम्बर", "Mobile number")} required>
-                  <div className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--field)] px-3 focus-within:border-[color-mix(in_srgb,var(--brand)_55%,var(--line))]">
-                    <span className="flex items-center gap-1.5 border-r border-[var(--line)] pr-3 font-mono text-[13px] font-semibold text-[var(--ks-muted)]">
-                      <span className="inline-block h-3 w-4 rounded-[2px]" style={{ background: "linear-gradient(180deg,#DC143C 33%,#003893 33% 66%,#fff 66%)" }} />
-                      +977
-                    </span>
-                    <input className="w-full bg-transparent py-2.5 font-mono text-[14px] text-[var(--ink)] outline-none" value={phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="98XXXXXXXX" required minLength={10} />
-                  </div>
-                </Field>
-              ) : null}
-
-              {(method === "email" || tab === "forgot") && tab !== "reset" && (
+              {tab !== "reset" && (
                 <Field label={p("इमेल", "Email")} required>
                   <input type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com.np" required />
                 </Field>
@@ -504,7 +372,7 @@ export default function Auth() {
                 </>
               )}
 
-              {method === "email" && tab !== "forgot" && tab !== "reset" && (
+              {tab !== "forgot" && tab !== "reset" && (
                 <Field label={p("पासवर्ड", "Password")} required
                   hint={tab === "register" && strength > 0 ? p(["Very weak", "Weak", "Okay", "Strong", "Very strong"][strength], ["धेरै कमजोर", "कमजोर", "ठीकै", "बलियो", "धेरै बलियो"][strength]) : undefined}>
                   <div className="relative">
@@ -525,29 +393,6 @@ export default function Auth() {
                 </Field>
               )}
 
-              {otpStep && (
-                <div className="rounded-xl border border-[var(--line)] bg-[var(--field)] p-4">
-                  <p className="text-[12px] font-semibold text-[var(--ink)]">{p(`+977 ${phone} मा पठाइएको ६ अंकको कोड`, `Enter the 6-digit code sent to +977 ${phone}`)}</p>
-                  <div className="mt-3 flex justify-between gap-2">
-                    {otp.map((d, i) => (
-                      <input key={i} ref={(el) => { otpRefs.current[i] = el; }} value={d} onChange={(e) => onOtp(i, e.target.value)}
-                        onKeyDown={(e) => { if (e.key === "Backspace" && !otp[i] && i > 0) otpRefs.current[i - 1]?.focus(); }}
-                        inputMode="numeric" maxLength={1} aria-label={`OTP digit ${i + 1}`}
-                        className="h-12 w-full rounded-xl border border-[var(--line)] bg-[var(--panel-solid)] text-center font-mono text-[17px] font-bold text-[var(--ink)] outline-none transition-all duration-200 focus:border-[var(--brand)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand)_14%,transparent)]" />
-                    ))}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between text-[11.5px]">
-                    <button type="button" disabled={otpBusy || otpSeconds > 240} onClick={() => startOtp()}
-                      className="font-semibold text-[var(--brand-fg)] hover:underline disabled:opacity-50 disabled:no-underline">
-                      {p("कोड पुनः पठाउनुहोस्", "Resend code")}
-                    </button>
-                    <span className={cn("flex items-center gap-1 text-[var(--ks-muted)]", otpSeconds <= 30 && "text-[var(--warn)]")}>
-                      <Icon n="timer" className="h-3.5 w-3.5" />{mmss(otpSeconds)}
-                    </span>
-                  </div>
-                </div>
-              )}
-
               {tab !== "forgot" && tab !== "reset" && (
                 <div className="flex items-start gap-2.5">
                   <button type="button" onClick={() => setAgree((a) => !a)} aria-pressed={agree}
@@ -563,8 +408,8 @@ export default function Auth() {
               )}
 
               <Btn type="submit" size="lg" className="w-full" variant="primary" iconRight="arrow"
-                disabled={busy || otpBusy || (tab === "register" && !agree) || (tab === "login" && method === "email" && !pw)}>
-                {busy || otpBusy ? <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />{p("जाँचिँदै…", "Verifying…")}</span>
+                disabled={busy || (tab === "register" && !agree) || (tab === "login" && !pw)}>
+                {busy ? <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />{p("जाँचिँदै…", "Verifying…")}</span>
                   : tab === "login" ? p("लगइन गर्नुहोस्", "Login")
                   : tab === "register" ? p("खाता खोल्नुहोस्", "Create account")
                   : tab === "forgot" ? p("लिंक पठाउनुहोस्", "Send reset link")
@@ -592,16 +437,12 @@ export default function Auth() {
                 </>
               )}
 
-              {tab === "login" && method === "phone" && !otpStep && (
-                <p className="text-center text-[11px] text-[var(--ks-muted)]">
-                  {p("ओटीपी नआए? support@kagazsetu.np · १६६०-०१-XXXXX", "OTP not received? support@kagazsetu.np · 1660-01-XXXXX")}
-                </p>
-              )}
+
             </form>
 
             <p className="mt-6 text-center text-[11.5px] text-[var(--ks-muted)]">
               {tab === "login" ? p("खाता छैन?", "No account?") : p("पहिले नै खाता छ?", "Already registered?")}{" "}
-              <button onClick={() => { setTab(tab === "login" ? "register" : "login"); setOtpStep(false); }} className="font-semibold text-[var(--brand-fg)] hover:underline">
+              <button onClick={() => { setTab(tab === "login" ? "register" : "login"); }} className="font-semibold text-[var(--brand-fg)] hover:underline">
                 {tab === "login" ? p("निःशुल्क दर्ता", "Register free") : p("लगइन", "Login")}
               </button>
             </p>
