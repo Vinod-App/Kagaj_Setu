@@ -1,0 +1,45 @@
+# KagazSetu PDF bridge — container deployment for the Workers API.
+#
+# Cloudflare Workers cannot run LibreOffice/WeasyPrint, so the API
+# (src/lib/engine/pdf-registry.ts + docxpdf-registry.ts) delegates
+# PDF rendering to this bridge:
+#   POST /render   HTML  -> PDF  (WeasyPrint)
+#   POST /convert  DOCX  -> PDF  (LibreOffice headless)
+#   GET  /health
+#
+# Deploy (any container host — Fly.io example):
+#   fly launch --dockerfile Dockerfile.pdf-bridge   (from mini-services/api)
+#   fly secrets set KS_BRIDGE_TOKEN=<long-random-token>
+# Then on the kagazsetu-api Worker set:
+#   wrangler secret put PDF_BRIDGE_URL   (e.g. https://kagazsetu-pdf.fly.dev)
+#   wrangler secret put PDF_BRIDGE_TOKEN (same value as KS_BRIDGE_TOKEN)
+# and redeploy the Worker. Build context must be mini-services/api.
+FROM oven/bun:1 AS bun
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl gnupg \
+      python3 python3-pip python3-venv \
+      libreoffice-writer libreoffice-core \
+      fonts-noto-core fonts-lohit-deva \
+    && rm -rf /var/lib/apt/lists/*
+
+# WeasyPrint (HTML -> PDF, Devanagari shaping via Pango/HarfBuzz —
+# pulled in as weasyprint dependencies by pip).
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir weasyprint
+ENV PATH="/opt/venv/bin:${PATH}"
+ENV KS_PYTHON=/opt/venv/bin/python3
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+
+WORKDIR /app
+COPY package.json bun.lock* ./
+RUN bun install --production
+COPY src ./src
+COPY scripts ./scripts
+COPY assets ./assets
+
+ENV PORT=3100
+EXPOSE 3100
+CMD ["bun", "scripts/pdf-bridge-server.ts"]
