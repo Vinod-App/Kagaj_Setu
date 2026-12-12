@@ -1,0 +1,79 @@
+// KagazSetu API — Cloudflare Workers + Containers configuration.
+// SAME Worker/bindings as wrangler.jsonc, plus the PDF bridge
+// container (Workers Paid plan required for Containers).
+//
+// Activate AFTER upgrading the account to Workers Paid:
+//   1. Replace wrangler.jsonc with this file (or deploy with
+//      `wrangler deploy -c wrangler.containers.jsonc` — note the
+//      container image is built by wrangler using Docker; on
+//      machines without Docker use the GitHub Actions deploy
+//      (ubuntu runners have Docker) or Workers Builds).
+//   2. wrangler secret put PDF_BRIDGE_TOKEN  (optional; shared
+//      secret between Worker and container — the container stub
+//      path is already authenticated by the DO binding, so the
+//      token is defense-in-depth; set KS_BRIDGE_TOKEN in the
+//      container image env to match if you set it here.)
+//   3. wrangler deploy -c wrangler.containers.jsonc
+//
+// The container runs scripts/pdf-bridge-server.ts (LibreOffice
+// headless + WeasyPrint) from Dockerfile.pdf-bridge on port 3100.
+// Requests are routed Worker -> PdfBridgeContainer stub ->
+// container (see src/lib/engine/pdf-registry.ts fetchPdfBridge).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kagazsetu-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-01-15",
+  "observability": { "enabled": true },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "API_VERSION": "v1",
+    "CORS_ORIGINS": "https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
+    "PBKDF2_ITERATIONS": "100000",
+    "SESSION_TTL_HOURS": "168",
+    "LOG_LEVEL": "info",
+    "OTP_TTL_SECONDS": "300",
+    "OTP_MAX_ATTEMPTS": "5",
+    "LOGIN_MAX_FAILURES": "5",
+    "LOGIN_LOCKOUT_MINUTES": "15",
+    "PASSWORD_RESET_TTL_MINUTES": "60",
+    "MAX_SESSIONS_PER_USER": "10",
+    "COOKIE_SECURE": "true",
+    "COOKIE_SAMESITE": "None",
+    "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com",
+    "GOOGLE_REDIRECT_URI": "https://kagazsetu-api.online-ear2022.workers.dev/api/v1/auth/oauth/google/callback",
+    "APP_BASE_URL": "https://kagaj-setu.online-ear2022.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kagazsetu",
+      "database_id": "89c7edf5-f420-4eb5-b177-244066884c0f",
+      "migrations_dir": "src/db/migrations",
+      "remote": true
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "kagazsetu-documents",
+      "remote": true
+    }
+  ],
+  "containers": [
+    {
+      "class_name": "PdfBridgeContainer",
+      "image": "./Dockerfile.pdf-bridge",
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PDF_BRIDGE", "class_name": "PdfBridgeContainer" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PdfBridgeContainer"] }
+  ]
+}

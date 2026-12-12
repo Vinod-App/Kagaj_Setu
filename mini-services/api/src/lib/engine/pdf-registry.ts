@@ -44,6 +44,40 @@ export interface PdfBridgeConfig {
   token?: string;
 }
 
+/** Structural PDF env: HTTPS bridge URL and/or Containers DO stub. */
+export interface PdfEnvLike {
+  PDF_BRIDGE_URL?: string;
+  PDF_BRIDGE_TOKEN?: string;
+  PDF_BRIDGE?: {
+    idFromName(name: string): unknown;
+    get(id: unknown): { fetch(request: Request): Promise<Response> };
+  };
+}
+
+/** True when the Workers Containers bridge binding is present. */
+export function hasContainerBridge(env: PdfEnvLike | undefined): boolean {
+  return Boolean(env?.PDF_BRIDGE?.idFromName && env?.PDF_BRIDGE?.get);
+}
+
+/**
+ * POST to the PDF bridge: via the Containers Durable Object stub
+ * when bound (Workers Paid), otherwise via the HTTPS bridge URL.
+ */
+export async function fetchPdfBridge(
+  env: PdfEnvLike | undefined,
+  path: string,
+  init: RequestInit
+): Promise<Response> {
+  if (hasContainerBridge(env)) {
+    const ns = env!.PDF_BRIDGE!;
+    const stub = ns.get(ns.idFromName('pdf-bridge'));
+    return stub.fetch(new Request(`https://pdf-bridge${path}`, init));
+  }
+  const cfg = pdfBridgeFromEnv(env);
+  if (!cfg) throw new AppError('PDF_UNAVAILABLE', 'PDF bridge is not configured');
+  return fetch(`${cfg.url}${path}`, init);
+}
+
 /** Resolve the optional HTTPS bridge config from env (Workers path). */
 export function pdfBridgeFromEnv(env: { PDF_BRIDGE_URL?: string; PDF_BRIDGE_TOKEN?: string } | undefined): PdfBridgeConfig | null {
   const url = (env?.PDF_BRIDGE_URL ?? '').trim();
@@ -58,12 +92,13 @@ export function pdfBridgeFromEnv(env: { PDF_BRIDGE_URL?: string; PDF_BRIDGE_TOKE
 }
 
 /** Bridge transport: POST html → application/pdf bytes. */
-async function renderViaBridge(cfg: PdfBridgeConfig, html: string): Promise<Uint8Array> {
-  const res = await fetch(`${cfg.url}/render`, {
+async function renderViaBridge(env: PdfEnvLike, html: string): Promise<Uint8Array> {
+  const cfg = hasContainerBridge(env) ? null : pdfBridgeFromEnv(env);
+  const res = await fetchPdfBridge(env, '/render', {
     method: 'POST',
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {})
+      ...(cfg?.token ? { Authorization: `Bearer ${cfg.token}` } : {})
     },
     body: html
   });
@@ -83,11 +118,10 @@ async function renderViaBridge(cfg: PdfBridgeConfig, html: string): Promise<Uint
  */
 export async function renderPdf(
   html: string,
-  env: { PDF_BRIDGE_URL?: string; PDF_BRIDGE_TOKEN?: string } | undefined = undefined
+  env: PdfEnvLike | undefined = undefined
 ): Promise<Uint8Array> {
   if (registered) return registered(html);
-  const bridge = pdfBridgeFromEnv(env);
-  if (bridge) return renderViaBridge(bridge, html);
+  if (hasContainerBridge(env) || pdfBridgeFromEnv(env)) return renderViaBridge(env!, html);
   throw new AppError(
     'PDF_UNAVAILABLE',
     'PDF rendering is not configured on this runtime — deploy with the WeasyPrint bridge (self-hosted/enterprise runtime or PDF_BRIDGE_URL). DOCX output remains available.',
@@ -96,6 +130,6 @@ export async function renderPdf(
 }
 
 /** True when ANY pdf path is available (health/feature reporting). */
-export function pdfAvailable(env: { PDF_BRIDGE_URL?: string } | undefined = undefined): boolean {
-  return registered !== null || Boolean((env?.PDF_BRIDGE_URL ?? '').trim());
+export function pdfAvailable(env: PdfEnvLike | undefined = undefined): boolean {
+  return registered !== null || hasContainerBridge(env) || Boolean((env?.PDF_BRIDGE_URL ?? '').trim());
 }

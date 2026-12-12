@@ -8,6 +8,12 @@
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Environment bindings (Cloudflare Workers `env`) ─────────── */
+/** Minimal structural type for the PdfBridgeContainer DO namespace. */
+export interface PdfBridgeNamespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): { fetch(request: Request): Promise<Response> };
+}
+
 export interface Env {
   /** D1 database binding (Cloudflare) or D1Local adapter (Bun). */
   DB: D1Database;
@@ -34,6 +40,11 @@ export interface Env {
      runs the same WeasyPrint pipeline on a container host). */
   PDF_BRIDGE_URL?: string;
   PDF_BRIDGE_TOKEN?: string;
+  /** Cloudflare Containers bridge binding (Workers Paid only):
+   *  Durable Object namespace for PdfBridgeContainer. When present,
+   *  PDF requests route to the container instance instead of an
+   *  external HTTPS bridge URL. Absent on the Free plan. */
+  PDF_BRIDGE?: PdfBridgeNamespace;
   /** Mobile OTP lifetime in seconds (default 300). */
   OTP_TTL_SECONDS?: string;
   /** Wrong OTP attempts allowed per code (default 5). */

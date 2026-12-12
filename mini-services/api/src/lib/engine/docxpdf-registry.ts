@@ -17,14 +17,11 @@
      3. neither                                      → explicit error
    ═══════════════════════════════════════════════════════════════ */
 import { AppError } from '../errors';
-import { pdfBridgeFromEnv } from './pdf-registry';
+import { fetchPdfBridge, hasContainerBridge, pdfBridgeFromEnv, type PdfEnvLike } from './pdf-registry';
 
 type DocxPdfRenderer = (docxBytes: Uint8Array) => Promise<Uint8Array>;
 
-export interface DocxPdfEnv {
-  PDF_BRIDGE_URL?: string;
-  PDF_BRIDGE_TOKEN?: string;
-}
+export type DocxPdfEnv = PdfEnvLike;
 
 let renderer: DocxPdfRenderer | null = null;
 
@@ -36,6 +33,7 @@ export function registerDocxPdfRenderer(fn: DocxPdfRenderer): void {
 /** True when a DOCX→PDF renderer (in-process or bridge) is available. */
 export function hasDocxPdfRenderer(env?: DocxPdfEnv): boolean {
   if (renderer) return true;
+  if (hasContainerBridge(env)) return true;
   try {
     return pdfBridgeFromEnv(env) !== null;
   } catch {
@@ -45,12 +43,12 @@ export function hasDocxPdfRenderer(env?: DocxPdfEnv): boolean {
 
 /** Bridge transport: POST docx bytes → application/pdf bytes. */
 async function convertViaBridge(env: DocxPdfEnv, docxBytes: Uint8Array): Promise<Uint8Array> {
-  const cfg = pdfBridgeFromEnv(env)!;
-  const res = await fetch(`${cfg.url}/convert`, {
+  const cfg = hasContainerBridge(env) ? null : pdfBridgeFromEnv(env);
+  const res = await fetchPdfBridge(env, '/convert', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {})
+      ...(cfg?.token ? { Authorization: `Bearer ${cfg.token}` } : {})
     },
     body: docxBytes.buffer as ArrayBuffer
   });
@@ -71,7 +69,7 @@ async function convertViaBridge(env: DocxPdfEnv, docxBytes: Uint8Array): Promise
 /** Convert generated DOCX bytes to PDF bytes (throws when unavailable). */
 export async function convertDocxToPdf(docxBytes: Uint8Array, env?: DocxPdfEnv): Promise<Uint8Array> {
   if (renderer) return renderer(docxBytes);
-  if (env && pdfBridgeFromEnv(env)) return convertViaBridge(env, docxBytes);
+  if (env && (hasContainerBridge(env) || pdfBridgeFromEnv(env))) return convertViaBridge(env, docxBytes);
   throw new AppError(
     'PDF_UNAVAILABLE',
     'DOCX→PDF conversion is not available in this runtime — register a renderer (local: soffice; Workers: set PDF_BRIDGE_URL to a bridge running scripts/pdf-bridge-server.ts). DOCX output remains available.',
