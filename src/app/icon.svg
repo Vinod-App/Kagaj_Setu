@@ -1,0 +1,17 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="64" height="64" role="img" aria-label="KagazSetu">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2f5bff"/>
+      <stop offset="55%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="36" height="36" rx="11" fill="url(#bg)"/>
+  <!-- two document sheets -->
+  <rect x="8" y="10" width="12" height="17" rx="2" fill="rgba(255,255,255,.24)" stroke="rgba(255,255,255,.85)" stroke-width="1.1"/>
+  <rect x="20" y="13" width="12" height="17" rx="2" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.7)" stroke-width="1.1"/>
+  <path d="M11 15h6M11 18.5h6M11 22h4" stroke="rgba(255,255,255,.9)" stroke-width="1.1" stroke-linecap="round"/>
+  <!-- bridge arch connecting them -->
+  <path d="M6 31c6.5-11 21.5-11 28 0" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="24.4" r="1.9" fill="#DC143C" stroke="rgba(255,255,255,.9)" stroke-width=".7"/>
+</svg>

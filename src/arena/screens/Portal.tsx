@@ -395,7 +395,7 @@ export function ServicesGrid() {
     <section id="services" className="relative mt-24 scroll-mt-28">
       <div className="mx-auto w-[min(1440px,calc(100%-2rem))]">
         <div id="categories" className="scroll-mt-28">
-          <SectionHead eyebrow={p("२३ सेवाहरू", "23 services")} title={<>{p("हरेक सरकारी कागजात", "One platform for every")} <span className="grad-text">{p("एकै मञ्चबाट", "government paper")}</span></>} sub={p(t("sec.servicesSub"), t("sec.servicesSub"))} />
+          <SectionHead eyebrow={p("२३ सेवाहरू", "23 services")} title={p("सबै सरकारी कागजात", "One Platform For Every Government Paper")} sub={p(t("sec.servicesSub"), t("sec.servicesSub"))} />
         </div>
 
         {/* filters */}

@@ -31,7 +31,7 @@ import { districtsOfProvince, localUnitsOfDistrict, geoDependentsOf, geoParentKe
 import { useObjectiveLibrary, type ObjectiveCategory } from "@/lib/api/doc-hooks";
 import { DocPreview } from "@/arena/components/doc-preview";
 import { PdfCanvasPreview } from "@/arena/components/pdf-canvas-preview";
-import { DocxHtmlPreview } from "@/arena/components/docx-html-preview";
+import { DocxCanvasPreview } from "@/arena/components/docx-canvas-preview";
 import { CERTIFIED_DOC_TYPES, CertifiedDocPicker, parseDocIds } from "@/arena/components/certified-doc-picker";
 import { Badge, Btn, Card, Field, Icon, Meter, Ring, Stepper, inputCls } from "@/arena/components/ui";
 import QrPayPanel from "@/arena/components/qr-pay-panel";
@@ -1414,12 +1414,14 @@ export default function Wizard() {
   const profileQ = useCompanyProfile(companyId);
   const profile = profileQ.data ?? null;
 
-  /* ── official master-DOCX live preview (server-rendered PDF) ── */
+  /* ── official master-DOCX live preview (server-rendered PDF, or
+        DOCX rendered in-browser when PDF bridge is unavailable) ── */
   const [masterUrl, setMasterUrl] = useState<string | null>(null);
-  const [masterHtml, setMasterHtml] = useState<string | null>(null);
+  const [masterDocxUrl, setMasterDocxUrl] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
   const [masterError, setMasterError] = useState<string>("");
   const masterUrlRef = useRef<string | null>(null);
+  const masterDocxUrlRef = useRef<string | null>(null);
   const masterSeq = useRef(0);
 
   /* every binding's value must be present before the official preview can render */
@@ -1471,20 +1473,22 @@ export default function Wizard() {
       try {
         const preview = await fetchMasterPreviewAny(docId, data);
         if (seq !== masterSeq.current) {
-          if (preview.kind === "pdf") URL.revokeObjectURL(preview.url);
+          URL.revokeObjectURL(preview.url);
           return;
         }
         if (preview.kind === "pdf") {
           if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          if (masterDocxUrlRef.current) { URL.revokeObjectURL(masterDocxUrlRef.current); masterDocxUrlRef.current = null; }
           masterUrlRef.current = preview.url;
           setMasterUrl(preview.url);
-          setMasterHtml(null);
+          setMasterDocxUrl(null);
         } else {
-          /* Free-plan fallback: DOCX rendered client-side (mammoth) */
-          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
-          masterUrlRef.current = null;
+          /* Fallback: render DOCX in-browser (layout-preserving) when PDF bridge unavailable */
+          if (masterDocxUrlRef.current) URL.revokeObjectURL(masterDocxUrlRef.current);
+          if (masterUrlRef.current) { URL.revokeObjectURL(masterUrlRef.current); masterUrlRef.current = null; }
+          masterDocxUrlRef.current = preview.url;
+          setMasterDocxUrl(preview.url);
           setMasterUrl(null);
-          setMasterHtml(preview.html);
         }
       } catch (e) {
         if (seq !== masterSeq.current) return;
@@ -1497,7 +1501,10 @@ export default function Wizard() {
      
   }, [isMaster, docId, masterReady, data]);
 
-  useEffect(() => () => { if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current); }, []);
+  useEffect(() => () => {
+    if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+    if (masterDocxUrlRef.current) URL.revokeObjectURL(masterDocxUrlRef.current);
+  }, []);
 
   /* ── company vault autofill: identity fields from the saved profile.
      Fills the spec's identity keys (company name NE/EN, district,
@@ -1653,7 +1660,9 @@ export default function Wizard() {
          draft keeps its saved data server-side */
       setDocId(null);
       if (masterUrlRef.current) { URL.revokeObjectURL(masterUrlRef.current); masterUrlRef.current = null; }
+      if (masterDocxUrlRef.current) { URL.revokeObjectURL(masterDocxUrlRef.current); masterDocxUrlRef.current = null; }
       setMasterUrl(null);
+      setMasterDocxUrl(null);
       setMasterError("");
       /* the reset data holds only spec defaults — nothing user-entered
          to save yet, so a defaults-only phantom draft must not be
@@ -3694,7 +3703,7 @@ export default function Wizard() {
                     {p("ढाँचा तयार गर्दै…", "Rendering…")}
                   </span>
                 )}
-                {docId && !isMaster && (
+                {docId && (
                   <button onClick={() => navigate(`/app/editor/${docId}`)}
                     className="flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5 text-[11.5px] font-semibold text-[var(--ks-muted)] transition-all hover:text-[var(--ink)]">
                     <Icon n="pen" className="h-3.5 w-3.5" />{p("सम्पादन", "Edit")}
@@ -3715,11 +3724,12 @@ export default function Wizard() {
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
                   />
                 </div>
-              ) : masterHtml ? (
+              ) : masterDocxUrl ? (
                 <div className="hidden min-h-0 flex-1 flex-col xl:flex">
-                  <DocxHtmlPreview
-                    html={masterHtml}
+                  <DocxCanvasPreview
+                    url={masterDocxUrl}
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
+                    downloadName={`${svc?.slug ?? "document"}.docx`}
                   />
                 </div>
               ) : (
@@ -3868,11 +3878,13 @@ export default function Wizard() {
                     expandable={false}
                     className="min-h-0"
                   />
-                ) : masterHtml ? (
-                  <DocxHtmlPreview
-                    html={masterHtml}
+                ) : masterDocxUrl ? (
+                  <DocxCanvasPreview
+                    url={masterDocxUrl}
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
+                    expandable={false}
                     className="min-h-0"
+                    downloadName={`${svc?.slug ?? "document"}.docx`}
                   />
                 ) : (
                   <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--ks-muted)_8%,transparent)] p-6 text-center">

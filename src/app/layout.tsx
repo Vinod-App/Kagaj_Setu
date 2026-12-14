@@ -17,8 +17,7 @@ const THEME_INIT = `(function () {
 })();`;
 
 export const metadata: Metadata = {
-  title:
-    "KagazSetu | कागज सेतु — Nepal's Smart Government & Legal Document Platform",
+  title: "One Platform for Every Government Paper",
   description:
     "KagazSetu | कागज सेतु — Nepal's smart government & legal document platform. Learn government processes, generate official Nepali documents in minutes, export PDF/DOCX and submit to OCR, IRD, Courts and Ward offices.",
   keywords: [
@@ -30,7 +29,14 @@ export const metadata: Metadata = {
     "legal documents",
     "PDF DOCX",
   ],
-  icons: { icon: "/logo.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
 };
 
 export const viewport: Viewport = {

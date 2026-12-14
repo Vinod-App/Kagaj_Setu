@@ -438,12 +438,12 @@ export async function fetchMasterPreview(documentId: string, data: FormData, tim
    Cloudflare Workers (Free) has no LibreOffice PDF bridge, so
    /preview-file answers 501 PDF_UNAVAILABLE there. In that case
    fetch the same rendered document as DOCX (/preview-docx, pure
-   server-side OOXML — always works) and convert it to HTML in the
-   browser with mammoth for the live preview. Locally / on a bridged
-   deployment the faithful PDF path is unchanged. */
+   server-side OOXML — always works) and render it in the browser
+   with a layout-preserving DOCX renderer for the live preview.
+   Locally / on a bridged deployment the faithful PDF path is unchanged. */
 export type MasterPreview =
   | { kind: "pdf"; url: string }
-  | { kind: "html"; html: string };
+  | { kind: "docx"; url: string; fileName?: string };
 
 export async function fetchMasterPreviewAny(
   documentId: string,
@@ -470,7 +470,9 @@ export async function fetchMasterPreviewAny(
       /not available in this runtime|PDF_BRIDGE_URL|conversion is not available/i.test(message);
     if (!isPdfUnavailable) throw e;
   }
-  /* PDF unavailable → DOCX bytes → mammoth HTML (same-origin, CSRF) */
+  /* PDF unavailable → DOCX bytes (same-origin, CSRF). We return a blob
+     URL so the preview component can render it with a layout-preserving
+     DOCX viewer (page breaks, margins, tables) instead of lossy HTML. */
   const gatewayPort = process.env.NEXT_PUBLIC_API_PORT ?? "3001";
   const res = await fetch(`/api/v1/documents/${documentId}/preview-docx?XTransformPort=${gatewayPort}`, {
     method: "POST",
@@ -490,33 +492,9 @@ export async function fetchMasterPreviewAny(
     } catch { /* keep default */ }
     throw new ApiError("PREVIEW_FAILED", message, res.status);
   }
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength === 0) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
-  /* Mammoth interop varies by bundler (CJS default vs named export
-     vs the pre-bundled browser build) — resolve convertToHtml
-     defensively so the fallback works in dev and in the OpenNext
-     production build alike. The browser entry (browser/unzip.js)
-     requires { arrayBuffer } input. */
-  const mod = (await import("mammoth")) as {
-    default?: { convertToHtml?: unknown };
-    convertToHtml?: unknown;
-  };
-  let convertToHtml = (typeof mod.convertToHtml === "function" ? mod.convertToHtml : undefined) ??
-    (typeof mod.default?.convertToHtml === "function" ? mod.default.convertToHtml : undefined);
-  if (typeof convertToHtml !== "function") {
-    const browserMod = (await import("mammoth/mammoth.browser.js")) as {
-      default?: { convertToHtml?: unknown };
-      convertToHtml?: unknown;
-    };
-    convertToHtml = (typeof browserMod.convertToHtml === "function" ? browserMod.convertToHtml : undefined) ??
-      (typeof browserMod.default?.convertToHtml === "function" ? browserMod.default.convertToHtml : undefined);
-  }
-  if (typeof convertToHtml !== "function") {
-    throw new ApiError("PREVIEW_FAILED", "DOCX preview library failed to load", 0);
-  }
-  const { value: html } = await (convertToHtml as (input: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>)({ arrayBuffer: buf });
-  if (!html.trim()) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
-  return { kind: "html", html };
+  const blob = await res.blob();
+  if (blob.size === 0) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
+  return { kind: "docx", url: URL.createObjectURL(blob), fileName: "preview.docx" };
 }
 
 /* ── Payment flow (sandbox) ─────────────────────────────────── */

@@ -18,7 +18,7 @@ import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { DocPreview } from "@/arena/components/doc-preview";
 import { PdfCanvasPreview } from "@/arena/components/pdf-canvas-preview";
-import { DocxHtmlPreview } from "@/arena/components/docx-html-preview";
+import { DocxCanvasPreview } from "@/arena/components/docx-canvas-preview";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
 import {
   useDocument, useDocumentContent, useSaveContent, useGenerateDocument, useDocumentFiles,
@@ -165,10 +165,11 @@ export default function Editor() {
      renders from the R2 master DOCX with the CURRENT form data —
      exactly what generation produces, fonts and layout included. */
   const [masterUrl, setMasterUrl] = useState<string | null>(null);
-  const [masterHtml, setMasterHtml] = useState<string | null>(null);
+  const [masterDocxUrl, setMasterDocxUrl] = useState<string | null>(null);
   const [masterBusy, setMasterBusy] = useState(false);
   const [masterError, setMasterError] = useState<string>("");
   const masterUrlRef = useRef<string | null>(null);
+  const masterDocxUrlRef = useRef<string | null>(null);
   const masterSeq = useRef(0);
 
   const masterReady = useMemo(() => {
@@ -195,19 +196,21 @@ export default function Editor() {
       try {
         const preview = await fetchMasterPreviewAny(docId, formData);
         if (seq !== masterSeq.current) {
-          if (preview.kind === "pdf") URL.revokeObjectURL(preview.url);
+          URL.revokeObjectURL(preview.url);
           return;
         }
         if (preview.kind === "pdf") {
           if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          if (masterDocxUrlRef.current) { URL.revokeObjectURL(masterDocxUrlRef.current); masterDocxUrlRef.current = null; }
           masterUrlRef.current = preview.url;
           setMasterUrl(preview.url);
-          setMasterHtml(null);
+          setMasterDocxUrl(null);
         } else {
-          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
-          masterUrlRef.current = null;
+          if (masterDocxUrlRef.current) URL.revokeObjectURL(masterDocxUrlRef.current);
+          if (masterUrlRef.current) { URL.revokeObjectURL(masterUrlRef.current); masterUrlRef.current = null; }
+          masterDocxUrlRef.current = preview.url;
+          setMasterDocxUrl(preview.url);
           setMasterUrl(null);
-          setMasterHtml(preview.html);
         }
       } catch (e) {
         if (seq !== masterSeq.current) return;
@@ -219,7 +222,10 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [isMaster, docId, masterReady, formData]);
 
-  useEffect(() => () => { if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current); }, []);
+  useEffect(() => () => {
+    if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+    if (masterDocxUrlRef.current) URL.revokeObjectURL(masterDocxUrlRef.current);
+  }, []);
 
   /* master visible fields (company picker is wizard-only, like the wizard's own list) */
   const masterFields = useMemo(
@@ -591,8 +597,8 @@ export default function Editor() {
                     title={docTitle}
                     className="min-h-0 flex-1"
                   />
-                ) : masterHtml ? (
-                  <DocxHtmlPreview html={masterHtml} title={docTitle} className="min-h-0 flex-1" />
+                ) : masterDocxUrl ? (
+                  <DocxCanvasPreview url={masterDocxUrl} title={docTitle} className="min-h-0 flex-1" downloadName={(docTitle || "document") + ".docx"} />
                 ) : masterError ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
                     <Icon n="warn" className="h-5 w-5 text-[var(--warn-fg)]" />
