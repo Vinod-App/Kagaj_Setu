@@ -195,7 +195,7 @@ async function main() {
   /* Suspended user: super admin suspends the lockout test user */
   const SUPER_PASSWORD = 'Ns39XggteBXvKvkKppGf!7K';
   jar = new Map();
-  r = await call('POST', '/api/v1/auth/login', { jar, body: { identifier: 'superadmin@kagazsetu.np', password: SUPER_PASSWORD } });
+  r = await call('POST', '/api/v1/auth/login', { jar, body: { identifier: 'superadmin@ekagajsetu.np', password: SUPER_PASSWORD } });
   const superJar = cookieJarFrom(r.res);
   const superCsrf = superJar.get('ks_csrf') ?? '';
   check('11c. super admin login', r.status === 200, `status=${r.status}`);
@@ -210,7 +210,7 @@ async function main() {
     jar: superJar,
     csrf: superCsrf,
     body: {
-      email: `supportops-${Date.now()}@kagazsetu.np`,
+      email: `supportops-${Date.now()}@ekagajsetu.np`,
       full_name: 'Support Operator',
       password: 'SupportOps123!',
       roles: ['sub_user'],
@@ -256,7 +256,7 @@ async function main() {
     jar: superJar,
     csrf: superCsrf,
     body: {
-      email: `plainadmin-${Date.now()}@kagazsetu.np`,
+      email: `plainadmin-${Date.now()}@ekagajsetu.np`,
       full_name: 'Plain Admin',
       password: 'PlainAdmin123!',
       roles: ['admin'],
@@ -282,7 +282,7 @@ async function main() {
   r = await call('POST', '/api/v1/admin/staff', {
     jar: adminCookies,
     csrf: adminCsrf,
-    body: { email: `evil-${Date.now()}@kagazsetu.np`, full_name: 'Evil', password: 'EvilPassword1!', roles: ['super_admin'] }
+    body: { email: `evil-${Date.now()}@ekagajsetu.np`, full_name: 'Evil', password: 'EvilPassword1!', roles: ['super_admin'] }
   });
   check('13d. admin cannot create super admins', r.status === 403, `status=${r.status}`);
 
@@ -290,7 +290,7 @@ async function main() {
     jar: adminCookies,
     csrf: adminCsrf,
     body: {
-      email: `grant-${Date.now()}@kagazsetu.np`, full_name: 'Grant Test', password: 'GrantTest123!',
+      email: `grant-${Date.now()}@ekagajsetu.np`, full_name: 'Grant Test', password: 'GrantTest123!',
       roles: ['sub_user'], permissions: ['settings.edit']
     }
   });
@@ -387,7 +387,7 @@ async function main() {
   check('18. wrong bootstrap token rejected', r.status === 403, `status=${r.status}`);
   const envToken = (await Bun.file('.env').text()).match(/BOOTSTRAP_TOKEN=(.*)/)?.[1]?.trim();
   r = await call('POST', '/api/v1/auth/bootstrap', {
-    body: { setup_token: envToken, email: 'second@kagazsetu.np', password: 'SecondAdmin1!', full_name: 'Second' }
+    body: { setup_token: envToken, email: 'second@ekagajsetu.np', password: 'SecondAdmin1!', full_name: 'Second' }
   });
   check('18b. bootstrap permanently closed once a super admin exists', r.status === 409, `status=${r.status} code=${r.json.error?.code}`);
 

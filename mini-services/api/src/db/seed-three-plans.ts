@@ -6,7 +6,7 @@
    from the public pricing interface):
 
      FREE      price 0 · 1 free document per Nepal calendar day ·
-               free service cards only · KagazSetu watermark · 1 seat
+               free service cards only · eKagajSetu watermark · 1 seat
      DAILY     NPR 1,000 · 1 day validity · 5 documents per active
                subscription day · every service card
      MONTHLY   NPR 14,000 · 30 days validity · 150 documents per
@@ -49,7 +49,7 @@ const FREE_PLAN = {
     { en: 'One free document generation per day', ne: 'दिनको एक निःशुल्क कागजात उत्पादन' },
     { en: 'One document from any eligible Free Service Card per Nepal calendar day', ne: 'नेपाली क्यालेन्डर दिनको एउटा निःशुल्क सेवा कार्डबाट एक कागजात' },
     { en: 'Free document services only', ne: 'निःशुल्क कागजात सेवा मात्र' },
-    { en: 'KagazSetu logo watermark on generated documents', ne: 'उत्पादित कागजातमा कागज सेतु लोगो वाटरमार्क' },
+    { en: 'eKagajSetu logo watermark on generated documents', ne: 'उत्पादित कागजातमा कागज सेतु लोगो वाटरमार्क' },
     { en: 'Daily remaining document quota display', ne: 'दैनिक बाँकी कोटा देखाउने' },
     { en: '1 user seat', ne: '१ प्रयोगकर्ता' }
   ],

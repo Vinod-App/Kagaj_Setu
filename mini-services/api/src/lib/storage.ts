@@ -110,11 +110,11 @@ export async function downloadFromBucket(
 export async function storageHealthCheck(bucket: R2Bucket): Promise<boolean> {
   const key = `health/probe-${uuid()}`;
   try {
-    await bucket.put(key, 'kagazsetu-health-probe', { httpMetadata: { contentType: 'text/plain' } });
+    await bucket.put(key, 'ekagajsetu-health-probe', { httpMetadata: { contentType: 'text/plain' } });
     const object = await bucket.get(key);
     if (!object) return false;
     const text = await new Response(object.body).text();
-    if (text !== 'kagazsetu-health-probe') return false;
+    if (text !== 'ekagajsetu-health-probe') return false;
     await bucket.delete(key);
     return true;
   } catch {

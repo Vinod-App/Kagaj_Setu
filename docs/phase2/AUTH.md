@@ -1,4 +1,4 @@
-# KagazSetu — Authentication Reference (Phase 2)
+# eKagajSetu — Authentication Reference (Phase 2)
 
 ## 1. Session model
 
@@ -173,7 +173,7 @@ form renders a 6-option picker in the existing design language), stored in
 # login (cookie jar)
 curl -c jar -X POST http://localhost:3001/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"identifier":"demo@kagazsetu.np","password":"Demo@12345"}'
+  -d '{"identifier":"demo@ekagajsetu.np","password":"Demo@12345"}'
 
 # authenticated request
 curl -b jar http://localhost:3001/api/v1/auth/me

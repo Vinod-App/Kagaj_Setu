@@ -74,7 +74,7 @@ const api = new Hono<AppEnv>();
 
 api.get('/', (c) =>
   ok(c, {
-    name: 'KagazSetu API',
+    name: 'eKagajSetu API',
     version: c.env.API_VERSION ?? 'v1',
     environment: c.env.ENVIRONMENT ?? 'development',
     modules: API_MODULES

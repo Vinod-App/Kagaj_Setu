@@ -527,10 +527,10 @@ export async function buildBusinessAgreementDocx(payload: BusinessAgreementPaylo
   children.push(witnessLine(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `व्यवसायिक सम्झौता (${payload.atype === 'supply' ? 'Supply' : payload.atype === 'distribution' ? 'Distribution' : 'Franchise'}) — ${s(payload.company_name) || 'कम्पनी'}`,
     description:
-      'KagazSetu — Business Agreements (Supply / Distribution / Franchise — मुलुकी देवानी संहिता, २०७४) auto-generated agreement letter',
+      'eKagajSetu — Business Agreements (Supply / Distribution / Franchise — मुलुकी देवानी संहिता, २०७४) auto-generated agreement letter',
     sections: [
       {
         properties: {

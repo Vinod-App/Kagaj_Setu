@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0009: doc_number index semantics.
+-- eKagajSetu API — Migration 0009: doc_number index semantics.
 --
 -- Document numbers are unique WITHIN their numbering scope
 -- (user/company/service/global + prefix + fiscal year) — the

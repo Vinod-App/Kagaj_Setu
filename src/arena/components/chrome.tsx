@@ -18,7 +18,7 @@ import { useCmsNav, useHomeCms, useOffices, useSiteSettings, subscribeNewsletter
 export function Logo({ size = 38, withWord = true, onClick }: { size?: number; withWord?: boolean; onClick?: () => void }) {
   const { navigate, lang } = useApp();
   return (
-    <button onClick={onClick ?? (() => navigate("/"))} className="group flex items-center gap-2.5" aria-label="KagazSetu home">
+    <button onClick={onClick ?? (() => navigate("/"))} className="group flex items-center gap-2.5" aria-label="eKagajSetu home">
       <span className="relative" style={{ width: size, height: size }}>
         <span className="absolute inset-0 rounded-[12px] grad-fill shadow-[0_10px_26px_-10px_var(--shadow-a)] transition-transform duration-500 group-hover:scale-105" />
         <svg viewBox="0 0 40 40" width={size} height={size} className="relative" aria-hidden>
@@ -35,7 +35,7 @@ export function Logo({ size = 38, withWord = true, onClick }: { size?: number; w
       {withWord && (
         <span className="text-left leading-none">
           <span className="block font-display text-[17px] font-extrabold tracking-tight text-[var(--ink)]">
-            Kagaz<span className="grad-text">Setu</span>
+            eKagaj<span className="grad-text">Setu</span>
           </span>
           <span className="mt-0.5 block text-[10.5px] font-medium tracking-wide text-[var(--ks-muted)]">
             {lang === "ne" ? "कागज सेतु · सरकारी कागजात मञ्च" : "Smart Gov & Legal Docs · Nepal"}
@@ -245,17 +245,22 @@ export function Footer() {
   const { items: legalItems } = useCmsNav("footer-legal");
   const { settings } = useSiteSettings();
 
-  const about = settings.footer_about
+  /* DB/CMS content may still carry the legacy brand spelling — normalize for display. */
+  const brand = (v: string) => v
+    .replace(/KagazSetu/g, "eKagajSetu")
+    .replace(/kagazsetu/g, "ekagajsetu")
+    .replace(/Kagaz Setu/g, "eKagaj Setu");
+  const about = brand(settings.footer_about
     ? lang === "ne" ? settings.footer_about.ne : settings.footer_about.en
     : p("कागज सेतु — सरकारी प्रक्रिया र कागजातबीचको डिजिटाल पुल। कम्पनी रजिस्ट्रार, आन्तरिक राजस्व, अदालत र वडा कार्यालयका कागजात मिनेटमै तयार।",
-      "KagazSetu is the digital bridge between citizens and Nepal's government paperwork — OCR, IRD, courts and ward offices, in minutes.");
+      "eKagajSetu is the digital bridge between citizens and Nepal's government paperwork — OCR, IRD, courts and ward offices, in minutes."));
   const address = settings.footer_address
     ? lang === "ne" ? settings.footer_address.ne : settings.footer_address.en
     : p("पुतलीसडक, काठमाडौँ", "Putalisadak, Kathmandu");
   const legalNote = settings.footer_legal_note
     ? lang === "ne" ? settings.footer_legal_note.ne : settings.footer_legal_note.en
-    : p("कम्पनी दर्ता नं. OC-2081-03-01-XXXXX · प्यान 6XXXXXXXXXX", "Company Reg. No. OC-2081-03-01-XXXXX · PAN 6XXXXXXXXXX");
-  const supportEmail = settings.support_email ?? "support@kagazsetu.np";
+    : "";
+  const supportEmail = brand(settings.support_email ?? "support@ekagajsetu.np");
   const supportPhone = settings.support_phone ?? "+977-1-5912044";
 
   const companyLinks: [string, string][] = companyItems.length > 0
@@ -370,7 +375,7 @@ export function Footer() {
 
         <div className="mt-6 flex flex-col gap-4 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-center">
           <p className="text-[11.5px] text-[var(--ks-muted)]">
-            © 2082 KagazSetu Technologies Pvt. Ltd. · {legalNote}
+            Organize By B. and L. Corporate House Pvt. Ltd.
           </p>
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {/* Office — staff entry to the Admin Console (users, portal content, ops).

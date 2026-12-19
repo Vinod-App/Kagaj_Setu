@@ -5,13 +5,13 @@
 | Component | Detail |
 |---|---|
 | Frontend | Next.js 16 dev server on `:3000` (`bun run dev`) |
-| API | KagazSetu API (Hono, `bun --hot`) on `:3001` |
+| API | eKagajSetu API (Hono, `bun --hot`) on `:3001` |
 | Database | SQLite (D1-compatible local adapter) at `mini-services/api/data/kagazsetu.db` |
 | Object storage | R2 local filesystem adapter at `mini-services/api/data/r2` |
 | Gateway | Sandbox gateway on `:81` (XTransformPort routing) |
 | Migrations | 0001–0006 applied (6 total) |
 | Seed | v4 (`seed-phase3.ts`): 12 offices, 31 services, CMS home + navigation, 6 testimonials, footer settings |
-| Test accounts | super admin `superadmin@kagazsetu.np` (bootstrap-created); customer `demo@kagazsetu.np` |
+| Test accounts | super admin `superadmin@ekagajsetu.np` (bootstrap-created); customer `demo@ekagajsetu.np` |
 
 ## 2. API feature matrix — automated suite
 

@@ -624,10 +624,10 @@ export async function buildJointVentureDocx(payload: JointVenturePayload): Promi
   ];
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `Joint Venture Agreement — ${s(payload.nepali_party_name) || 'Company'}`,
     description:
-      'KagazSetu — Joint Venture Agreement for the Department of Industry, Tripureswor (FITTA, 2075 & FITTA Rules, 2077) auto-generated document',
+      'eKagajSetu — Joint Venture Agreement for the Department of Industry, Tripureswor (FITTA, 2075 & FITTA Rules, 2077) auto-generated document',
     sections: [
       {
         properties: {

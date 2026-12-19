@@ -231,7 +231,7 @@ export function Benefits() {
       <div className="mx-auto w-[min(1440px,calc(100%-2rem))]">
         <div className="grid gap-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-14">
           <div>
-            <SectionHead eyebrow={p("किन कागज सेतु", "Why KagazSetu")}
+            <SectionHead eyebrow={p("किन कागज सेतु", "Why eKagajSetu")}
               title={<>{p("कागजको काम", "The paperwork was never")} <span className="grad-text">{p("गाह्रो थिएन", "the hard part")}</span></>}
               sub={p("गाह्रो त सही ढाँचा, सही कार्यालय र सही मिति खोज्ने क्रममा थियो। हामीले तीनवटै हटायौं।", "Finding the right format, the right office and the right deadline was. We removed all three.")} />
             <div className="mt-8 space-y-3">
@@ -296,7 +296,7 @@ export function Benefits() {
 
                   <div className="rounded-2xl border border-[color-mix(in_srgb,var(--success)_38%,var(--line))] bg-[color-mix(in_srgb,var(--success)_8%,transparent)] p-5">
                     <p className="flex items-center gap-2 font-display text-[12.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--success-fg)]">
-                      <Icon n="check" className="h-4 w-4" sw={2.4} />{p("कागज सेतुसँग", "With KagazSetu")}
+                      <Icon n="check" className="h-4 w-4" sw={2.4} />{p("कागज सेतुसँग", "With eKagajSetu")}
                     </p>
                     <ul className="mt-3.5 space-y-2.5">
                       {[
@@ -678,7 +678,7 @@ export function AppDownload() {
           <span className="pointer-events-none absolute -left-20 top-0 h-72 w-72 rounded-full blur-3xl opacity-30 grad-fill" />
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.15fr_.85fr]">
             <div>
-              <SectionHead eyebrow={p("मोबाइल एप", "Mobile app")} title={<>{p("कागज सेतु", "KagazSetu")} <span className="grad-text">{p("खल्तीमा", "in your pocket")}</span></>}
+              <SectionHead eyebrow={p("मोबाइल एप", "Mobile app")} title={<>{p("कागज सेतु", "eKagajSetu")} <span className="grad-text">{p("खल्तीमा", "in your pocket")}</span></>}
                 sub={p("वडा कार्यालयको लाइनमा बस्दा पनि निवेदन तयार पार्नुहोस्। अफलाइन ड्राफ्ट, बायोमेट्रिक लगइन र म्याद सूचनासहित।",
                   "Draft an application even while waiting at the ward office. Offline drafts, biometric login and deadline alerts included.")} />
               <ul className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -789,12 +789,12 @@ export function FaqCta() {
         <div className="mx-auto w-[min(1440px,calc(100%-2rem))]">
           <div className="grid gap-8 lg:grid-cols-[.8fr_1.2fr]">
             <div>
-              <SectionHead eyebrow="FAQ" title={t("sec.faq")} sub={p("थप प्रश्न? support@kagazsetu.np मा लेख्नुहोस् वा १६६०-०१-XXXXX मा कल गर्नुहोस्।", "More questions? Write to support@kagazsetu.np or call 1660-01-XXXXX.")} />
+              <SectionHead eyebrow="FAQ" title={t("sec.faq")} sub={p("थप प्रश्न? support@ekagajsetu.np मा लेख्नुहोस् वा १६६०-०१-XXXXX मा कल गर्नुहोस्।", "More questions? Write to support@ekagajsetu.np or call 1660-01-XXXXX.")} />
               <Reveal d={100}>
                 <div className="mt-7 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-5 backdrop-blur">
                   <p className="font-display text-[13.5px] font-bold text-[var(--ink)]">{p("मानिसहरूलाई जवाफ चाहिएको", "People also asked")}</p>
                   <ul className="mt-3 space-y-2">
-                    {[bi("के कागज सेतु सरकारी निकाय हो?", "Is KagazSetu a government body?"),
+                    {[bi("के कागज सेतु सरकारी निकाय हो?", "Is eKagajSetu a government body?"),
                     bi("निःशुल्क योजनामा सीमा छ?", "Are there limits on the free plan?"),
                     bi("अदालती कागजात मान्य हुन्छ?", "Are court documents valid?")].map((q) => (
                       <li key={q.en}>

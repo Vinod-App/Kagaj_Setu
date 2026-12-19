@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Official master-DOCX template publication seed.
+   eKagajSetu — Official master-DOCX template publication seed.
 
    Publishes the ORIGINAL government Word file for the
    "प्रा.लि. कम्पनी दर्ता निवेदन" (company registration application)

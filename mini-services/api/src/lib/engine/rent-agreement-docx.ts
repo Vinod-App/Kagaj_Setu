@@ -527,9 +527,9 @@ export async function buildRentAgreementDocx(payload: RentAgreementPayload): Pro
   const docTitle = `घर बहाल सम्झौता प्याक — ${s(payload.landlord_name) || 'घरधनी'} / ${s(payload.tenant_name) || 'बहालमा लिने'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
-    description: 'KagazSetu — House Rent Agreement pack (rent agreement + ward registration application + receipt & settlement consent) auto-generated document pack',
+    description: 'eKagajSetu — House Rent Agreement pack (rent agreement + ward registration application + receipt & settlement consent) auto-generated document pack',
     sections: [
       {
         properties: {

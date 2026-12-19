@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — client-side spec resolver (mirror of the backend
+   eKagajSetu — client-side spec resolver (mirror of the backend
    render.ts). (TemplateSpec + FormData + RenderContext) →
    RenderedDocument for the live A4 preview and the editor.
    ═══════════════════════════════════════════════════════════════ */

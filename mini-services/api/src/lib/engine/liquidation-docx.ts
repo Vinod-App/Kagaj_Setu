@@ -844,10 +844,10 @@ export async function buildLiquidationDocx(payload: LiquidationPayload): Promise
   const docTitle = `कम्पनी खारेजी / दर्ता खारेजी प्याक — ${s(payload.company_name) || 'कम्पनी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
     description:
-      'KagazSetu — Liquidation / De-registration pack (संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + लिक्विडेटर नियुक्ति माइन्युट (दफा १२८) + विशेष साधारण सभाको निर्णय (माइन्युट) + शोधक्षमताको घोषणापत्र (दफा १२७) + लिक्विडेटरको अन्तिम खारेजी प्रतिवेदन (दफा १३३/१३४) + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS) मा पेश गर्ने निवेदन पत्र + आन्तरिक राजस्व कार्यालय (PAN खारेजी / कर चुक्ता) निवेदन) auto-generated document pack',
+      'eKagajSetu — Liquidation / De-registration pack (संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + लिक्विडेटर नियुक्ति माइन्युट (दफा १२८) + विशेष साधारण सभाको निर्णय (माइन्युट) + शोधक्षमताको घोषणापत्र (दफा १२७) + लिक्विडेटरको अन्तिम खारेजी प्रतिवेदन (दफा १३३/१३४) + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS) मा पेश गर्ने निवेदन पत्र + आन्तरिक राजस्व कार्यालय (PAN खारेजी / कर चुक्ता) निवेदन) auto-generated document pack',
     sections: [
       {
         properties: {

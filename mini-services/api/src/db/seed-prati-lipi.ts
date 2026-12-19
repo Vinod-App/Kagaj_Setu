@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — प्रमाणित प्रतिलिपि (Certified Copy) master seed.
+   eKagajSetu — प्रमाणित प्रतिलिपि (Certified Copy) master seed.
 
    Publishes the ORIGINAL "Certified_Copy_Request_Dynamic_Template.docx"
    (the official certified-copy request pack of an एकल शेयरधनी private

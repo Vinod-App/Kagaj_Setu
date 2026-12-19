@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0002: companies + government catalogue
+-- eKagajSetu API — Migration 0002: companies + government catalogue
 -- ═══════════════════════════════════════════════════════════════
 
 CREATE TABLE IF NOT EXISTS companies (

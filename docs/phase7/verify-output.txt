@@ -1,4 +1,4 @@
-Phase 7 verification — KagazSetu admin operations
+Phase 7 verification — eKagajSetu admin operations
 
   ✓ GET /admin/stats responds 200
   ✓ All 12 KPIs + revenue present as numbers — 13 metrics

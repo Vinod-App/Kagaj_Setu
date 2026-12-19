@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — कम्पनीको पूँजी वृद्धि (Share Capital Increase) master
+   eKagajSetu — कम्पनीको पूँजी वृद्धि (Share Capital Increase) master
    seed.
 
    Publishes the ORIGINAL "Company_Capital_Change_Dynamic_Template.docx"

@@ -24,7 +24,7 @@ jobs:
           # .env / .env.local / .env.production … are leaks;
           # .env.example templates are intentional and safe.
           if git ls-files | grep -E '^\.env$|\.env\..+$' | grep -v '\.env\.example$'; then exit 1; fi
-          # Databases: the seeded KagazSetu DB + R2 store and the Prisma
+          # Databases: the seeded eKagajSetu DB + R2 store and the Prisma
           # db are INTENTIONALLY tracked (sandbox persistence model —
           # see .gitignore). Any other database file is a mistake.
           if git ls-files | grep -E '\.(db|sqlite|sqlite3)$' \

@@ -62,8 +62,8 @@ NEXT_PUBLIC_API_PORT="" bunx opennextjs-cloudflare build
 bunx wrangler deploy
 ```
 
-Custom domain later: point the domain at `kagazsetu-web` and add it
-to `CORS_ORIGINS` in `mini-services/api/wrangler.jsonc` (plus
+Custom domain later: point the domain at `kagaj-setu` and add it
+to `CORS_ORIGINS` in `mini-services/api/wrangler.jsonc` (plus a
 `kagazsetu-api` route for direct API access if desired).
 
 Alternative: any Node host (`bun run build && bun run start`) also

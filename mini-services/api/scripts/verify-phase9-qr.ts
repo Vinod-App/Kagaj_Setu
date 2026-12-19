@@ -123,7 +123,7 @@ async function submitTxnId(sess: Sess, txnId: string, transactionId: string, pro
 
 async function main() {
   const db = new D1Local('./data/kagazsetu.db');
-  const admin = await login('admin@kagazsetu.np', 'Admin@12345');
+  const admin = await login('admin@ekagajsetu.np', 'Admin@12345');
 
   /* ══════════ 1 · ADMIN KHALTI QR MANAGEMENT ══════════ */
   console.log('\n1 · Admin QR upload & management');
@@ -134,7 +134,7 @@ async function main() {
   upload.append('title', 'Khalti QR (test)');
   upload.append('instructions_en', 'Scan with your Khalti app and pay the exact amount.');
   upload.append('instructions_ne', 'आफ्नो खल्ती एपबाट QR स्क्यान गरी सही रकम तिर्नुहोस्।');
-  upload.append('receiver_name', 'KagazSetu Pvt. Ltd.');
+  upload.append('receiver_name', 'eKagajSetu Pvt. Ltd.');
   upload.append('receiver_account', 'Khalti 98XXXXXXXX');
   upload.append('screenshot_required', '1');
   upload.append('activate', '1');
@@ -143,7 +143,7 @@ async function main() {
   });
   const upBody = await j(upRes);
   ok('admin uploads the Khalti QR (multipart → R2 storage)', upRes.status === 201 && upBody?.data?.settings?.is_active === true, `${upRes.status} ${JSON.stringify(upBody?.error?.message ?? '')}`);
-  ok('QR config carries instructions + receiver info', upBody?.data?.settings?.receiver?.name === 'KagazSetu Pvt. Ltd.' && Boolean(upBody?.data?.settings?.instructions?.en));
+  ok('QR config carries instructions + receiver info', upBody?.data?.settings?.receiver?.name === 'eKagajSetu Pvt. Ltd.' && Boolean(upBody?.data?.settings?.instructions?.en));
   ok('screenshot requirement saved', upBody?.data?.settings?.screenshot_required === true);
 
   /* preview: image served from storage */

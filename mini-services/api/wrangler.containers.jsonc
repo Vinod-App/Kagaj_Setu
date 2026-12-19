@@ -1,4 +1,4 @@
-// KagazSetu API — Cloudflare Workers + Containers configuration.
+// eKagajSetu API — Cloudflare Workers + Containers configuration.
 // SAME Worker/bindings as wrangler.jsonc, plus the PDF bridge
 // container (Workers Paid plan required for Containers).
 //

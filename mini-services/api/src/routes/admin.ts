@@ -952,7 +952,7 @@ admin.get('/audit-logs/export', requirePermission('audit.export'), async (c) => 
     status: 200,
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="kagazsetu-audit-logs-${new Date().toISOString().slice(0, 10)}.csv"`
+      'Content-Disposition': `attachment; filename="ekagajsetu-audit-logs-${new Date().toISOString().slice(0, 10)}.csv"`
     }
   });
 });
@@ -1237,7 +1237,7 @@ admin.get('/backup', requireRole('super_admin'), async (c) => {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
-      'Content-Disposition': `attachment; filename="kagazsetu-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.json"`
+      'Content-Disposition': `attachment; filename="ekagajsetu-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.json"`
     }
   });
 });

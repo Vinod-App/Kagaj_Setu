@@ -675,10 +675,10 @@ export async function buildSoleProprietorshipDocx(payload: SoleProprietorshipPay
   children.push(...irdPanVatDoc(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `व्यवसाय / एकल स्वामित्व दर्ता — ${s(payload.firm_name_np) || s(payload.firm_name_en) || 'प्राइभेट फर्म'}`,
     description:
-      'KagazSetu — Business / Sole Proprietorship Registration pack (प्राइभेट फर्म रजिष्ट्रेशन ऐन, २०१४ तथा नियमावली, २०३४; मुलुकी देवानी संहिता, २०७४; आयकर ऐन, २०५८ तथा मूल्य अभिवृद्धि कर ऐन, २०५२) auto-generated document set',
+      'eKagajSetu — Business / Sole Proprietorship Registration pack (प्राइभेट फर्म रजिष्ट्रेशन ऐन, २०१४ तथा नियमावली, २०३४; मुलुकी देवानी संहिता, २०७४; आयकर ऐन, २०५८ तथा मूल्य अभिवृद्धि कर ऐन, २०५२) auto-generated document set',
     sections: [
       {
         properties: {

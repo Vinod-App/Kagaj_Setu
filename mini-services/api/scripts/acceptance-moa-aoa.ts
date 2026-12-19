@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Acceptance test: प्रवन्धपत्र + नियमावली generation
+   eKagajSetu — Acceptance test: प्रवन्धपत्र + नियमावली generation
    from the ORIGINAL "A and S Market.docx" master template.
 
    Creates the Everest Technology Pvt. Ltd. test company data,

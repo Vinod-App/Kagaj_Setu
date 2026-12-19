@@ -158,7 +158,7 @@ async function main() {
   console.log('\n6 · Admin controls');
   const aLogin = await fetch(`${API}/auth/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'admin@kagazsetu.np', password: 'Admin@12345' })
+    body: JSON.stringify({ identifier: 'admin@ekagajsetu.np', password: 'Admin@12345' })
   });
   const aJar = aLogin.headers.getSetCookie().map((c: string) => c.split(';')[0]);
   const aSession = aJar.find((c: string) => c.startsWith('ks_session='));

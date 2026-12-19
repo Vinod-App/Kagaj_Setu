@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0001: core (users, RBAC, sessions)
+-- eKagajSetu API — Migration 0001: core (users, RBAC, sessions)
 -- SQLite / Cloudflare D1 dialect. Applied identically by the local
 -- Bun migration runner and `wrangler d1 migrations apply`.
 -- ═══════════════════════════════════════════════════════════════

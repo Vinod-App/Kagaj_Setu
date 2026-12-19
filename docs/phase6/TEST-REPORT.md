@@ -124,6 +124,6 @@ temporary `ENVIRONMENT=production` instance for the guard tests.
 
 ```
 date,type,invoice,user,gateway,status,amount_npr,refunded_npr
-"2026-11-18T08:03:53Z","payment","INV-20261118-0001","demo@kagazsetu.np","khalti","success","1350","0"
+"2026-11-18T08:03:53Z","payment","INV-20261118-0001","demo@ekagajsetu.np","khalti","success","1350","0"
 "…","TOTALS",,,,,"collected=19851,refunded=0,net=19851"
 ```

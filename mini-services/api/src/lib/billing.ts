@@ -42,7 +42,7 @@ export interface PlanLimits {
      the legacy per-type windows no longer apply. */
   total_daily: number;
   total_period: number;
-  /* 1 = documents generated under this plan carry the KagazSetu
+  /* 1 = documents generated under this plan carry the eKagajSetu
      watermark / logo mark (Free plan). Admin-controlled. */
   watermark: number;
 }
@@ -561,7 +561,7 @@ export interface EntitlementResult {
   subscription: SubscriptionRow | null;
   plan: PlanRow | null;
   limits: PlanLimits | null;
-  /* True when this generation must carry the KagazSetu watermark /
+  /* True when this generation must carry the eKagajSetu watermark /
    * logo mark (Free-plan documents; admin-controlled per plan). */
   watermark: boolean;
   /* Quota window the generation slot reservation must re-check
@@ -1378,7 +1378,7 @@ export interface BillingUsageSummary {
     exhausted: boolean;
   };
   /* True when documents generated under the current plan carry
-     the KagazSetu watermark (Free tier). */
+     the eKagajSetu watermark (Free tier). */
   watermark: boolean;
 }
 

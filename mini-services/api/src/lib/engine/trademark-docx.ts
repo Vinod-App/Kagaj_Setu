@@ -666,9 +666,9 @@ export async function buildTrademarkDocx(payload: TrademarkPayload): Promise<Uin
   children.push(specimenSign(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `ट्रेडमार्क दर्ता प्याक — ${s(payload.company_name) || 'कम्पनी'}`,
-    description: 'KagazSetu — Trademark Registration (ट्रेडमार्क दर्ता) auto-generated document pack',
+    description: 'eKagajSetu — Trademark Registration (ट्रेडमार्क दर्ता) auto-generated document pack',
     sections: [
       {
         properties: {

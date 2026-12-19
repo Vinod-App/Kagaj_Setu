@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — LibreOffice headless DOCX → PDF converter.
+   eKagajSetu — LibreOffice headless DOCX → PDF converter.
 
    Local Bun runtime implementation behind the docxpdf-registry.
    `soffice --headless --convert-to pdf` loads the real OOXML

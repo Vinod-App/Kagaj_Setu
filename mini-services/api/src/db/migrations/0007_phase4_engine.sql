@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0007: Phase 4 document automation engine
+-- eKagajSetu API — Migration 0007: Phase 4 document automation engine
 --
 --  1. Template version lifecycle: draft → reviewed → approved →
 --     archived (rebuild required: SQLite CHECK constraints are

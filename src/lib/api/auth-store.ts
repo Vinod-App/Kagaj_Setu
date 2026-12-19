@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   KagazSetu — authentication state (Phase 2: cookie sessions)
+   eKagajSetu — authentication state (Phase 2: cookie sessions)
 
    The session lives in an HTTP-only cookie set by the API — nothing
    is persisted in localStorage. This store mirrors /api/v1/auth/*

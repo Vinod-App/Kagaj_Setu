@@ -207,7 +207,7 @@ async function main() {
   const pdfFile = gen1Files.find((f: any) => f.format === 'pdf');
   ok('1. PDF and DOCX files produced', Boolean(docxFile && pdfFile), JSON.stringify(gen1Files.map((f: any) => f.format)));
 
-  /* watermark: free-tier DOCX must carry the KagazSetu logo mark */
+  /* watermark: free-tier DOCX must carry the eKagajSetu logo mark */
   if (docxFile) {
     const dl = await downloadFile(alice, docxFile.id);
     const bytes = new Uint8Array(await dl.res.arrayBuffer());
@@ -215,13 +215,13 @@ async function main() {
     try {
       const files = unzipSync(bytes);
       for (const name of Object.keys(files)) {
-        if (name.endsWith('.xml') && new TextDecoder().decode(files[name]).includes('KagazSetu')) {
+        if (name.endsWith('.xml') && new TextDecoder().decode(files[name]).includes('eKagajSetu')) {
           watermarked = true;
           break;
         }
       }
     } catch { /* not a zip */ }
-    ok('1. free-plan document carries the KagazSetu watermark', dl.status === 200 && watermarked);
+    ok('1. free-plan document carries the eKagajSetu watermark', dl.status === 200 && watermarked);
   }
 
   const doc2 = await createDoc(alice, 'address-change', { company_name: 'दोस्रो कम्पनी' });
@@ -314,7 +314,7 @@ async function main() {
   const adminLogin = await fetch(`${API}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'admin@kagazsetu.np', password: 'Admin@12345' })
+    body: JSON.stringify({ identifier: 'admin@ekagajsetu.np', password: 'Admin@12345' })
   });
   const aJar = adminLogin.headers.getSetCookie().map((c) => c.split(';')[0]);
   const adminHeaders = {

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — लेखापरीक्षक परिवर्तन एवं नियुक्ति (Auditor Change &
+   eKagajSetu — लेखापरीक्षक परिवर्तन एवं नियुक्ति (Auditor Change &
    Appointment) master seed.
 
    Publishes the ORIGINAL "Auditor_Change_And_Appointment_Dynamic_
@@ -632,7 +632,7 @@ function buildAuditorChangeSpec(sha256: string, referenceKey: string | null): Te
     numbering: { enabled: true, pattern: 'KS/{FY}/AUD/{SEQ}', scope: 'service', useFiscalYear: true, prefix: 'AUD' },
     pricing: { free: true, priceNpr: 0, govFeeNpr: 0, requiresPayment: false },
     disclaimer: {
-      en: 'Official format — every copy renders directly from the original auditor-change Word pack (माइन्युट + दफा १११(३) जानकारी पत्र + नियुक्ति पत्र) with the original Nepali legal wording, attendance table, proposals, resolutions, signature and stamp spaces. KagazSetu adds no legal provisions beyond the source; every value prints exactly as entered.',
+      en: 'Official format — every copy renders directly from the original auditor-change Word pack (माइन्युट + दफा १११(३) जानकारी पत्र + नियुक्ति पत्र) with the original Nepali legal wording, attendance table, proposals, resolutions, signature and stamp spaces. eKagajSetu adds no legal provisions beyond the source; every value prints exactly as entered.',
       ne: 'आधिकारिक ढाँचा — हरेक प्रति मूल लेखापरीक्षक परिवर्तन वर्ड प्याकबाटै तयार हुन्छ (माइन्युट + दफा १११(३) जानकारी पत्र + नियुक्ति पत्र) — मूल नेपाली कानूनी भाषा, उपस्थिति तालिका, प्रस्ताव, निर्णय, हस्ताक्षर र छापको ठाउँसहित। कागजसेतुले मूलभन्दा बाहिर कुनै कानूनी व्यवस्था थप्दैन; हरेक विवरण भरिएकै रूपमा छापिन्छ।'
     },
     legalNote: {

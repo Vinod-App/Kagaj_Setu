@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0010: Phase 5
+-- eKagajSetu API — Migration 0010: Phase 5
 --   Company management + government process tracking
 --   • company profile: capital structure + fiscal year
 --   • shareholders: share details + SOFT remove (history preserved)

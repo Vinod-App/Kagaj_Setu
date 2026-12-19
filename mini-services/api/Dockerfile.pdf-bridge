@@ -1,4 +1,4 @@
-# KagazSetu PDF bridge — container deployment for the Workers API.
+# eKagajSetu PDF bridge — container deployment for the Workers API.
 #
 # Cloudflare Workers cannot run LibreOffice/WeasyPrint, so the API
 # (src/lib/engine/pdf-registry.ts + docxpdf-registry.ts) delegates

@@ -30,7 +30,7 @@ Bun.serve({
     const url = new URL(req.url);
 
     if (req.method === 'GET' && url.pathname === '/health') {
-      return Response.json({ ok: true, service: 'kagazsetu-pdf-bridge' });
+      return Response.json({ ok: true, service: 'ekagajsetu-pdf-bridge' });
     }
 
     if (req.method === 'POST' && url.pathname === '/render') {

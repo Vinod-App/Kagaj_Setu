@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — client-side document engine (Phase 4)
+   eKagajSetu — client-side document engine (Phase 4)
 
    Mirrors the backend engine (mini-services/api/src/lib/engine) so
    the Wizard's live A4 preview and the editor render EXACTLY what

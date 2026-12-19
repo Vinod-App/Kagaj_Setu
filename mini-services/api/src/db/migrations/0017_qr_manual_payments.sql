@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0017: Phase 3 Khalti QR manual payments.
+-- eKagajSetu API — Migration 0017: Phase 3 Khalti QR manual payments.
 --
 --  1. qr_payment_settings — Admin-uploaded Khalti QR configuration.
 --     The Admin uploads the QR image (stored in R2 under payments/qr/),

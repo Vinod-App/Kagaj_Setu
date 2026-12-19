@@ -576,9 +576,9 @@ export async function buildPanVatDocx(payload: PanVatPayload): Promise<Uint8Arra
   children.push(authoritySign(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `PAN/VAT दर्ता — ${s(payload.company_name) || 'कम्पनी'}`,
-    description: 'KagazSetu — PAN/VAT Registration (स्थायी लेखा नम्बर / भ्याट दर्ता) auto-generated document pack',
+    description: 'eKagajSetu — PAN/VAT Registration (स्थायी लेखा नम्बर / भ्याट दर्ता) auto-generated document pack',
     sections: [
       {
         properties: {

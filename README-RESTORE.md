@@ -1,6 +1,6 @@
-# KagazSetu — Project Backup & Restore Guide
+# eKagajSetu — Project Backup & Restore Guide
 
-Complete, runnable snapshot of the **KagazSetu project** (Nepal government
+Complete, runnable snapshot of the **eKagajSetu project** (Nepal government
 document automation portal), **including both SQLite databases with all live
 data** (users, companies, documents, billing history, generated files).
 
@@ -11,12 +11,12 @@ Snapshot date: **2026-12-08** (UTC)
 ## Integrate with Antigravity (or any agentic IDE) — 3 steps
 
 **1. Get the project** — download the workspace archive
-(`kagazsetu-workspace-<date>.tar.gz`, ~100 MB) from the running preview
+(`ekagajsetu-workspace-<date>.tar.gz`, ~100 MB) from the running preview
 (`/downloads/…` link) or the platform workspace download. Extract it
-anywhere, e.g. `~/projects/kagazsetu`:
+anywhere, e.g. `~/projects/ekagajsetu`:
 
 ```bash
-mkdir -p ~/projects/kagazsetu && tar -xzf kagazsetu-workspace-*.tar.gz -C ~/projects/kagazsetu
+mkdir -p ~/projects/ekagajsetu && tar -xzf ekagajsetu-workspace-*.tar.gz -C ~/projects/ekagajsetu
 ```
 
 **2. Open the folder in Antigravity.** The project includes `AGENTS.md`
@@ -74,10 +74,10 @@ Redis or other services; everything is SQLite files included here.
 
 | Path | What it is |
 |---|---|
-| `src/` | Next.js 16 (App Router) frontend — KagazSetu portal, visitor dashboard, admin console, all document generator screens |
+| `src/` | Next.js 16 (App Router) frontend — eKagajSetu portal, visitor dashboard, admin console, all document generator screens |
 | `prisma/` | Prisma schema (SQLite) for main-app bookkeeping |
 | `db/custom.db` | **Prisma SQLite database (live data, verified snapshot)** |
-| `mini-services/api/` | KagazSetu API — Bun + Hono service (port 3001), all document engines (docx/pdf), auth, billing, CMS |
+| `mini-services/api/` | eKagajSetu API — Bun + Hono service (port 3001), all document engines (docx/pdf), auth, billing, CMS |
 | `mini-services/api/data/kagazsetu.db` | **Main application SQLite database (live data — 69 tables)** |
 | `mini-services/api/data/r2/` | Object store: master .docx templates + generated documents (PDF/DOCX) |
 | `mini-services/api/assets/` | Master template .docx assets used by the engine |
@@ -98,7 +98,7 @@ cache, log files, QA verification screenshots, sandbox tooling folders.
 | Service | Port | Start command |
 |---|---|---|
 | Next.js frontend | 3000 | `bun run dev` (repo root) |
-| KagazSetu API (Bun/Hono) | 3001 | `cd mini-services/api && bun run dev` |
+| eKagajSetu API (Bun/Hono) | 3001 | `cd mini-services/api && bun run dev` |
 
 The frontend calls the API with relative URLs (`/api/v1/...?XTransformPort=3001`
 through the sandbox gateway). On a local machine both services on their

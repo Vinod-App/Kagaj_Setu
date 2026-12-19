@@ -24,7 +24,7 @@ export function ApiStatusChip() {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5 text-[10.5px] font-semibold tracking-wide text-[var(--ks-muted)]"
-      title={`KagazSetu API v${data?.version ?? "1"} · ${data?.environment ?? "…"} · ${data?.timestamp ?? ""}`}
+      title={`eKagajSetu API v${data?.version ?? "1"} · ${data?.environment ?? "…"} · ${data?.timestamp ?? ""}`}
       role="status"
       aria-live="polite"
     >

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — दफा ५१ (Section 51) master seed — DUAL publish.
+   eKagajSetu — दफा ५१ (Section 51) master seed — DUAL publish.
 
    Publishes the original "दफा ५१.docx" (आयुष एण्ड आलोक कृषि फर्म
    प्रा.लि. sample) as TWO dynamic masters built from the source
@@ -577,7 +577,7 @@ function buildDafa51Spec(
       ? { free: false, priceNpr: 1800, govFeeNpr: 0, requiresPayment: true }
       : { free: true, priceNpr: 0, govFeeNpr: 0, requiresPayment: false },
     disclaimer: {
-      en: 'Official format — every copy renders from the original दफा ५१ Word layout (Unicode Kalimati, centered headings, clauses (क)–(ञ) + (१), निवेदक signature block). KagazSetu adds no legal provisions beyond the source; every amount prints exactly as entered.',
+      en: 'Official format — every copy renders from the original दफा ५१ Word layout (Unicode Kalimati, centered headings, clauses (क)–(ञ) + (१), निवेदक signature block). eKagajSetu adds no legal provisions beyond the source; every amount prints exactly as entered.',
       ne: 'आधिकारिक ढाँचा — हरेक प्रति मूल दफा ५१ वर्ड ढाँचाबाटै तयार हुन्छ (युनिकोड कलिमती, बीच शीर्षक, दफा (क)–(ञ) + (१), निवेदक हस्ताक्षर खण्ड)। कागजसेतुले मूलभन्दा बाहिर कुनै कानूनी व्यवस्था थप्दैन; हरेक रकम भरिएकै रूपमा छापिन्छ।'
     },
     legalNote: {

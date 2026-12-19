@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0013: foreign-key index coverage.
+-- eKagajSetu API — Migration 0013: foreign-key index coverage.
 --
 -- SQLite does NOT auto-index foreign-key columns: every ON DELETE
 -- cascade / SET NULL and every parent-row delete had to scan the

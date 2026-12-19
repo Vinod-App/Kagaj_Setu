@@ -1,4 +1,4 @@
-# KagazSetu — Phase 1 API Reference
+# eKagajSetu — Phase 1 API Reference
 
 Base path: **`/api/v1`** · Runtime: Hono on Cloudflare Workers (production) / Bun (local) · Dependencies: hono + zod.
 
@@ -6,7 +6,7 @@ Base path: **`/api/v1`** · Runtime: Hono on Cloudflare Workers (production) / B
 
 | Environment | Base URL | Notes |
 |---|---|---|
-| Production (Cloudflare) | `https://<your-domain>/api/v1` (same-origin route) or `https://api.kagazsetu.np/api/v1` | Worker route maps `/api/v1/*`; CORS origins from `wrangler.jsonc` |
+| Production (Cloudflare) | `https://<your-domain>/api/v1` (same-origin route) or `https://api.ekagajsetu.np/api/v1` | Worker route maps `/api/v1/*`; CORS origins from `wrangler.jsonc` |
 | Local (Bun) | `http://localhost:3001/api/v1` | Direct, e.g. for curl |
 | Local **through the sandbox gateway** | `http://<preview-host>/api/v1/…?XTransformPort=3001` | The frontend client appends `?XTransformPort=3001` (from `NEXT_PUBLIC_API_PORT`); the API ignores unknown query params |
 
@@ -243,7 +243,7 @@ curl -s http://localhost:3001/api/v1/health | jq
 # ── Login as the demo customer (dev seed) ──
 curl -s -X POST http://localhost:3001/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"demo@kagazsetu.np","password":"Demo@12345"}' | jq
+  -d '{"email":"demo@ekagajsetu.np","password":"Demo@12345"}' | jq
 # → data.token — export it:
 TOKEN=<paste-token>
 
@@ -264,7 +264,7 @@ curl -s -X POST "http://localhost:3001/api/v1/documents/<DOC_ID>/attachments" \
   -F "file=@citizenship.pdf;type=application/pdf" \
   -F "attachment_type=citizenship" | jq
 
-# ── Admin stats (login as admin@kagazsetu.np first, use its token) ──
+# ── Admin stats (login as admin@ekagajsetu.np first, use its token) ──
 curl -s http://localhost:3001/api/v1/admin/stats -H "Authorization: Bearer $ADMIN_TOKEN" | jq
 
 # ── Through the sandbox gateway instead (note the query param) ──

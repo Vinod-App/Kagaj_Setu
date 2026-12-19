@@ -697,9 +697,9 @@ payments.get('/checkout/:id', async (c) => {
     return htmlPage(
       c,
       'Manual QR payment',
-      `<div class="box"><p>This payment is made by scanning the Khalti QR inside the KagazSetu app.</p>
+      `<div class="box"><p>This payment is made by scanning the Khalti QR inside the eKagajSetu app.</p>
        <p class="muted">Please return to the payment screen, scan the QR with your payment app and submit your Transaction ID for verification.</p>
-       <p><a href="${escapeHtml(frontendBase(c) + '/#/app/billing?txn=' + encodeURIComponent(txn.id))}">Return to KagazSetu</a></p></div>`
+       <p><a href="${escapeHtml(frontendBase(c) + '/#/app/billing?txn=' + encodeURIComponent(txn.id))}">Return to eKagajSetu</a></p></div>`
     );
   }
   if (txn.status !== 'pending') {
@@ -707,7 +707,7 @@ payments.get('/checkout/:id', async (c) => {
       c,
       'Payment session ended',
       `<div class="box"><p>This payment session is <b>${escapeHtml(txn.status)}</b>.</p>
-       <p><a href="${escapeHtml(frontendBase(c) + '/billing?txn=' + txn.id)}">Return to KagazSetu</a></p></div>`
+       <p><a href="${escapeHtml(frontendBase(c) + '/billing?txn=' + txn.id)}">Return to eKagajSetu</a></p></div>`
     );
   }
   const cfg = await loadGateway(c.env.DB, c.env, txn.gateway as GatewayCode);
@@ -1569,7 +1569,7 @@ async function invoicePdf(c: Context<AppEnv>, invoice: InvoiceRow, opts: { recei
 <body>
   <div class="head">
     <div>
-      <div class="brand">KagazSetu कागजसेतु</div>
+      <div class="brand">eKagajSetu कागजसेतु</div>
       <div class="muted">Government document automation · Nepal</div>
     </div>
     <div style="text-align:right">
@@ -1594,7 +1594,7 @@ async function invoicePdf(c: Context<AppEnv>, invoice: InvoiceRow, opts: { recei
     </tbody>
   </table>
   ${stamp}
-  <p class="muted" style="margin-top:20pt">This is a computer-generated document from the KagazSetu platform. / कागजसेतुबाट स्वचालित रूपमा उत्पादित।</p>
+  <p class="muted" style="margin-top:20pt">This is a computer-generated document from the eKagajSetu platform. / कागजसेतुबाट स्वचालित रूपमा उत्पादित।</p>
 </body></html>`;
 
   const bytes = await renderPdf(html, c.env);
@@ -1736,7 +1736,7 @@ payments.get('/statement', requireAuth, async (c) => {
   return new Response(`${header}\n${csvLines.join('\n')}\n${summary}\n`, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="kagazsetu-statement-${new Date().toISOString().slice(0, 10)}.csv"`,
+      'Content-Disposition': `attachment; filename="ekagajsetu-statement-${new Date().toISOString().slice(0, 10)}.csv"`,
       'X-API-Version': c.env?.API_VERSION ?? 'v1',
       'X-Request-Id': c.get('requestId') ?? ''
     }

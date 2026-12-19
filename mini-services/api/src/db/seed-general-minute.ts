@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — बैठकको निर्णय (माइन्युट) — Universal / General Meeting
+   eKagajSetu — बैठकको निर्णय (माइन्युट) — Universal / General Meeting
    master seed.
 
    Publishes the ORIGINAL "Universal_Meeting_Minute_Dynamic_Template
@@ -602,7 +602,7 @@ function buildGeneralMinuteSpec(sha256: string, referenceKey: string | null): Te
     numbering: { enabled: true, pattern: 'KS/{FY}/GEN/{SEQ}', scope: 'service', useFiscalYear: true, prefix: 'GEN' },
     pricing: { free: true, priceNpr: 0, govFeeNpr: 0, requiresPayment: false },
     disclaimer: {
-      en: 'Official format — every copy renders directly from the original universal meeting-minute Word file with the original Nepali wording, centered headings, attendance table, proposals, resolutions, member-secretary line and the प्रमाणित गर्ने certification block. KagazSetu adds no wording beyond the source; every value prints exactly as entered.',
+      en: 'Official format — every copy renders directly from the original universal meeting-minute Word file with the original Nepali wording, centered headings, attendance table, proposals, resolutions, member-secretary line and the प्रमाणित गर्ने certification block. eKagajSetu adds no wording beyond the source; every value prints exactly as entered.',
       ne: 'आधिकारिक ढाँचा — हरेक प्रति मूल बैठकको निर्णय (माइन्युट) वर्ड फाइलबाटै तयार हुन्छ — मूल नेपाली भाषा, बीच शीर्षक, उपस्थिति तालिका, प्रस्ताव, निर्णय, सदस्य सचिव लहर र प्रमाणित गर्ने खण्डसहित। कागजसेतुले मूलभन्दा बाहिर कुनै भाषा थप्दैन; हरेक विवरण भरिएकै रूपमा छापिन्छ।'
     },
     legalNote: {

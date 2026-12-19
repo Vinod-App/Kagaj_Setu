@@ -779,10 +779,10 @@ export async function buildCourtPlaintBakaspatraDocx(payload: CourtPlaintPayload
   const docTitle = `अदालती फारिसी / बकसपत्र प्याक — ${s(payload.plaintiff_name) || 'पक्ष'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
     description:
-      "KagazSetu — Court Plaint & Bakaspatra pack (अदालतमा पेश गर्ने फिरादपत्र + वारेसनामा पत्र (Power of Attorney — दफा १४४) + अदालतमा पेश गर्ने प्रतिउत्तरपत्र (Written Statement) + मालपोत कार्यालयमा पेश गर्ने बकसपत्र लिखत (Deed of Gift) + स्थानीय तह (वडा कार्यालय) को बकसपत्र सिफारिस तथा चारकिल्ला/नाता प्रमाणित निवेदन) auto-generated document pack",
+      "eKagajSetu — Court Plaint & Bakaspatra pack (अदालतमा पेश गर्ने फिरादपत्र + वारेसनामा पत्र (Power of Attorney — दफा १४४) + अदालतमा पेश गर्ने प्रतिउत्तरपत्र (Written Statement) + मालपोत कार्यालयमा पेश गर्ने बकसपत्र लिखत (Deed of Gift) + स्थानीय तह (वडा कार्यालय) को बकसपत्र सिफारिस तथा चारकिल्ला/नाता प्रमाणित निवेदन) auto-generated document pack",
     sections: [
       {
         properties: {

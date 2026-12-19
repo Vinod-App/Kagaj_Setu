@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   KagazSetu — centralized API client (Phase 2: cookie sessions)
+   eKagajSetu — centralized API client (Phase 2: cookie sessions)
    - Single base path (/api/v1) for every request
    - Sandbox gateway port injection via XTransformPort query param
    - Browser auth = HTTP-only `ks_session` cookie (never exposed to
@@ -152,7 +152,7 @@ async function request<T>(
     if (e instanceof DOMException && e.name === "AbortError") {
       throw new ApiError("TIMEOUT", "Request timed out", 408);
     }
-    throw new ApiError("NETWORK_ERROR", "Cannot reach the KagazSetu API", 0, e);
+    throw new ApiError("NETWORK_ERROR", "Cannot reach the eKagajSetu API", 0, e);
   } finally {
     window.clearTimeout(timeout);
   }

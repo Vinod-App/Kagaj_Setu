@@ -10,7 +10,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const DATA_TS_PATH = process.env.DATA_TS_PATH ?? '/home/z/my-project/upload/kagazsetu-audit/src/lib/data.ts';
+const DATA_TS_PATH = process.env.DATA_TS_PATH ?? '/home/z/my-project/upload/ekagajsetu-audit/src/lib/data.ts';
 const OUT_PATH = join(import.meta.dir, '..', 'src', 'db', 'seed-data.json');
 
 interface Bi {

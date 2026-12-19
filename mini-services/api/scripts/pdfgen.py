@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KagazSetu — PDF generation helper (WeasyPrint).
+"""eKagajSetu — PDF generation helper (WeasyPrint).
 
 Usage: python3 pdfgen.py <input.html> <output.pdf>
 

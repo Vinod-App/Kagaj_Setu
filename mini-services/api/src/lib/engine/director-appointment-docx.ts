@@ -806,10 +806,10 @@ export async function buildDirectorAppointmentDocx(payload: DirectorAppointmentP
   children.push(applicationSign(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `संचालक नियुक्ति हेरफेर (CAMIS) — ${s(payload.company_name) || 'कम्पनी'}`,
     description:
-      'KagazSetu — Director Appointment & Change (संचालक नियुक्ति हेरफेर — Companies Act, 2063 दफा ८६ तथा ८९) auto-generated document pack',
+      'eKagajSetu — Director Appointment & Change (संचालक नियुक्ति हेरफेर — Companies Act, 2063 दफा ८६ तथा ८९) auto-generated document pack',
     sections: [
       {
         properties: {

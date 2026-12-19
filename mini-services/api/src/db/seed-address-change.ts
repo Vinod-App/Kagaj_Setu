@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — दर्ता ठेगाना परिवर्तन (Registered Address Change)
+   eKagajSetu — दर्ता ठेगाना परिवर्तन (Registered Address Change)
    master seed.
 
    Publishes the ORIGINAL "Neha_Tech_Address_Change_OCR_CAMIS.docx"

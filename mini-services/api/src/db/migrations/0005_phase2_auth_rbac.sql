@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0005: Phase 2 authentication & RBAC
+-- eKagajSetu API — Migration 0005: Phase 2 authentication & RBAC
 --
 -- Contents:
 --   1. users table rebuild (email becomes NULLABLE for phone-OTP
@@ -25,7 +25,7 @@
 --     verified-safe path (foreign_keys=OFF outside the transaction +
 --     legacy_alter_table=ON), which preserves every child row in the
 --     development database.
--- @kagazsetu:foreign-keys-off
+-- @ekagajsetu:foreign-keys-off
 -- ═══════════════════════════════════════════════════════════════
 
 PRAGMA defer_foreign_keys = ON;

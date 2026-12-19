@@ -353,7 +353,7 @@ async function toPdf(c: Context<AppEnv>, title: string, labels: string[], rows: 
     td { font-size: 7.5pt; padding: 3.5pt 5pt; border-bottom: 0.5pt solid #ccd; word-break: break-word; }
     tr:nth-child(even) td { background: #fafbfe; }
   </style></head><body>
-    <h1>KagazSetu — ${xmlEscape(title)}</h1>
+    <h1>eKagajSetu — ${xmlEscape(title)}</h1>
     <p class="meta">Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} · ${rows.length} rows</p>
     <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
   </body></html>`;
@@ -362,7 +362,7 @@ async function toPdf(c: Context<AppEnv>, title: string, labels: string[], rows: 
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="kagazsetu-${title.toLowerCase().replace(/\W+/g, '-')}.pdf"`
+      'Content-Disposition': `attachment; filename="ekagajsetu-${title.toLowerCase().replace(/\W+/g, '-')}.pdf"`
     }
   });
 }
@@ -408,7 +408,7 @@ reports.get('/:type', async (c) => {
     });
   }
 
-  const fileBase = `kagazsetu-${type}-${from}-to-${to}`;
+  const fileBase = `ekagajsetu-${type}-${from}-to-${to}`;
   if (format === 'csv') {
     return new Response(toCsv(query.labels, rows, query.columns), {
       status: 200,

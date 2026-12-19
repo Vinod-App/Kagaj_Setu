@@ -115,7 +115,7 @@ export function OfficeLoginDialog({ open, onClose }: { open: boolean; onClose: (
               <Icon n="user-check" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ks-muted)]" />
               <input id="office-email" type="email" autoComplete="username" value={identifier} disabled={busy}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="name@kagazsetu.np"
+                placeholder="name@ekagajsetu.np"
                 className={cn(inputCls, "pl-10")} />
             </div>
           </div>

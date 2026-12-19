@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — SINGLE-COMPANY प्रवन्धपत्र (MOA) + नियमावली (AOA) +
+   eKagajSetu — SINGLE-COMPANY प्रवन्धपत्र (MOA) + नियमावली (AOA) +
    दर्ता निवेदन (registration application) master seed.
 
    Publishes the uploaded "Anshu Mart_Single.docx" (एकल शेयरधनी /

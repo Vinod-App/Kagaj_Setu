@@ -8,7 +8,7 @@ export {};
    settings, contact + newsletter and the database-backed search.
 
    Prerequisite: bootstrapped super admin
-     superadmin@kagazsetu.np / Phase3Admin!2025
+     superadmin@ekagajsetu.np / Phase3Admin!2025
    ═══════════════════════════════════════════════════════════════ */
 
 const BASE = 'http://localhost:3001';
@@ -79,7 +79,7 @@ async function main() {
   let jar = new Map<string, string>();
   let r = await call('POST', '/api/v1/auth/login', {
     jar,
-    body: { identifier: 'superadmin@kagazsetu.np', password: 'Phase3Admin!2025' }
+    body: { identifier: 'superadmin@ekagajsetu.np', password: 'Phase3Admin!2025' }
   });
   const adminJar = cookieJarFrom(r.res);
   const adminCsrf = adminJar.get('ks_csrf') ?? '';
@@ -212,12 +212,12 @@ async function main() {
 
   r = await call('PATCH', '/api/v1/cms/pages/test-page', {
     ...A,
-    body: { status: 'published', seo_title: 'Test Page — KagazSetu', seo_description: 'A test page.', schema_type: 'LegalService' }
+    body: { status: 'published', seo_title: 'Test Page — eKagajSetu', seo_description: 'A test page.', schema_type: 'LegalService' }
   });
-  check('5f. admin publishes the page with SEO', r.status === 200 && r.json.data?.status === 'published' && r.json.data?.seo_title === 'Test Page — KagazSetu', `status=${r.status}`);
+  check('5f. admin publishes the page with SEO', r.status === 200 && r.json.data?.status === 'published' && r.json.data?.seo_title === 'Test Page — eKagajSetu', `status=${r.status}`);
 
   r = await call('GET', '/api/v1/cms/pages/test-page');
-  check('5g. published page + section public', r.status === 200 && r.json.data?.sections?.length === 1 && r.json.data?.page?.seo_title === 'Test Page — KagazSetu', `sections=${r.json.data?.sections?.length}`);
+  check('5g. published page + section public', r.status === 200 && r.json.data?.sections?.length === 1 && r.json.data?.page?.seo_title === 'Test Page — eKagajSetu', `sections=${r.json.data?.sections?.length}`);
 
   r = await call('DELETE', '/api/v1/cms/pages/test-page/sections/section-one', { ...A });
   check('5h. admin deletes the section', r.status === 200, `status=${r.status}`);
@@ -381,7 +381,7 @@ async function main() {
 
   /* ── 13. RBAC on CMS endpoints ────────────────────────────── */
   const demoJar = new Map<string, string>();
-  r = await call('POST', '/api/v1/auth/login', { jar: demoJar, body: { identifier: 'demo@kagazsetu.np', password: 'Demo@12345' } });
+  r = await call('POST', '/api/v1/auth/login', { jar: demoJar, body: { identifier: 'demo@ekagajsetu.np', password: 'Demo@12345' } });
   const customerJar = cookieJarFrom(r.res);
   const customerCsrf = customerJar.get('ks_csrf') ?? '';
   check('13. demo customer login (for RBAC test)', r.status === 200, `status=${r.status}`);

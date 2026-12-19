@@ -1,7 +1,7 @@
-# KagazSetu — Phase 1 Documentation
+# eKagajSetu — Phase 1 Documentation
 
 > Phase 1 delivered the production backend foundation and Cloudflare database for
-> KagazSetu (Nepal Government Document Automation Platform), with the approved
+> eKagajSetu (Nepal Government Document Automation Platform), with the approved
 > Arena AI frontend preserved 1:1 and connected to the API.
 
 ## What Phase 1 delivered
@@ -43,16 +43,16 @@
 │   ├── src/adapters/           # D1-over-SQLite, R2-over-filesystem
 │   └── wrangler.jsonc          # Cloudflare bindings (placeholder IDs only)
 ├── docs/phase1/                # this documentation set
-└── upload/kagazsetu-audit/     # original Arena AI source (read-only reference)
+└── upload/ekagajsetu-audit/     # original Arena AI source (read-only reference)
 ```
 
 ## Development credentials (local seed only — never in production)
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@kagazsetu.np` | `Admin@12345` |
-| Staff | `staff@kagazsetu.np` | `Staff@12345` |
-| Customer | `demo@kagazsetu.np` | `Demo@12345` |
+| Admin | `admin@ekagajsetu.np` | `Admin@12345` |
+| Staff | `staff@ekagajsetu.np` | `Staff@12345` |
+| Customer | `demo@ekagajsetu.np` | `Demo@12345` |
 
 Quick health check: `curl "http://localhost:3001/api/v1/health"` — expect
 `status: "ok"`, 4 applied migrations, 33 tables.

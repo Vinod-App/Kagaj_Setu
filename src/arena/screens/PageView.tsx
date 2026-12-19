@@ -70,7 +70,7 @@ export default function PageView() {
                 </div>
               </Reveal>
               <Reveal d={60}>
-                <SectionHead eyebrow={p("कागज सेतु", "KagazSetu")} title={title} />
+                <SectionHead eyebrow={p("कागज सेतु", "eKagajSetu")} title={title} />
               </Reveal>
               <div className="mt-8 space-y-5">
                 {data.sections.length === 0 && (

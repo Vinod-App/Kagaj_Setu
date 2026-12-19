@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — प्रा.लि. कम्पनी दर्ता निवेदन master seed.
+   eKagajSetu — प्रा.लि. कम्पनी दर्ता निवेदन master seed.
 
    Publishes the ORIGINAL "application.docx" (the official OCR
    Private Limited Company Registration application) as its own

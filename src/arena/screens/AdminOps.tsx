@@ -310,7 +310,7 @@ function PlansPricingTab() {
             <button onClick={() => plan && toggleWatermark(!watermarkOn)} className="flex w-full items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-left transition-colors hover:border-[color-mix(in_srgb,var(--admin)_40%,var(--line))]">
               <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", watermarkOn ? "bg-[var(--admin)]" : "bg-[var(--line-strong)]")}><span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all", watermarkOn ? "left-[18px]" : "left-0.5")} /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-[12.5px] font-semibold text-[var(--ink)]">{p("कागज सेतु वाटरमार्क", "KagazSetu watermark")}</p>
+                <p className="text-[12.5px] font-semibold text-[var(--ink)]">{p("कागज सेतु वाटरमार्क", "eKagajSetu watermark")}</p>
                 <p className="text-[11px] text-[var(--ks-muted)]">{p("यो योजनाका कागजातमा लोगो वाटरमार्क", "Logo watermark on this plan's documents")}</p>
               </div>
             </button>
@@ -1984,7 +1984,7 @@ export function QrSetupTab() {
               <input className={inputCls} placeholder="Khalti QR" value={title} onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <Field label={p("भुक्तानी लिने नाम", "Receiver name")}>
-              <input className={inputCls} placeholder={p("जस्तै: KagazSetu Pvt. Ltd.", "e.g. KagazSetu Pvt. Ltd.")} value={recvName} onChange={(e) => setRecvName(e.target.value)} />
+              <input className={inputCls} placeholder={p("जस्तै: eKagajSetu Pvt. Ltd.", "e.g. eKagajSetu Pvt. Ltd.")} value={recvName} onChange={(e) => setRecvName(e.target.value)} />
             </Field>
             <Field label={p("खाता / वालेट विवरण", "Account / wallet info")}>
               <input className={inputCls} placeholder={p("जस्तै: खल्ती 98XXXXXXXX", "e.g. Khalti 98XXXXXXXX")} value={recvAccount} onChange={(e) => setRecvAccount(e.target.value)} />
@@ -2427,7 +2427,7 @@ function BroadcastTab() {
         <div className="mt-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg grad-fill text-white"><Icon n="sparkles" className="h-4 w-4" /></span>
-            <div className="min-w-0"><p className="truncate font-display text-[12.5px] font-bold text-[var(--ink)]">KagazSetu</p><p className="text-[10px] text-[var(--ks-muted)]">{p("अहिले", "now")}</p></div>
+            <div className="min-w-0"><p className="truncate font-display text-[12.5px] font-bold text-[var(--ink)]">eKagajSetu</p><p className="text-[10px] text-[var(--ks-muted)]">{p("अहिले", "now")}</p></div>
           </div>
           <p className="mt-3 text-[12.5px] font-semibold text-[var(--ink)]">{f.title_ne || p("शीर्षक यहाँ देखिन्छ", "Your subject appears here")}</p>
           <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--ks-muted)]">{(f.body_ne || p("सन्देश यहाँ…", "Your message…")).replace(/\{\{\s*name\s*\}\}/g, "Bishal")}</p>

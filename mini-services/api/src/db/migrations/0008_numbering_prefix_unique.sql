@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0008: fix document_number_sequences
+-- eKagajSetu API — Migration 0008: fix document_number_sequences
 -- uniqueness. Counters are per (scope_type, scope_id, fiscal_year,
 -- PREFIX) — each template prefix keeps its own sequence inside the
 -- same scope. 0007's UNIQUE omitted the prefix, so the second

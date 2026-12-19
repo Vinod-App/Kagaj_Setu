@@ -1,4 +1,4 @@
-/* KagazSetu web worker wrapper (Cloudflare).
+/* eKagajSetu web worker wrapper (Cloudflare).
  *
  * The Next.js client calls the API same-origin at /api/v1 (cookie
  * auth + CSRF double-submit require same-origin), while the API is

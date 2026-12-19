@@ -166,7 +166,7 @@ export function renderHtml(doc: RenderedDocument, opts: { forIframe?: boolean; w
   const disclaimer = doc.footer.disclaimer
     ? `<div class="doc-disclaimer">${sanitizeInline(doc.footer.disclaimer)}</div>`
     : '';
-  /* Free-plan KagazSetu logo mark — a fixed-position layer repeats
+  /* Free-plan eKagajSetu logo mark — a fixed-position layer repeats
      on every printed page (WeasyPrint honours position:fixed per page). */
   const watermarkCss = opts.watermark
     ? `.ks-wm{position:fixed;inset:0;pointer-events:none;z-index:-1}
@@ -175,7 +175,7 @@ export function renderHtml(doc: RenderedDocument, opts: { forIframe?: boolean; w
 `
     : '';
   const watermarkLayer = opts.watermark
-    ? '<div class="ks-wm" aria-hidden="true"><span>KagazSetu</span><em>कागज सेतु · kagazsetu.com — निःशुल्क योजना</em></div>'
+    ? '<div class="ks-wm" aria-hidden="true"><span>eKagajSetu</span><em>कागज सेतु · ekagajsetu.com — निःशुल्क योजना</em></div>'
     : '';
   const pageCounter = doc.footer.showPageNumbers
     ? doc.footer.pageNumbersInNepali

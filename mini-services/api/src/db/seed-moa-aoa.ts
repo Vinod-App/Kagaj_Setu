@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — प्रवन्धपत्र (MOA) + नियमावली (AOA) master seed.
+   eKagajSetu — प्रवन्धपत्र (MOA) + नियमावली (AOA) master seed.
 
    Publishes the ORIGINAL "A and S Market.docx" (13-page प्रवन्धपत्र +
    नियमावली, Companies Act 2063, दफा १८(६) + दफा ४(२)) as the

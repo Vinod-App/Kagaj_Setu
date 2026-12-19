@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════
-# db-restore.sh — KagazSetu restore procedure (Phase 8)
+# db-restore.sh — eKagajSetu restore procedure (Phase 8)
 #
 # SAFETY (all enforced, learned the hard way in testing):
 #   • REFUSES to run while the API is serving (a live SQLite/WAL

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — admin API hooks (Phase 3 CMS + catalogue management)
+   eKagajSetu — admin API hooks (Phase 3 CMS + catalogue management)
    Thin React Query wrappers over /api/v1 with automatic cache
    invalidation so every mutation refreshes the admin tables AND the
    public portal queries.

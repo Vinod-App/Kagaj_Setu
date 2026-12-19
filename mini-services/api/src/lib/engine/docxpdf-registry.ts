@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — DOCX → PDF conversion registry.
+   eKagajSetu — DOCX → PDF conversion registry.
 
    Master-DOCX templates render their PDF FROM THE GENERATED DOCX so
    the PDF is a faithful print of the original Word layout (same

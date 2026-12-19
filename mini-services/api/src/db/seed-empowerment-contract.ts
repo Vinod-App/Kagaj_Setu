@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Empowerment Contract service card seed.
+   eKagajSetu — Empowerment Contract service card seed.
 
    Registers the NEW "Empowerment Contract" (सशक्तिकरण करारनामा)
    card — the capacity building / skill transfer / economic-social

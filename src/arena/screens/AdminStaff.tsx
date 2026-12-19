@@ -231,7 +231,7 @@ function StaffEditModal({ state, roles, onClose }: { state: EditState; roles?: {
             <input className={inputCls} value={f.full_name} onChange={(e) => set("full_name", e.target.value)} placeholder="Sita Sharma" />
           </Field>
           <Field label={p("इमेल", "Email")} required>
-            <input className={cn(inputCls, "font-mono")} value={f.email} disabled={!isNew} onChange={(e) => set("email", e.target.value)} placeholder="sita@kagazsetu.np" />
+            <input className={cn(inputCls, "font-mono")} value={f.email} disabled={!isNew} onChange={(e) => set("email", e.target.value)} placeholder="sita@ekagajsetu.np" />
           </Field>
           {isNew && (
             <Field label={p("पासवर्ड (कम्तीमा १० अक्षर)", "Password (min 10 chars)")} required>

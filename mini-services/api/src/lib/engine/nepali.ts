@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Nepali calendar & text engine (Phase 4)
+   eKagajSetu — Nepali calendar & text engine (Phase 4)
 
    Authoritative Bikram Sambat month-length table (2070–2090 BS),
    cross-verified against the nepali-date-converter reference data:

@@ -19,9 +19,9 @@ const THEME_INIT = `(function () {
 export const metadata: Metadata = {
   title: "One Platform for Every Government Paper",
   description:
-    "KagazSetu | कागज सेतु — Nepal's smart government & legal document platform. Learn government processes, generate official Nepali documents in minutes, export PDF/DOCX and submit to OCR, IRD, Courts and Ward offices.",
+    "eKagajSetu | कागज सेतु — Nepal's smart government & legal document platform. Learn government processes, generate official Nepali documents in minutes, export PDF/DOCX and submit to OCR, IRD, Courts and Ward offices.",
   keywords: [
-    "KagazSetu",
+    "eKagajSetu",
     "Nepal government documents",
     "company registration Nepal",
     "OCR",

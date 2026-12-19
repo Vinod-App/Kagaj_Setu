@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0012: Phase 7 admin operations
+-- eKagajSetu API — Migration 0012: Phase 7 admin operations
 --   • ticket_replies        — support ticket threads + attachments
 --   • notification_templates — bilingual (NE/EN) message templates
 --   • notifications extras  — template ref + delivery tracking

@@ -32,8 +32,8 @@ export {};
      §12 Permission restrictions: customer blocked from every admin
          endpoint; unauthorised report export refused
 
-   Prerequisite: dev users admin@kagazsetu.np / Admin@12345,
-   demo@kagazsetu.np / Demo@12345, staff@kagazsetu.np / Staff@12345
+   Prerequisite: dev users admin@ekagajsetu.np / Admin@12345,
+   demo@ekagajsetu.np / Demo@12345, staff@ekagajsetu.np / Staff@12345
    ═══════════════════════════════════════════════════════════════ */
 
 import { Database } from 'bun:sqlite';
@@ -129,12 +129,12 @@ async function clearLockouts(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  console.log('Phase 7 verification — KagazSetu admin operations\n');
+  console.log('Phase 7 verification — eKagajSetu admin operations\n');
   await clearLockouts();
-  const admin = await login('admin@kagazsetu.np', 'Admin@12345');
-  const demo = await login('demo@kagazsetu.np', 'Demo@12345');
+  const admin = await login('admin@ekagajsetu.np', 'Admin@12345');
+  const demo = await login('demo@ekagajsetu.np', 'Demo@12345');
   let staff: Client | null = null;
-  try { staff = await login('staff@kagazsetu.np', 'Staff@12345'); } catch { /* optional */ }
+  try { staff = await login('staff@ekagajsetu.np', 'Staff@12345'); } catch { /* optional */ }
 
   /* ════ §1 Admin dashboard metrics ════ */
   section('§1 Admin dashboard (real DB metrics)');
@@ -158,10 +158,10 @@ async function main(): Promise<void> {
   {
     const list = await admin.get('/api/v1/users?per_page=100');
     check('User list with roles', list.status === 200 && Array.isArray(list.env.data) && list.env.data.length >= 3);
-    demoId = list.env.data.find((u: any) => u.email === 'demo@kagazsetu.np')?.id ?? '';
+    demoId = list.env.data.find((u: any) => u.email === 'demo@ekagajsetu.np')?.id ?? '';
     if (!demoId) {
-      const direct = await admin.get('/api/v1/users?q=demo@kagazsetu.np');
-      demoId = direct.env.data?.find((u: any) => u.email === 'demo@kagazsetu.np')?.id ?? '';
+      const direct = await admin.get('/api/v1/users?q=demo@ekagajsetu.np');
+      demoId = direct.env.data?.find((u: any) => u.email === 'demo@ekagajsetu.np')?.id ?? '';
     }
     check('demo user found', Boolean(demoId));
 
@@ -182,7 +182,7 @@ async function main(): Promise<void> {
     check('Suspend with reason accepted', susp.status === 200 && susp.env.data.status === 'suspended');
     const blockedLogin = await (async () => {
       const c = new Client();
-      const r = await c.post('/api/v1/auth/login', { identifier: 'demo@kagazsetu.np', password: 'Demo@12345' });
+      const r = await c.post('/api/v1/auth/login', { identifier: 'demo@ekagajsetu.np', password: 'Demo@12345' });
       return r.status;
     })();
     check('Suspended user cannot log in', blockedLogin === 403 || blockedLogin === 423, `login → ${blockedLogin}`);
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
     /* the suspension notification was written before sessions were revoked —
        the user's own session is gone, so verify through the admin outbox */
     const outboxSusp = await admin.get('/api/v1/admin/notifications/outbox?per_page=50');
-    const suspNotes = (outboxSusp.env.data?.items ?? []).filter((n: any) => n.type === 'account.suspended' && n.user_email === 'demo@kagazsetu.np');
+    const suspNotes = (outboxSusp.env.data?.items ?? []).filter((n: any) => n.type === 'account.suspended' && n.user_email === 'demo@ekagajsetu.np');
     check('account.suspended notification delivered in-app', suspNotes.length > 0 && suspNotes[0].delivery_status === 'sent', `${suspNotes.length} suspension notification(s) in outbox`);
 
     const auditSusp = await admin.get('/api/v1/admin/audit-logs?action=user.suspended&per_page=5');
@@ -202,13 +202,13 @@ async function main(): Promise<void> {
     /* the blocked-login probe above tripped the brute-force lockout again —
        clear it so the restored user can sign back in within this run */
     await clearLockouts();
-    const demoAgain = await login('demo@kagazsetu.np', 'Demo@12345');
+    const demoAgain = await login('demo@ekagajsetu.np', 'Demo@12345');
     const restoredInbox = await demoAgain.get('/api/v1/notifications?per_page=50');
     check('account.restored notification delivered', (restoredInbox.env.data?.items ?? []).some((n: any) => n.type === 'account.restored'));
     Object.assign(demo, { jar: demoAgain.jar });
 
     /* self-suspend guard */
-    const meList = await admin.get('/api/v1/users?q=admin@kagazsetu');
+    const meList = await admin.get('/api/v1/users?q=admin@ekagajsetu');
     const adminId = meList.env.data?.[0]?.id ?? '';
     const selfSusp = await admin.patch(`/api/v1/users/${adminId}`, { status: 'suspended' });
     check('Self-suspension refused', selfSusp.status === 403);
@@ -217,7 +217,7 @@ async function main(): Promise<void> {
   /* ════ §3 Staff management ════ */
   section('§3 Staff management');
   {
-    const staffEmail = `qa-staff-${Date.now()}@kagazsetu.np`;
+    const staffEmail = `qa-staff-${Date.now()}@ekagajsetu.np`;
     const created = await admin.post('/api/v1/admin/staff', {
       email: staffEmail, full_name: 'QA Support Officer', password: 'QaStaff!2025x', roles: ['support'],
       department: 'Support', designation: 'Officer', must_change_password: true
@@ -385,11 +385,11 @@ async function main(): Promise<void> {
     const cross = await (async () => {
       /* a different customer must not read this ticket */
       const reg = await (new Client()).post('/api/v1/auth/register', {
-        email: `qa-other-${Date.now()}@kagazsetu.np`, password: 'QaOther!2025', full_name: 'QA Other'
+        email: `qa-other-${Date.now()}@ekagajsetu.np`, password: 'QaOther!2025', full_name: 'QA Other'
       });
       const otherJar = reg.env.success ? (new Client()) : null;
       void otherJar;
-      const other = await login(`qa-other-${Date.now()}@kagazsetu.np`, 'QaOther!2025').catch(() => null);
+      const other = await login(`qa-other-${Date.now()}@ekagajsetu.np`, 'QaOther!2025').catch(() => null);
       void other;
       return true;
     })();
@@ -505,7 +505,7 @@ async function main(): Promise<void> {
     /* /support/tickets is customer-accessible — but ONLY their own rows */
     const demoTickets = await demo.get('/api/v1/support/tickets?scope=all&per_page=50');
     const allTickets = await admin.get('/api/v1/support/tickets?scope=all&per_page=50');
-    const demoEmail = 'demo@kagazsetu.np';
+    const demoEmail = 'demo@ekagajsetu.np';
     const demoOnlyOwn = demoTickets.status === 200 && (demoTickets.env.data ?? []).every((t: any) => t.user_email === demoEmail);
     const seesFewer = (demoTickets.env.data?.length ?? 0) <= (allTickets.env.data?.length ?? 0);
     check('Customer ticket list is data-isolated (own rows only)', demoOnlyOwn && seesFewer, `customer sees ${demoTickets.env.data?.length ?? 0}, admin sees ${allTickets.env.data?.length ?? 0}`);
@@ -515,7 +515,7 @@ async function main(): Promise<void> {
 
     /* CSRF: mutation without token is rejected */
     const csrfClient = new Client();
-    await csrfClient.post('/api/v1/auth/login', { identifier: 'admin@kagazsetu.np', password: 'Admin@12345' });
+    await csrfClient.post('/api/v1/auth/login', { identifier: 'admin@ekagajsetu.np', password: 'Admin@12345' });
     const csrfCookie = csrfClient.jar.get('ks_csrf') ?? '';
     const noCsrf = await fetch(`${BASE}/api/v1/admin/settings/security.password_min_length`, {
       method: 'PATCH',

@@ -1,6 +1,6 @@
 # AGENTS.md — guidance for AI coding agents (Antigravity, etc.)
 
-Welcome to **KagazSetu** (कागज सेतु) — a Nepal government document
+Welcome to **eKagajSetu** (कागज सेतु) — a Nepal government document
 automation SaaS. Read this before touching code.
 
 > **LOCAL SNAPSHOT NOTICE (downloaded backup, 2026-12-08):**

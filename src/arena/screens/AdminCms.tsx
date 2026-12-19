@@ -809,7 +809,7 @@ function SeoBlock() {
             <input className={cn(inputCls, "font-mono")} value={cur.og_image} onChange={(e) => setDraft({ ...cur, og_image: e.target.value })} placeholder="/api/v1/cms/media/<id>/raw" />
           </Field>
           <Field label="Canonical URL">
-            <input className={cn(inputCls, "font-mono")} value={cur.canonical_url} onChange={(e) => setDraft({ ...cur, canonical_url: e.target.value })} placeholder="https://kagazsetu.np/" />
+            <input className={cn(inputCls, "font-mono")} value={cur.canonical_url} onChange={(e) => setDraft({ ...cur, canonical_url: e.target.value })} placeholder="https://ekagajsetu.np/" />
           </Field>
         </div>
         <Field label="Schema.org type">

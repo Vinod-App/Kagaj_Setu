@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Template engine types (Phase 4)
+   eKagajSetu — Template engine types (Phase 4)
 
    A TemplateSpec is a versioned JSON document that fully describes a
    government/legal document: its form fields, layout blocks, page

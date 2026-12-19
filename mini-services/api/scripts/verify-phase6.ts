@@ -44,7 +44,7 @@ export {};
          refuses simulator + decide endpoints (never simulate
          production payments)
 
-   Prerequisite: dev users admin@kagazsetu.np / Admin@12345
+   Prerequisite: dev users admin@ekagajsetu.np / Admin@12345
    ═══════════════════════════════════════════════════════════════ */
 
 import { spawn } from 'node:child_process';
@@ -178,7 +178,7 @@ async function generateDocument(jar: Map<string, string>, csrf: string, docId: s
 function valueFor(field: string): string {
   const f = field.toLowerCase();
   if (f.includes('phone') || f.includes('mobile') || f.includes('contact')) return '9801234567';
-  if (f.includes('email')) return 'test@kagazsetu.np';
+  if (f.includes('email')) return 'test@ekagajsetu.np';
   if (f.includes('date')) return '2082-08-05';
   if (f.includes('percent') || f.includes('share')) return '50';
   if (f.includes('amount') || f.includes('capital') || f.includes('price')) return '100000';
@@ -267,9 +267,9 @@ function db(): Database {
 }
 
 async function main(): Promise<void> {
-  console.log('\n══ KagazSetu Phase 6 — subscription, pricing & payment verification ══\n');
+  console.log('\n══ eKagajSetu Phase 6 — subscription, pricing & payment verification ══\n');
 
-  const admin = await login('admin@kagazsetu.np', 'Admin@12345');
+  const admin = await login('admin@ekagajsetu.np', 'Admin@12345');
   const stamp = Date.now().toString().slice(-6);
 
   /* ══ §1 DB-driven catalogues ══════════════════════════════════ */
@@ -778,7 +778,7 @@ async function main(): Promise<void> {
       const prodLogin = await fetch('http://localhost:3011/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: 'admin@kagazsetu.np', password: 'Admin@12345' })
+        body: JSON.stringify({ identifier: 'admin@ekagajsetu.np', password: 'Admin@12345' })
       });
       const prodJar = cookieJarFrom(prodLogin);
       const subRes = await fetch('http://localhost:3011/api/v1/subscriptions', {

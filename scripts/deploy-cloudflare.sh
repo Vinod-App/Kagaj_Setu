@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════
-# deploy-cloudflare.sh — one-shot helper to deploy the KagazSetu
+# deploy-cloudflare.sh — one-shot helper to deploy the eKagajSetu
 # API to Cloudflare Workers (D1 + R2).
 #
 # Prereqs (see docs/DEPLOYMENT.md for the full runbook):

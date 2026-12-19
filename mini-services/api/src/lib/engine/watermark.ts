@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — DOCX text-watermark injector (Free plan).
+   eKagajSetu — DOCX text-watermark injector (Free plan).
 
-   Free-plan documents must carry the KagazSetu logo mark. This
+   Free-plan documents must carry the eKagajSetu logo mark. This
    module injects the classic Word "text watermark" into ANY .docx
    bytes: a rotated, semi-transparent WordArt (VML) shape anchored
    in a page header, so it repeats on EVERY page — exactly the
@@ -19,7 +19,7 @@
    ═══════════════════════════════════════════════════════════════ */
 import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
 
-const WATERMARK_TEXT_DEFAULT = 'KagazSetu';
+const WATERMARK_TEXT_DEFAULT = 'eKagajSetu';
 
 /** XML-escape a plain string. */
 function esc(s: string): string {
@@ -107,7 +107,7 @@ function ensureContentType(xml: string, partName: string): string {
 }
 
 /**
- * Inject a diagonal "KagazSetu" text watermark into DOCX bytes.
+ * Inject a diagonal "eKagajSetu" text watermark into DOCX bytes.
  * Throws only on structurally unrecognizable packages — callers treat
  * the original bytes as fallback if that ever happens.
  */

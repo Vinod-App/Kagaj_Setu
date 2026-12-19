@@ -24,13 +24,11 @@ export function DocxCanvasPreview({
   className,
   title,
   expandable = true,
-  downloadName,
 }: {
   url: string;
   className?: string;
   title?: string;
   expandable?: boolean;
-  downloadName?: string;
 }) {
   const { p, lang } = useApp();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -178,14 +176,8 @@ export function DocxCanvasPreview({
     setMode("custom");
   }, [mode, pct]);
 
-  const download = useCallback(() => {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = downloadName || "document.docx";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }, [url, downloadName]);
+  /* The live preview is view-only — no DOCX download button here, so
+     the generated document cannot be obtained before payment. */
 
   useEffect(() => {
     if (!full) return;
@@ -213,9 +205,6 @@ export function DocxCanvasPreview({
         <button onClick={() => setMode("width")} title={p("चौडाइ", "Fit width")} className={cn("rounded-md px-2 py-1 text-[10.5px] font-semibold transition-colors", mode === "width" ? "bg-[color-mix(in_srgb,var(--brand)_16%,transparent)] text-[var(--brand-fg)]" : "text-[var(--ks-muted)] hover:text-[var(--ink)]")}>{p("चौडाइ", "Fit width")}</button>
       </div>
       <div className="ml-auto flex items-center gap-1.5">
-        <button onClick={download} title={p("DOCX डाउनलोड", "Download DOCX")} aria-label={p("DOCX डाउनलोड", "Download DOCX")} className="flex h-7 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-[10.5px] font-semibold text-[var(--ks-muted)] transition-all hover:text-[var(--ink)]">
-          <Icon n="file-down" className="h-3.5 w-3.5" /><span className="hidden sm:inline">DOCX</span>
-        </button>
         {expandable && (
           <button onClick={() => setFull(true)} title={p("ठूलो पूर्वावलोकन", "Large preview")} aria-label={p("ठूलो पूर्वावलोकन", "Large preview")} className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--ks-muted)] transition-all hover:text-[var(--ink)]">
             <Icon n="expand" className="h-3.5 w-3.5" />
@@ -270,7 +259,7 @@ export function DocxCanvasPreview({
                 <Icon n="close" className="h-4 w-4" />
               </button>
             </div>
-            <DocxCanvasPreview url={url} title={title} expandable={false} className="min-h-0" downloadName={downloadName} />
+            <DocxCanvasPreview url={url} title={title} expandable={false} className="min-h-0" />
           </div>
         </div>
       )}

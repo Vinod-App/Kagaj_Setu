@@ -309,9 +309,9 @@ export async function buildGeneralApplicationDocx(
   const children = payload.mode === 'job' ? jobChildren(payload) : allRounderChildren(payload);
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: s(payload.doc_header_title) || (payload.mode === 'job' ? 'औपचारिक आवेदन पत्र' : 'निवेदन पत्र'),
-    description: 'KagazSetu — General Application (सामान्य निवेदन) auto-generated document',
+    description: 'eKagajSetu — General Application (सामान्य निवेदन) auto-generated document',
     sections: [
       {
         properties: {

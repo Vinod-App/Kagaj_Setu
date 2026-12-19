@@ -386,7 +386,7 @@
             "ne": "प्यान र बैंक पनि अपडेट गर्नुपर्छ?"
           },
           "a": {
-            "en": "Yes. KagazSetu auto-generates the IRD name-change application and bank request letters as part of this pack.",
+            "en": "Yes. eKagajSetu auto-generates the IRD name-change application and bank request letters as part of this pack.",
             "ne": "हो। कागज सेतुले यस प्याकसँगै आन्तरिक राजस्वको नाम परिवर्तन निवेदन र बैंकलाई पत्र पनि तयार पार्छ।"
           }
         }
@@ -658,7 +658,7 @@
             "ne": "अरू कसैले लिन सक्छ?"
           },
           "a": {
-            "en": "Yes, with a power-of-attorney letter — KagazSetu can generate the मुख्तियारनामा in the same flow.",
+            "en": "Yes, with a power-of-attorney letter — eKagajSetu can generate the मुख्तियारनामा in the same flow.",
             "ne": "हो, मुख्तियारनामासहित — कागज सेतुले सोही प्रवाहमा मुख्तियारनामा पनि तयार पार्छ।"
           }
         }
@@ -1128,7 +1128,7 @@
             "ne": "आफैं पेश गर्न मिल्छ?"
           },
           "a": {
-            "en": "Yes for most civil matters, though we recommend an advocate review — KagazSetu can route the draft to a partner advocate.",
+            "en": "Yes for most civil matters, though we recommend an advocate review — eKagajSetu can route the draft to a partner advocate.",
             "ne": "धेरैजसो देवानी मुद्दामा मिल्छ, तर अधिवक्ता समीक्षा सिफारिस गरिन्छ — कागज सेतुले साझेदार अधिवक्तालाई मस्यौदा पठाइदिन सक्छ।"
           }
         }
@@ -1772,7 +1772,7 @@
     {
       "q": {
         "en": "के कागज सेतु सरकारी कार्यालय हो?",
-        "ne": "Is KagazSetu a government office?"
+        "ne": "Is eKagajSetu a government office?"
       },
       "a": {
         "en": "होइन। हामी प्राविधिक मञ्च हौं जसले सरकारी ढाँचा अनुसार कागजात तयार पार्छ। अन्तिम निर्णय सम्बन्धित सरकारी कार्यालयको हुन्छ।",

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu API — Cloudflare Workers entry point.
+   eKagajSetu API — Cloudflare Workers entry point.
 
    The SAME Hono app that runs locally under Bun (see ./index.ts) is
    exported here as a Workers fetch handler; D1 / R2 arrive as real

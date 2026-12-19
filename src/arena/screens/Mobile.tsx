@@ -417,7 +417,7 @@ function PreviewScreen({ theme }: { theme: "light" | "dark" }) {
               <div><p className="font-semibold">संलग्न: नागरिकता, निर्णय</p><p className="mt-1" style={{ color: "rgba(20,23,31,.6)" }}>जम्मा रकम: रु ४,००,०००</p></div>
               <div className="text-center"><div className="h-6 w-20 border-b border-dashed" style={{ borderColor: "rgba(20,23,31,.5)" }} /><p className="mt-1">Bishal Gurung</p></div>
             </div>
-            <div className="absolute bottom-4 left-5 -rotate-12 rounded-full border-2 px-2 py-0.5 text-[6.5px] font-extrabold uppercase tracking-widest" style={{ borderColor: "rgba(220,20,60,.5)", color: "rgba(220,20,60,.8)" }}>KagazSetu · Ready</div>
+            <div className="absolute bottom-4 left-5 -rotate-12 rounded-full border-2 px-2 py-0.5 text-[6.5px] font-extrabold uppercase tracking-widest" style={{ borderColor: "rgba(220,20,60,.5)", color: "rgba(220,20,60,.8)" }}>eKagajSetu · Ready</div>
           </div>
         </div>
         <div className="mt-3 space-y-2.5 px-5 pb-4">
@@ -598,7 +598,7 @@ function ProfileScreen({ theme }: { theme: "light" | "dark" }) {
           <Row ic="lock" t={p("सुरक्षा", "Security")} s={p("बायोमेट्रिक + दुई चरण सक्रिय", "Biometric + 2FA enabled")} tone="var(--success-fg)" right={<Badge tone="ok">ON</Badge>} />
           <Row ic="notebook" t={p("मेरो हस्ताक्षर", "My signature")} s={p("२ हस्ताक्षर सुरक्षित", "2 signatures saved")} right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
           <Row ic="file-stack" t={p("डाटा निर्यात", "Export my data")} s={p("JSON / PDF — ९० दिनको अभिलेख", "JSON / PDF · 90-day archive")} right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
-          <Row ic="handshake" t={p("सहायता", "Support")} s="support@kagazsetu.np · 1660-01-XXXXX" tone="var(--brand-fg)" right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
+          <Row ic="handshake" t={p("सहायता", "Support")} s="support@ekagajsetu.np · 1660-01-XXXXX" tone="var(--brand-fg)" right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
         </div>
 
         <div className="mt-auto rounded-2xl border p-3.5" style={{ borderColor: "color-mix(in srgb, var(--crimson) 30%, var(--line))", background: "color-mix(in srgb, var(--crimson) 7%, transparent)" }}>

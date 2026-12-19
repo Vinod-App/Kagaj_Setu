@@ -698,9 +698,9 @@ export async function buildTaxReturnDocx(payload: TaxReturnPayload): Promise<Uin
   children.push(authoritySign(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `वार्षिक कर रिटर्न प्याक — ${s(payload.company_name) || 'कम्पनी'}`,
-    description: 'KagazSetu — Annual Tax Return Pack (वार्षिक कर रिटर्न प्याक) auto-generated document pack',
+    description: 'eKagajSetu — Annual Tax Return Pack (वार्षिक कर रिटर्न प्याक) auto-generated document pack',
     sections: [
       {
         properties: {

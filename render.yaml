@@ -1,4 +1,4 @@
-# KagazSetu PDF bridge — Render blueprint (free tier).
+# eKagajSetu PDF bridge — Render blueprint (free tier).
 #
 # Cloudflare Workers (Free) cannot run LibreOffice/WeasyPrint, so the
 # API delegates PDF rendering to this container over HTTPS:

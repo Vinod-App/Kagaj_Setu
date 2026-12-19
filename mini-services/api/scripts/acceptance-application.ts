@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Acceptance test: प्रा.लि. कम्पनी दर्ता निवेदन
+   eKagajSetu — Acceptance test: प्रा.लि. कम्पनी दर्ता निवेदन
    generation from the ORIGINAL application.docx master template.
 
    Renders the official registration application for the Everest

@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Phase 4 seed: 10 production document templates + 1
+   eKagajSetu — Phase 4 seed: 10 production document templates + 1
    draft (workflow demo).
 
-   LEGAL SAFETY: every template below is a KagazSetu assistance
+   LEGAL SAFETY: every template below is a eKagajSetu assistance
    format ("sample format" disclaimer rendered on the document
    itself). None claims to be an official gazette copy of a
    statutory form; each instructs the user to verify against the
@@ -15,7 +15,7 @@ import { logLine } from '../lib/logger';
 import { templateSpecSchema, type Bi, type TemplateSpec } from '../lib/engine/types';
 
 const DISCLAIMER: Bi = {
-  en: 'KagazSetu assistance template — informational sample format. Verify against the format prescribed by the concerned authority and obtain professional advice before filing.',
+  en: 'eKagajSetu assistance template — informational sample format. Verify against the format prescribed by the concerned authority and obtain professional advice before filing.',
   ne: 'कागजसेतु सहयोगी ढाँचा — जानकारीका लागि मात्र नमुना। पेश गर्नुअघि सम्बन्धित निकायले तोकेको ढाँचासँग रुजु गर्नुहोस् र आवश्यक भएमा विज्ञको सल्लाह लिनुहोस्।'
 };
 
@@ -737,7 +737,7 @@ const TEMPLATES: SeedTemplate[] = [
       numbering: { enabled: true, pattern: 'CRT/{FY}/{SEQ}', scope: 'user', useFiscalYear: true, prefix: 'CRT' },
       pricing: { free: false, priceNpr: 3500, govFeeNpr: 0, requiresPayment: true },
       disclaimer: {
-        en: 'KagazSetu assistance template — informational sample format, not a substitute for professional legal drafting. Court procedures and formats vary; consult a licensed advocate before filing.',
+        en: 'eKagajSetu assistance template — informational sample format, not a substitute for professional legal drafting. Court procedures and formats vary; consult a licensed advocate before filing.',
         ne: 'कागजसेतु सहयोगी ढाँचा — जानकारीका लागि मात्र नमुना, व्यावसायिक कानुनी मस्यौदाको विकल्प होइन। अदालतको प्रक्रिया तथा ढाँचा फरक हुन सक्छ; दाखिला अघि इजाजतपत्रप्राप्त अधिवक्तासँग परामर्श लिनुहोस्।'
       },
       blocks: [
@@ -850,7 +850,7 @@ export async function runPhase4Seed(db: D1Database): Promise<SeedReport> {
           versionId,
           templateId,
           1,
-          'Initial seed (KagazSetu assistance format with disclaimer)',
+          'Initial seed (eKagajSetu assistance format with disclaimer)',
           JSON.stringify(tpl.spec),
           tpl.status,
           tpl.status === 'approved' ? now : null,

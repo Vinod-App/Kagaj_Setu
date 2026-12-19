@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — MASTER TEMPLATE FIDELITY REGRESSION TEST
+   eKagajSetu — MASTER TEMPLATE FIDELITY REGRESSION TEST
 
    Verifies that documents generated for the official
    "प्रा.लि. कम्पनी दर्ता निवेदन" template are an EXACT replica of

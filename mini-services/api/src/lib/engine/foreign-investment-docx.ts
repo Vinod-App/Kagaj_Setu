@@ -659,9 +659,9 @@ export async function buildForeignInvestmentDocx(payload: ForeignInvestmentPaylo
   children.push(applicationSign(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `विदेशी लगानी स्वीकृति — ${s(payload.company_name) || 'कम्पनी'}`,
-    description: 'KagazSetu — DOI Foreign Investment Approval (विदेशी लगानी स्वीकृति — FITTA, 2075) auto-generated document pack',
+    description: 'eKagajSetu — DOI Foreign Investment Approval (विदेशी लगानी स्वीकृति — FITTA, 2075) auto-generated document pack',
     sections: [
       {
         properties: {

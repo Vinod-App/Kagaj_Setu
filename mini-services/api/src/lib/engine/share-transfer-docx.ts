@@ -1018,10 +1018,10 @@ export async function buildShareTransferDocx(payload: ShareTransferPayload): Pro
   const docTitle = `शेयर हस्तान्तरण लिखत प्याक — ${s(payload.company_name) || 'कम्पनी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
     description:
-      'KagazSetu — Share Transfer Deed pack (शेयर बिक्री निवेदन + दा.खा. निवेदन + शेयर बिक्री लिखत (कम्पनी ऐन, २०६३ को दफा ४२) + संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + नियमावली संशोधनको विशेष साधारण सभा माइन्युट + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS) मा पेश गर्ने निवेदन पत्र + अद्यावधिक शेयरवालाको दर्ता किताब (दफा ४६ को उपदफा १) + लगानीको श्रोत फारम) auto-generated document pack',
+      'eKagajSetu — Share Transfer Deed pack (शेयर बिक्री निवेदन + दा.खा. निवेदन + शेयर बिक्री लिखत (कम्पनी ऐन, २०६३ को दफा ४२) + संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + नियमावली संशोधनको विशेष साधारण सभा माइन्युट + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS) मा पेश गर्ने निवेदन पत्र + अद्यावधिक शेयरवालाको दर्ता किताब (दफा ४६ को उपदफा १) + लगानीको श्रोत फारम) auto-generated document pack',
     sections: [
       {
         properties: {

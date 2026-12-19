@@ -871,9 +871,9 @@ export async function runSeedPhase3(db: D1Database, now: string): Promise<Phase3
       'home',
       JSON.stringify(bi('Home', 'गृहपृष्ठ')),
       'published',
-      'KagazSetu | कागज सेतु — Smart Government & Legal Documents Nepal',
+      'eKagajSetu | कागज सेतु — Smart Government & Legal Documents Nepal',
       'Generate official Nepali government and legal documents in minutes — OCR, IRD, courts and ward offices. Free for basic filings.',
-      'https://kagazsetu.np/',
+      'https://ekagajsetu.np/',
       'GovernmentService',
       now,
       now
@@ -947,7 +947,7 @@ export async function runSeedPhase3(db: D1Database, now: string): Promise<Phase3
 
   /* 8 ── footer / site settings (INSERT OR IGNORE — admin edits win) */
   const settings: [string, string, string][] = [
-    ['footer_about', JSON.stringify(bi('कागज सेतु — सरकारी प्रक्रिया र कागजातबीचको डिजिटाल पुल। कम्पनी रजिस्ट्रार, आन्तरिक राजस्व, अदालत र वडा कार्यालयका कागजात मिनेटमै तयार।', 'KagazSetu is the digital bridge between citizens and Nepal\'s government paperwork — OCR, IRD, courts and ward offices, in minutes.')), 'json'],
+    ['footer_about', JSON.stringify(bi('कागज सेतु — सरकारी प्रक्रिया र कागजातबीचको डिजिटाल पुल। कम्पनी रजिस्ट्रार, आन्तरिक राजस्व, अदालत र वडा कार्यालयका कागजात मिनेटमै तयार।', 'eKagajSetu is the digital bridge between citizens and Nepal\'s government paperwork — OCR, IRD, courts and ward offices, in minutes.')), 'json'],
     ['footer_address', JSON.stringify(bi('पुतलीसडक, काठमाडौँ', 'Putalisadak, Kathmandu')), 'json'],
     ['footer_legal_note', JSON.stringify(bi('कम्पनी दर्ता नं. OC-2081-03-01-XXXXX · प्यान 6XXXXXXXXXX', 'Company Reg. No. OC-2081-03-01-XXXXX · PAN 6XXXXXXXXXX')), 'json'],
     ['contact_intro', JSON.stringify(bi('प्रश्न, सुझाव वा सहयोग चाहिएमा लेख्नुहोस् — हामी १ कार्य दिनभित्र जवाफ दिन्छौं।', 'Questions, suggestions or support — we reply within one working day.')), 'json']

@@ -234,7 +234,7 @@ function HeroArt() {
         <svg width="132" height="132" viewBox="0 0 132 132" className="drop-shadow-[0_10px_24px_rgba(220,20,60,.35)]">
           <circle cx="66" cy="66" r="60" fill="none" stroke="#DC143C" strokeWidth="2.5" opacity=".85" />
           <circle cx="66" cy="66" r="50" fill="none" stroke="#DC143C" strokeWidth="1" strokeDasharray="5 5" opacity=".7" />
-          <text x="66" y="46" textAnchor="middle" fill="#DC143C" fontSize="11" fontWeight="800" fontFamily="Plus Jakarta Sans">KAGAZSETU</text>
+          <text x="66" y="46" textAnchor="middle" fill="#DC143C" fontSize="11" fontWeight="800" fontFamily="Plus Jakarta Sans">EKAGAJSETU</text>
           <text x="66" y="70" textAnchor="middle" fill="#DC143C" fontSize="17" fontWeight="800" fontFamily="Plus Jakarta Sans">APPROVED</text>
           <text x="66" y="88" textAnchor="middle" fill="#DC143C" fontSize="10" fontWeight="600" fontFamily="Noto Sans Devanagari">प्रमाणित · २०८२</text>
           <path d="M28 96h76" stroke="#DC143C" strokeWidth="1.5" opacity=".5" />

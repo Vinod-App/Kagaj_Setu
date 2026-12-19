@@ -1,4 +1,4 @@
-# KagazSetu — Phase 1 Cloudflare Deployment Guide
+# eKagajSetu — Phase 1 Cloudflare Deployment Guide
 
 Deploy target: the API worker (`mini-services/api/`) on **Cloudflare Workers** with **D1** (database) and **R2** (object storage). The Next.js frontend deploys separately (any Node/edge host); only one env var differs from local.
 
@@ -39,7 +39,7 @@ npx wrangler r2 bucket create kagazsetu-documents
   "vars": {
     "ENVIRONMENT": "production",
     "API_VERSION": "v1",
-    "CORS_ORIGINS": "https://app.kagazsetu.np",
+    "CORS_ORIGINS": "https://app.ekagajsetu.np",
     "PBKDF2_ITERATIONS": "100000",
     "SESSION_TTL_HOURS": "168",
     "LOG_LEVEL": "info"
@@ -74,7 +74,7 @@ Wrangler reads `migrations_dir` (`src/db/migrations`) from `wrangler.jsonc` and 
 Sanity check afterwards:
 
 ```bash
-npx wrangler d1 execute kagazsetu --remote \
+npx wrangler d1 execute ekagajsetu --remote \
   --command "SELECT name FROM d1_migrations ORDER BY name"
 # expect: 0001_core.sql … 0004_system.sql
 ```
@@ -98,8 +98,8 @@ Two supported shapes (pick one):
 
 | Option | Setup | Frontend env |
 |---|---|---|
-| **Same-origin** (recommended) | Add a route on your Cloudflare zone: pattern `app.kagazsetu.np/api/v1/*` → service `kagazsetu-api`. The browser then calls `/api/v1/*` on the same origin as the app. | `NEXT_PUBLIC_API_PORT=""` (empty) |
-| Dedicated API domain | Workers → kagazsetu-api → Settings → Domains & Routes → **Add → Custom domain** → `api.kagazsetu.np`. | `NEXT_PUBLIC_API_PORT=""` **and** set the API base URL to the domain in `src/lib/api/client.ts` (it currently hard-codes the relative `/api/v1` path) |
+| **Same-origin** (recommended) | Add a route on your Cloudflare zone: pattern `app.ekagajsetu.np/api/v1/*` → service `kagazsetu-api`. The browser then calls `/api/v1/*` on the same origin as the app. | `NEXT_PUBLIC_API_PORT=""` (empty) |
+| Dedicated API domain | Workers → kagazsetu-api → Settings → Domains & Routes → **Add → Custom domain** → `api.ekagajsetu.np`. | `NEXT_PUBLIC_API_PORT=""` **and** set the API base URL to the domain in `src/lib/api/client.ts` (it currently hard-codes the relative `/api/v1` path) |
 
 With the same-origin route, CORS is not exercised (requests are same-origin), but `CORS_ORIGINS` still applies to any cross-origin callers.
 
@@ -129,7 +129,7 @@ Local development keeps `NEXT_PUBLIC_API_PORT=3001` (see [LOCAL-DEVELOPMENT.md](
 |---|---|---|
 | `ENVIRONMENT` | `production` | **`production` disables seeding and sandbox payment verification** (403). Keep it. |
 | `API_VERSION` | `v1` | Echoed in `X-API-Version` and `GET /api/v1` |
-| `CORS_ORIGINS` | `https://app.kagazsetu.np` | Comma-separated allowed origins (no `*` in production) |
+| `CORS_ORIGINS` | `https://app.ekagajsetu.np` | Comma-separated allowed origins (no `*` in production) |
 | `PBKDF2_ITERATIONS` | `100000` | Password hashing cost (clamped to 1 000–10 000 000) |
 | `SESSION_TTL_HOURS` | `168` | Bearer session lifetime (7 days) |
 | `LOG_LEVEL` | `info` | `debug` \| `info` \| `warn` \| `error` |
@@ -180,7 +180,7 @@ Secrets arrive in the worker as `env.ESEWA_SECRET_KEY`-style bindings; extend `E
 | Workers Logs | `"observability": { "enabled": true }` in `wrangler.jsonc` enables request logs + exception tracking in the Cloudflare dashboard |
 | Request correlation | `X-Request-Id` response header ↔ `requestId` in log lines ↔ `audit_logs.request_id` |
 | Health endpoint | `GET /api/v1/health` (200/503) — wire uptime monitors to it |
-| D1 insights | `npx wrangler d1 insights kagazsetu` — query analytics |
+| D1 insights | `npx wrangler d1 insights ekagajsetu` — query analytics |
 
 ## 10. Deployment checklist
 
@@ -199,4 +199,4 @@ Secrets arrive in the worker as `env.ESEWA_SECRET_KEY`-style bindings; extend `E
 1. **Never seed production.** The seed self-blocks under `ENVIRONMENT=production` — never run `bun run db:seed:local` against anything but `mini-services/api/data/`.
 2. **Never write secrets into `wrangler.jsonc`** — use `wrangler secret put`.
 3. **Never edit applied migration files** — add `0005_*.sql` forward-only (wrangler skips files whose names are already tracked).
-4. The dev credentials (`admin@kagazsetu.np` etc.) exist **only** in the dev seed — they cannot exist in a production database because seeding never runs there. Create the first admin via `POST /api/v1/auth/register` + a direct `user_roles` insert (or a one-off admin bootstrap script) on first deployment.
+4. The dev credentials (`admin@ekagajsetu.np` etc.) exist **only** in the dev seed — they cannot exist in a production database because seeding never runs there. Create the first admin via `POST /api/v1/auth/register` + a direct `user_roles` insert (or a one-off admin bootstrap script) on first deployment.

@@ -30,7 +30,7 @@ export async function sendSms(db: D1Database, env: Env, toE164OrLocal: string, t
   }
 
   const token = envStr(env.SMS_API_TOKEN) || await settingOf(db, 'notify.sparrow_token', '');
-  const sender = envStr(env.SMS_SENDER_ID) || await settingOf(db, 'notify.sparrow_from', 'KagazSetu');
+  const sender = envStr(env.SMS_SENDER_ID) || await settingOf(db, 'notify.sparrow_from', 'eKagajSetu');
   const to = normalizeSmsTo(toE164OrLocal);
 
   try {
@@ -102,7 +102,7 @@ export async function sendEmail(db: D1Database, env: Env, msg: EmailMessage): Pr
   try {
     if (provider === 'resend') {
       const apiKey = envStr(env.EMAIL_API_KEY);
-      const from = envStr(env.EMAIL_FROM) || await settingOf(db, 'notify.from_email', 'KagazSetu <no-reply@kagazsetu.np>');
+      const from = envStr(env.EMAIL_FROM) || await settingOf(db, 'notify.from_email', 'eKagajSetu <no-reply@ekagajsetu.np>');
       if (!apiKey) return { ok: false, provider, error: 'Resend API key (EMAIL_API_KEY) is not configured' };
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -131,22 +131,22 @@ function maskEmail(email: string): string {
 function stripHtml(html: string): string { return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
 
 export function passwordResetEmail(opts: { name: string; resetUrl: string; minutes: number }): { subject: string; html: string; text: string } {
-  const subject = 'KagazSetu — Password Reset Request';
+  const subject = 'eKagajSetu — Password Reset Request';
   const safeName = escapeHtml(opts.name || 'there');
   const url = opts.resetUrl;
   const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;background:#f6f7fb;padding:24px;color:#1f2937;">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;">
-    <h2 style="margin:0 0 8px;color:#111827;">KagazSetu <span style="color:#6b7280;font-size:14px;">(कागज सेतु)</span></h2>
+    <h2 style="margin:0 0 8px;color:#111827;">eKagajSetu <span style="color:#6b7280;font-size:14px;">(कागज सेतु)</span></h2>
     <p style="margin:0 0 18px;color:#6b7280;font-size:13px;">Nepal government document automation</p>
     <p>Hello ${safeName},</p>
-    <p>We received a request to reset the password for your KagazSetu account.</p>
+    <p>We received a request to reset the password for your eKagajSetu account.</p>
     <p style="margin:22px 0;"><a href="${escapeHtml(url)}" style="background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;display:inline-block;font-weight:600;">Reset your password</a></p>
     <p style="font-size:13px;color:#374151;">This link expires in <strong>${opts.minutes} minutes</strong> and can be used only once.</p>
     <p style="font-size:13px;color:#6b7280;">If the button doesn't work, copy and paste this URL into your browser:<br><span style="word-break:break-all;">${escapeHtml(url)}</span></p>
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
     <p style="font-size:12px;color:#6b7280;">If you did not request a password reset, you can safely ignore this email. Your password will not change.</p>
   </div></body></html>`;
-  const text = `KagazSetu — Password Reset Request\n\nHello ${opts.name || 'there'},\n\nReset your password using this link (expires in ${opts.minutes} minutes, one-time use):\n${url}\n\nIf you did not request this, ignore this email.`;
+  const text = `eKagajSetu — Password Reset Request\n\nHello ${opts.name || 'there'},\n\nReset your password using this link (expires in ${opts.minutes} minutes, one-time use):\n${url}\n\nIf you did not request this, ignore this email.`;
   return { subject, html, text };
 }
 

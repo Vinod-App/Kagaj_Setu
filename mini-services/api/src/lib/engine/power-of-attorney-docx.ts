@@ -652,9 +652,9 @@ export async function buildPoaDocx(payload: PoaPayload): Promise<Uint8Array> {
       : `अख्तियारनामा प्याक — ${s(payload.company_name) || 'कम्पनी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
-    description: 'KagazSetu — Power of Attorney (अख्तियारनामा) auto-generated document pack',
+    description: 'eKagajSetu — Power of Attorney (अख्तियारनामा) auto-generated document pack',
     sections: [
       {
         properties: {

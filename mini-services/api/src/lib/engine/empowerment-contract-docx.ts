@@ -628,9 +628,9 @@ export async function buildEmpowermentDocx(payload: EmpowermentPayload): Promise
   const docTitle = `सशक्तिकरण करारनामा प्याक — ${s(payload.party1_name) || 'प्रदायक'} / ${s(payload.party2_name) || 'सहभागी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
-    description: 'KagazSetu — Empowerment Contract pack (सशक्तिकरण करारनामा + सहभागिता तथा मञ्जुरीनामा फारम + प्रगति प्रतिवेदन तथा सम्पन्नता प्रमाणिकरण + संशोधन/समाप्ति तथा फर्स्यौट सहमति पत्र) auto-generated document pack',
+    description: 'eKagajSetu — Empowerment Contract pack (सशक्तिकरण करारनामा + सहभागिता तथा मञ्जुरीनामा फारम + प्रगति प्रतिवेदन तथा सम्पन्नता प्रमाणिकरण + संशोधन/समाप्ति तथा फर्स्यौट सहमति पत्र) auto-generated document pack',
     sections: [
       {
         properties: {

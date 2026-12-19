@@ -179,7 +179,8 @@ export function PdfCanvasPreview({
     setMode("custom");
   }, [mode, pct]);
 
-  const openNative = useCallback(() => { window.open(url, "_blank"); }, [url]);
+  /* The live preview is view-only: no "open in new tab"/native PDF
+     viewer (whose Download button would bypass document payment). */
 
   /* close the large preview with Escape */
   useEffect(() => {
@@ -256,14 +257,6 @@ export function PdfCanvasPreview({
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <button
-          onClick={openNative}
-          title={p("नयाँ ट्याबमा खोल्नुहोस्", "Open in a new tab")}
-          aria-label={p("नयाँ ट्याबमा खोल्नुहोस्", "Open in a new tab")}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--ks-muted)] transition-all hover:text-[var(--ink)]"
-        >
-          <Icon n="external" className="h-3.5 w-3.5" />
-        </button>
         {expandable && (
           <button
             onClick={() => setFull(true)}

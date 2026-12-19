@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Official master-DOCX template engine.
+   eKagajSetu — Official master-DOCX template engine.
 
    Generates documents FROM THE ORIGINAL WORD FILE: the master
    .docx (stored immutably in R2) is unzipped in memory, ONLY the

@@ -3729,7 +3729,6 @@ export default function Wizard() {
                   <DocxCanvasPreview
                     url={masterDocxUrl}
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
-                    downloadName={`${svc?.slug ?? "document"}.docx`}
                   />
                 </div>
               ) : (
@@ -3884,7 +3883,6 @@ export default function Wizard() {
                     title={lang === "ne" ? svc?.title.ne : svc?.title.en}
                     expandable={false}
                     className="min-h-0"
-                    downloadName={`${svc?.slug ?? "document"}.docx`}
                   />
                 ) : (
                   <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--ks-muted)_8%,transparent)] p-6 text-center">

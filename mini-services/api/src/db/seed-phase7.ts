@@ -77,7 +77,7 @@ const TEMPLATES: TemplateSeed[] = [
   {
     code: 'compliance.due_soon', channel: 'in_app', category: 'compliance',
     title_en: 'Compliance deadline approaching', title_ne: 'अनुपालन म्याद नजिकै',
-    body_en: 'Hello {{name}}, "{{task}}" is due on {{due_date}}. Generate the required documents from KagazSetu.',
+    body_en: 'Hello {{name}}, "{{task}}" is due on {{due_date}}. Generate the required documents from eKagajSetu.',
     body_ne: 'नमस्ते {{name}}, "{{task}}" {{due_date}} भित्र पेश गर्नुपर्नेछ। कागज सेतुबाट आवश्यक कागजात तयार गर्नुहोस्।',
     variables: ['name', 'task', 'due_date']
   },
@@ -104,8 +104,8 @@ const TEMPLATES: TemplateSeed[] = [
   },
   {
     code: 'account.welcome', channel: 'in_app', category: 'account',
-    title_en: 'Welcome to KagazSetu', title_ne: 'कागज सेतुमा स्वागतम्',
-    body_en: 'Hello {{name}}, welcome to KagazSetu — every government paper, one platform.',
+    title_en: 'Welcome to eKagajSetu', title_ne: 'कागज सेतुमा स्वागतम्',
+    body_en: 'Hello {{name}}, welcome to eKagajSetu — every government paper, one platform.',
     body_ne: 'नमस्ते {{name}}, कागज सेतुमा स्वागतम् — हरेक सरकारी कागजात, एउटै मञ्च।',
     variables: ['name']
   },
@@ -143,11 +143,11 @@ const SETTINGS: SettingSeed[] = [
   { key: 'notify.smtp_host', value: '', type: 'string', description: 'SMTP host (when provider=smtp)' },
   { key: 'notify.smtp_port', value: 587, type: 'number', description: 'SMTP port' },
   { key: 'notify.smtp_user', value: '', type: 'string', description: 'SMTP username' },
-  { key: 'notify.from_email', value: 'no-reply@kagazsetu.np', type: 'string', description: 'From address for outbound email' },
+  { key: 'notify.from_email', value: 'no-reply@ekagajsetu.np', type: 'string', description: 'From address for outbound email' },
   /* SMS */
   { key: 'notify.sms_provider', value: 'log', type: 'string', description: 'none | log | sparrow' },
   { key: 'notify.sparrow_token', value: '', type: 'string', description: 'Sparrow SMS API token (when provider=sparrow)' },
-  { key: 'notify.sparrow_from', value: 'KagazSetu', type: 'string', description: 'Sparrow SMS sender identity' },
+  { key: 'notify.sparrow_from', value: 'eKagajSetu', type: 'string', description: 'Sparrow SMS sender identity' },
   /* Security */
   { key: 'security.session_ttl_hours', value: 168, type: 'number', description: 'Session lifetime in hours' },
   { key: 'security.max_sessions_per_user', value: 10, type: 'number', description: 'Concurrent sessions per user' },

@@ -1,4 +1,4 @@
-# KagazSetu — Phase 3 Documentation
+# eKagajSetu — Phase 3 Documentation
 
 > Phase 3 made the public portal fully database-driven and added complete CMS
 > management, the government office registry and full service-catalogue
@@ -152,7 +152,7 @@ cd mini-services/api && bun scripts/verify-phase3.ts    # 76 checks
 ```
 
 In this environment the bootstrapped super admin is
-`superadmin@kagazsetu.np` / `Phase3Admin!2025`.
+`superadmin@ekagajsetu.np` / `Phase3Admin!2025`.
 
 Type-safety and lint gates:
 
@@ -165,8 +165,8 @@ bun run lint                                # Next.js frontend
 
 | Account | Password | Role |
 |---|---|---|
-| `superadmin@kagazsetu.np` | `Phase3Admin!2025` (this environment) | super_admin |
-| `demo@kagazsetu.np` | `Demo@12345` | customer |
+| `superadmin@ekagajsetu.np` | `Phase3Admin!2025` (this environment) | super_admin |
+| `demo@ekagajsetu.np` | `Demo@12345` | customer |
 
 The super admin was created via the env-protected bootstrap
 (`POST /api/v1/auth/bootstrap` with `BOOTSTRAP_TOKEN`). The bootstrap

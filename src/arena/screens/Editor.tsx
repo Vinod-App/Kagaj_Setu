@@ -598,7 +598,7 @@ export default function Editor() {
                     className="min-h-0 flex-1"
                   />
                 ) : masterDocxUrl ? (
-                  <DocxCanvasPreview url={masterDocxUrl} title={docTitle} className="min-h-0 flex-1" downloadName={(docTitle || "document") + ".docx"} />
+                  <DocxCanvasPreview url={masterDocxUrl} title={docTitle} className="min-h-0 flex-1" />
                 ) : masterError ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
                     <Icon n="warn" className="h-5 w-5 text-[var(--warn-fg)]" />

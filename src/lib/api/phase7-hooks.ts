@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Phase 7 admin API hooks
+   eKagajSetu — Phase 7 admin API hooks
    Dashboard stats · user 360° · staff · roles · tickets ·
    notifications · reports/exports · settings · audit
    ═══════════════════════════════════════════════════════════════ */

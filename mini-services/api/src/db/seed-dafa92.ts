@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — दफा ९२ (Section 92) master seed.
+   eKagajSetu — दफा ९२ (Section 92) master seed.
 
    Publishes the original "दफा ९२.docx" (न्यू होप नमस्ते इन्भेष्टमेन्ट
    प्रा.ली sample — कम्पनी ऐन, २०६३ को दफा ९२ अनुसारको जानकारी) as the
@@ -327,7 +327,7 @@ function buildDafa92Spec(sha256: string, referenceKey: string | null): TemplateS
     numbering: { enabled: true, pattern: 'KS/{FY}/{PREFIX}/{SEQ}', scope: 'service', useFiscalYear: true, prefix: 'D92' },
     pricing: { free: true, priceNpr: 0, govFeeNpr: 0, requiresPayment: false },
     disclaimer: {
-      en: 'Official format — every copy renders from the original दफा ९२ Word layout (Unicode Kalimati, centered headings, clauses (क)–(घ), निवेदकहरु signature table). KagazSetu adds no legal provisions beyond the source; every answer prints exactly as entered.',
+      en: 'Official format — every copy renders from the original दफा ९२ Word layout (Unicode Kalimati, centered headings, clauses (क)–(घ), निवेदकहरु signature table). eKagajSetu adds no legal provisions beyond the source; every answer prints exactly as entered.',
       ne: 'आधिकारिक ढाँचा — हरेक प्रति मूल दफा ९२ वर्ड ढाँचाबाटै तयार हुन्छ (युनिकोड कलिमती, बीच शीर्षक, दफा (क)–(घ), निवेदकहरु हस्ताक्षर तालिका)। कागजसेतुले मूलभन्दा बाहिर कुनै कानूनी व्यवस्था थप्दैन; हरेक उत्तर भरिएकै रूपमा छापिन्छ।'
     },
     legalNote: {

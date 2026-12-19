@@ -1,4 +1,4 @@
-# KagazSetu API (Phase 1 — backend foundation)
+# eKagajSetu API (Phase 1 — backend foundation)
 
 Nepal Government Document Automation SaaS — production backend foundation.
 
@@ -19,7 +19,7 @@ identically everywhere. Dependencies: **hono** + **zod** only.
 cd mini-services/api
 bun install                 # hono + zod (dev: @types/bun, typescript)
 bun run seed:extract        # regenerate src/db/seed-data.json from the approved
-                            # frontend dictionary (upload/kagazsetu-audit/src/lib/data.ts)
+                            # frontend dictionary (upload/ekagajsetu-audit/src/lib/data.ts)
 bun run dev                 # bun --hot index.ts  ->  http://localhost:3001
 ```
 
@@ -53,9 +53,9 @@ BOOTSTRAP_EMAIL=you@example.com bun run bootstrap
 
 | Account | Email | Password | Role |
 |---|---|---|---|
-| Demo customer | `demo@kagazsetu.np` | `Demo@12345` | customer (phone 9812345678, OTP login enabled) |
-| Dev Administrator | `admin@kagazsetu.np` | `Admin@12345` | admin (all 68 permissions) |
-| Dev Staff | `staff@kagazsetu.np` | `Staff@12345` | technician (dashboard/documents view/create/edit, services & templates view) |
+| Demo customer | `demo@ekagajsetu.np` | `Demo@12345` | customer (phone 9812345678, OTP login enabled) |
+| Dev Administrator | `admin@ekagajsetu.np` | `Admin@12345` | admin (all 68 permissions) |
+| Dev Staff | `staff@ekagajsetu.np` | `Staff@12345` | technician (dashboard/documents view/create/edit, services & templates view) |
 | Super Admin | *(bootstrap)* | *(generated, printed once)* | super_admin |
 
 Staff accounts sign in through the portal footer **Office** button

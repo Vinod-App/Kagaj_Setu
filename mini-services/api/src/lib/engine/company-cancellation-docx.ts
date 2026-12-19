@@ -752,10 +752,10 @@ export async function buildCompanyCancellationDocx(payload: CompanyCancellationP
   const docTitle = `कम्पनी दर्ता खारेजी प्याक — ${s(payload.company_name) || 'कम्पनी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
     description:
-      'KagazSetu — Company Registration Cancellation (§136) pack (संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + विशेष साधारण सभाको निर्णय (माइन्युट) + संचालक तथा शेयरधनीहरुको उद्घोषण एवं कबुलियतनामा पत्र + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS प्रणाली) मा पेश गर्ने निवेदन पत्र + आन्तरिक राजस्व कार्यालय (PAN खारेजी / कर चुक्ता) निवेदन पत्र + स्थानीय तह (वडा कार्यालय) व्यवसाय दर्ता खारेजी निवेदन पत्र) auto-generated document pack',
+      'eKagajSetu — Company Registration Cancellation (§136) pack (संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + विशेष साधारण सभाको निर्णय (माइन्युट) + संचालक तथा शेयरधनीहरुको उद्घोषण एवं कबुलियतनामा पत्र + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS प्रणाली) मा पेश गर्ने निवेदन पत्र + आन्तरिक राजस्व कार्यालय (PAN खारेजी / कर चुक्ता) निवेदन पत्र + स्थानीय तह (वडा कार्यालय) व्यवसाय दर्ता खारेजी निवेदन पत्र) auto-generated document pack',
     sections: [
       {
         properties: {

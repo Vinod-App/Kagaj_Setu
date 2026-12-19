@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — template engine types (client mirror)
+   eKagajSetu — template engine types (client mirror)
 
    These types are the API contract for /api/v1/templates/:code
    (spec JSON produced and validated server-side by zod). The client

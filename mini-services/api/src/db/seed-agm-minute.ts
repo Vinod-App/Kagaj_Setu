@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — वार्षिक साधारण सभा (AGM) minute + application master
+   eKagajSetu — वार्षिक साधारण सभा (AGM) minute + application master
    seed.
 
    Publishes the ORIGINAL "AGM_Minute_And_Application_Dynamic_Template.docx"
@@ -596,7 +596,7 @@ function buildAgmMinuteSpec(sha256: string, referenceKey: string | null): Templa
     numbering: { enabled: true, pattern: 'KS/{FY}/AGM/{SEQ}', scope: 'service', useFiscalYear: true, prefix: 'AGM' },
     pricing: { free: true, priceNpr: 0, govFeeNpr: 0, requiresPayment: false },
     disclaimer: {
-      en: 'Official format — every copy renders directly from the original AGM Word file (निवेदन + माइन्युट, four pages) with the original Nepali legal wording, attendance table, signature and stamp spaces. The four agendas and decisions print exactly as the source states them; KagazSetu adds no legal provisions beyond the source.',
+      en: 'Official format — every copy renders directly from the original AGM Word file (निवेदन + माइन्युट, four pages) with the original Nepali legal wording, attendance table, signature and stamp spaces. The four agendas and decisions print exactly as the source states them; eKagajSetu adds no legal provisions beyond the source.',
       ne: 'आधिकारिक ढाँचा — हरेक प्रति मूल AGM वर्ड फाइलबाटै तयार हुन्छ (निवेदन + माइन्युट, चार पाना) — मूल नेपाली कानूनी भाषा, उपस्थिति तालिका, हस्ताक्षर र छापको ठाउँसहित। चारै प्रस्ताव र निर्णय मूल कागजातकै रूपमा छापिन्छन्; कागजसेतुले मूलभन्दा बाहिर कुनै कानूनी व्यवस्था थप्दैन।'
     },
     legalNote: {

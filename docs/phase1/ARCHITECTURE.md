@@ -1,11 +1,11 @@
-# KagazSetu — Phase 1 Architecture
+# eKagajSetu — Phase 1 Architecture
 
 > Status: **Phase 1 delivered** (backend foundation + API-connected frontend).
 > This document describes what **is** running today. For per-endpoint detail see [API.md](API.md); for schema detail see [DATABASE.md](DATABASE.md).
 
-## 1. What KagazSetu is
+## 1. What eKagajSetu is
 
-KagazSetu (कागजपुल — "paper bridge") is a Nepal Government Document Automation SaaS: customers browse a bilingual (English/नेपाली) catalogue of 22 government services, fill document wizards, manage company records (shareholders, directors, vault documents), subscribe to plans, and pay via Nepali gateways (eSewa, Khalti, Connect IPS). Staff and admins work the same data through RBAC-protected endpoints.
+eKagajSetu (कागजपुल — "paper bridge") is a Nepal Government Document Automation SaaS: customers browse a bilingual (English/नेपाली) catalogue of 22 government services, fill document wizards, manage company records (shareholders, directors, vault documents), subscribe to plans, and pay via Nepali gateways (eSewa, Khalti, Connect IPS). Staff and admins work the same data through RBAC-protected endpoints.
 
 Phase 1 delivered the complete production-shaped backend and wired the preserved Arena AI frontend to it:
 
@@ -28,14 +28,14 @@ flowchart TB
     end
 
     subgraph CF["Cloudflare"]
-        route{"Route /api/v1/*<br/>or api.kagazsetu.np"}
+        route{"Route /api/v1/*<br/>or api.ekagajsetu.np"}
         worker["kagazsetu-api<br/>(Cloudflare Worker — src/worker.ts)"]
         d1[("D1 database<br/>binding DB — 32 tables")]
         r2[("R2 bucket<br/>binding BUCKET<br/>documents/, companies/")]
-        pages["Next.js frontend<br/>app.kagazsetu.np<br/>(Pages/Workers hosting)"]
+        pages["Next.js frontend<br/>app.ekagajsetu.np<br/>(Pages/Workers hosting)"]
     end
 
-    UI -->|"https://app.kagazsetu.np<br/>same-origin /api/v1/*<br/>NEXT_PUBLIC_API_PORT=&quot;&quot;"| route
+    UI -->|"https://app.ekagajsetu.np<br/>same-origin /api/v1/*<br/>NEXT_PUBLIC_API_PORT=&quot;&quot;"| route
     route --> worker
     worker --> d1
     worker --> r2
@@ -44,7 +44,7 @@ flowchart TB
 
 Production characteristics:
 
-- **One origin.** The frontend calls the API same-origin at `/api/v1/*` (Cloudflare route maps the path prefix to the worker), so no CORS is strictly required; `CORS_ORIGINS` in `wrangler.jsonc` still lists `https://app.kagazsetu.np`.
+- **One origin.** The frontend calls the API same-origin at `/api/v1/*` (Cloudflare route maps the path prefix to the worker), so no CORS is strictly required; `CORS_ORIGINS` in `wrangler.jsonc` still lists `https://app.ekagajsetu.np`.
 - **Zero servers.** Worker (compute) + D1 (relational) + R2 (objects) are all Cloudflare-managed. Dependencies are **hono + zod only**.
 - **No secrets committed.** `wrangler.jsonc` contains only `REPLACE_WITH_…` placeholders for `database_id` / `bucket_name`. See [DEPLOYMENT.md](DEPLOYMENT.md).
 

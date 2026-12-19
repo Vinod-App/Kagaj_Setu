@@ -180,7 +180,7 @@ async function migrateRemote(dbRaw: D1Database): Promise<void> {
   for (const file of files) {
     if (done.has(file)) { console.log(`  skip ${file}`); continue; }
     const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
-    const rebuild = sql.includes('@kagazsetu:foreign-keys-off');
+    const rebuild = sql.includes('@ekagajsetu:foreign-keys-off');
     const rawStatements = splitSqlStatements(sql).filter(
       (s) => !/^PRAGMA\s+defer_foreign_keys\b/i.test(stripSqlComments(s))
     );

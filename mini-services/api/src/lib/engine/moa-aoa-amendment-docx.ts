@@ -778,10 +778,10 @@ export async function buildMoaAoaAmendmentDocx(payload: MoaAoaAmendmentPayload):
   const docTitle = `प्रवन्धपत्र / नियमावली संशोधन प्याक — ${s(payload.company_name) || 'कम्पनी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
     description:
-      'KagazSetu — MOA / AOA Amendment pack (संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + विशेष साधारण सभाको निर्णय (माइन्युट) + प्रबन्धपत्र (MOA) संशोधन विवरण + नियमावली (AOA) तथा अन्य विवरण संशोधन + संशोधित प्रबन्धपत्र तथा नियमावलीको अद्यावधिक पाठ (Amended Text Sheet) + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS) मा पेश गर्ने निवेदन पत्र + अन्य निकायमा अभिलेख अद्यावधिक निवेदन) auto-generated document pack',
+      'eKagajSetu — MOA / AOA Amendment pack (संचालक समितिको बैठक आह्वान + संचालक समितिको बैठकको निर्णय (माइन्युट) + विशेष साधारण सभाको निर्णय (माइन्युट) + प्रबन्धपत्र (MOA) संशोधन विवरण + नियमावली (AOA) तथा अन्य विवरण संशोधन + संशोधित प्रबन्धपत्र तथा नियमावलीको अद्यावधिक पाठ (Amended Text Sheet) + कम्पनी रजिष्ट्रारको कार्यालय (CAMIS) मा पेश गर्ने निवेदन पत्र + अन्य निकायमा अभिलेख अद्यावधिक निवेदन) auto-generated document pack',
     sections: [
       {
         properties: {

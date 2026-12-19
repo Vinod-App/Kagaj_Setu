@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Phase 5 seed.
+   eKagajSetu — Phase 5 seed.
 
    1. Default compliance rules (annual return, AGM, income tax,
       audit, business renewal) — admin can edit/deactivate them
@@ -170,7 +170,7 @@ export async function runPhase5Seed(db: D1Database): Promise<SeedReport> {
 
   /* ── 3. Demo enrichment (demo user's active companies) ─────── */
   const demoUser = await db
-    .prepare("SELECT id FROM users WHERE email = 'demo@kagazsetu.np'")
+    .prepare("SELECT id FROM users WHERE email = 'demo@ekagajsetu.np'")
     .first<{ id: string }>();
   if (!demoUser) {
     logLine('debug', { message: 'phase5-seed: no demo user, skipping enrichment' });

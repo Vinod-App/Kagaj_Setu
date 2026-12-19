@@ -733,9 +733,9 @@ export async function buildIndustryRegistrationDocx(payload: IndustryRegistratio
   children.push(certificateSign());
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `उद्योग दर्ता प्रमाणपत्र — ${s(payload.company_name) || 'कम्पनी'}`,
-    description: 'KagazSetu — DOI Industry Registration (उद्योग दर्ता प्रमाणपत्र) auto-generated document pack',
+    description: 'eKagajSetu — DOI Industry Registration (उद्योग दर्ता प्रमाणपत्र) auto-generated document pack',
     sections: [
       {
         properties: {

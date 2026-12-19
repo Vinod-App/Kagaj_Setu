@@ -183,7 +183,7 @@ export const SERVICES: Service[] = [
     free: false, price: 1200, mins: 6, docs: 7410,
     requirements: [bi("3 alternative names", "३ वैकल्पिक नाम"), bi("Special resolution passed by 75% shareholders", "७५% शेयरधनीबाट पारित विशेष प्रस्ताव"), bi("Shareholder register snapshot", "शेयरधनी अभिलेखको विवरण")],
     steps: [bi("Check name availability", "नाम उपलब्धता जाँच"), bi("Draft & e-sign the special resolution", "विशेष प्रस्ताव तयार गरी इ-हस्ताक्षर"), bi("File the amendment application", "परिमार्जन निवेदन पेश"), bi("Receive the new certificate & update PAN/bank", "नयाँ प्रमाणपत्र लिई प्यान/बैंक अपडेट")],
-    faq: [{ q: bi("Must PAN and bank be updated too?", "प्यान र बैंक पनि अपडेट गर्नुपर्छ?"), a: bi("Yes. KagazSetu auto-generates the IRD name-change application and bank request letters as part of this pack.", "हो। कागज सेतुले यस प्याकसँगै आन्तरिक राजस्वको नाम परिवर्तन निवेदन र बैंकलाई पत्र पनि तयार पार्छ।") }],
+    faq: [{ q: bi("Must PAN and bank be updated too?", "प्यान र बैंक पनि अपडेट गर्नुपर्छ?"), a: bi("Yes. eKagajSetu auto-generates the IRD name-change application and bank request letters as part of this pack.", "हो। कागज सेतुले यस प्याकसँगै आन्तरिक राजस्वको नाम परिवर्तन निवेदन र बैंकलाई पत्र पनि तयार पार्छ।") }],
   },
   {
     slug: "capital-change",
@@ -227,7 +227,7 @@ export const SERVICES: Service[] = [
     free: true, price: 0, mins: 3, docs: 31200, tag: bi("Unlimited", "असीमित"),
     requirements: [bi("Document to be copied", "प्रतिलिपि चाहिएको कागजात"), bi("Purpose (बैंक / अदालत / अन्य)", "प्रयोजन (बैंक / अदालत / अन्य)"), bi("Number of copies", "कति प्रतिलिपि"), bi("Applicant citizenship", "निवेदकको नागरिकता")],
     steps: [bi("Choose record & purpose", "अभिलेख र प्रयोजन छान्नुहोस्"), bi("Auto-filled application in Nepali", "नेपालीमा स्वतः भरिएको निवेदन"), bi("Pay counter fee (Rs 100–500)", "दस्तुर तिर्नुहोस् (रु. १००–५००)"), bi("Collect or receive the stamped copy", "छाप लागेको प्रतिलिपि प्राप्त गर्नुहोस्")],
-    faq: [{ q: bi("Can someone else collect it?", "अरू कसैले लिन सक्छ?"), a: bi("Yes, with a power-of-attorney letter — KagazSetu can generate the मुख्तियारनामा in the same flow.", "हो, मुख्तियारनामासहित — कागज सेतुले सोही प्रवाहमा मुख्तियारनामा पनि तयार पार्छ।") }],
+    faq: [{ q: bi("Can someone else collect it?", "अरू कसैले लिन सक्छ?"), a: bi("Yes, with a power-of-attorney letter — eKagajSetu can generate the मुख्तियारनामा in the same flow.", "हो, मुख्तियारनामासहित — कागज सेतुले सोही प्रवाहमा मुख्तियारनामा पनि तयार पार्छ।") }],
   },
   {
     slug: "nibedan",
@@ -304,7 +304,7 @@ export const SERVICES: Service[] = [
     free: false, price: 3500, mins: 18, docs: 2140, tag: bi("Advocate review", "अधिवक्ता समीक्षा"),
     requirements: [bi("Plaintiff & defendant details", "वादी र प्रतिवादी विवरण"), bi("Cause of action & dates", "दाबीको आधार र मिति"), bi("Relief claimed & valuation", "माग दाबी र मूल्यांकन"), bi("Evidence / witness list", "प्रमाण तथा साक्षी सूची")],
     steps: [bi("Choose case type", "मुद्दाको प्रकार छान्नुहोस्"), bi("Draft plaint with statutory clauses", "ऐनका दफासहित फारिसी मस्यौदा"), bi("Attach evidence index", "प्रमाण सूची संलग्न"), bi("Print, sign & file at the court registry", "प्रिन्ट, हस्ताक्षर गरी दर्ता शाखामा पेश")],
-    faq: [{ q: bi("Can I file this myself?", "आफैं पेश गर्न मिल्छ?"), a: bi("Yes for most civil matters, though we recommend an advocate review — KagazSetu can route the draft to a partner advocate.", "धेरैजसो देवानी मुद्दामा मिल्छ, तर अधिवक्ता समीक्षा सिफारिस गरिन्छ — कागज सेतुले साझेदार अधिवक्तालाई मस्यौदा पठाइदिन सक्छ।") }],
+    faq: [{ q: bi("Can I file this myself?", "आफैं पेश गर्न मिल्छ?"), a: bi("Yes for most civil matters, though we recommend an advocate review — eKagajSetu can route the draft to a partner advocate.", "धेरैजसो देवानी मुद्दामा मिल्छ, तर अधिवक्ता समीक्षा सिफारिस गरिन्छ — कागज सेतुले साझेदार अधिवक्तालाई मस्यौदा पठाइदिन सक्छ।") }],
   },
   {
     slug: "power-of-attorney",
@@ -456,7 +456,7 @@ export const PLANS = [
       bi("One free document generation per day", "दिनको एउटा निःशुल्क कागजात उत्पादन"),
       bi("One document from any eligible Free Service Card per Nepal calendar day", "नेपाली क्यालेन्डर दिनको एउटा निःशुल्क सेवा कार्डबाट एक कागजात"),
       bi("Free document services only", "निःशुल्क कागजात सेवा मात्र"),
-      bi("KagazSetu logo watermark on generated documents", "उत्पादित कागजातमा कागज सेतु लोगो वाटरमार्क"),
+      bi("eKagajSetu logo watermark on generated documents", "उत्पादित कागजातमा कागज सेतु लोगो वाटरमार्क"),
       bi("Daily remaining document quota display", "दैनिक बाँकी कोटा देखाउने"),
       bi("1 user seat", "१ प्रयोगकर्ता"),
     ],
@@ -659,14 +659,14 @@ export const TICKETS = [
 ];
 
 export const AUDIT_LOG = [
-  { who: "admin@kagazsetu.np", act: bi("सेवा 'ट्रेडमार्क' को मूल्य परिमार्जन", "Updated price of service 'Trademark'"), t: "10:42", ip: "103.69.12.44" },
-  { who: "cms.editor@kagazsetu.np", act: bi("नागरिक वडापत्र सामग्री प्रकाशन", "Published citizen charter content"), t: "09:58", ip: "103.69.12.51" },
-  { who: "accountant@kagazsetu.np", act: bi("रिफन्ड TXN-82117-09 स्वीकृत", "Approved refund TXN-82117-09"), t: "09:12", ip: "202.51.74.8" },
-  { who: "superadmin@kagazsetu.np", act: bi("नयाँ भूमिका 'साझेदार' सिर्जना", "Created new role 'Partner'"), t: bi("हिजो १७:३०", "Yesterday 17:30"), ip: "103.69.12.44" },
+  { who: "admin@ekagajsetu.np", act: bi("सेवा 'ट्रेडमार्क' को मूल्य परिमार्जन", "Updated price of service 'Trademark'"), t: "10:42", ip: "103.69.12.44" },
+  { who: "cms.editor@ekagajsetu.np", act: bi("नागरिक वडापत्र सामग्री प्रकाशन", "Published citizen charter content"), t: "09:58", ip: "103.69.12.51" },
+  { who: "accountant@ekagajsetu.np", act: bi("रिफन्ड TXN-82117-09 स्वीकृत", "Approved refund TXN-82117-09"), t: "09:12", ip: "202.51.74.8" },
+  { who: "superadmin@ekagajsetu.np", act: bi("नयाँ भूमिका 'साझेदार' सिर्जना", "Created new role 'Partner'"), t: bi("हिजो १७:३०", "Yesterday 17:30"), ip: "103.69.12.44" },
 ];
 
 export const FAQS = [
-  { q: bi("के कागज सेतु सरकारी कार्यालय हो?", "Is KagazSetu a government office?"), a: bi("होइन। हामी प्राविधिक मञ्च हौं जसले सरकारी ढाँचा अनुसार कागजात तयार पार्छ। अन्तिम निर्णय सम्बन्धित सरकारी कार्यालयको हुन्छ।", "No. We are a technology platform that prepares documents in official government formats. The final decision always rests with the concerned government office.") },
+  { q: bi("के कागज सेतु सरकारी कार्यालय हो?", "Is eKagajSetu a government office?"), a: bi("होइन। हामी प्राविधिक मञ्च हौं जसले सरकारी ढाँचा अनुसार कागजात तयार पार्छ। अन्तिम निर्णय सम्बन्धित सरकारी कार्यालयको हुन्छ।", "No. We are a technology platform that prepares documents in official government formats. The final decision always rests with the concerned government office.") },
   { q: bi("मेरो कागजात कहाँ सुरक्षित रहन्छ?", "Where is my data stored?"), a: bi("सबै डाटा नेपालमै रहेको डाटा सेन्टरमा भण्डारण गरिन्छ, AES-256 इनक्रिप्शन सहित। तपाईंले कुनै पनि बेला निर्यात वा मेटाउन सक्नुहुन्छ।", "All data is stored in a Nepal-based data centre with AES-256 encryption. You can export or permanently delete it at any time.") },
   { q: bi("कुन कागजात निःशुल्क छन्?", "Which documents are free?"), a: bi("कम्पनी दर्ता निवेदन, ठेगाना परिवर्तन, प्रतिलिपि, निवेदन, घोषणापत्र, बैठकको निर्णय र घर भाडा सम्झौता निःशुल्क सेवा कार्ड हुन् — निःशुल्क योजनामा दिनको एक कागजात। दैनिक वा मासिक सदस्यताले सबै सेवा कार्ड खोल्छ।", "Company registration application, address change, certified copy, general application, declaration, board minute and rent agreement are the free service cards — the Free plan covers one document per day. A Daily or Monthly subscription unlocks every service card.") },
   { q: bi("भुक्तानी कसरी गर्ने?", "How can I pay?"), a: bi("खल्ती, ईसेवा, फोनपे, कनेक्ट आईपीएस, मोबाइल बैंकिङ वा कार्डबाट। भुक्तानी असफल भएमा रकम ३ कार्य दिनभित्र फिर्ता।", "Khalti, eSewa, PhonePay, Connect IPS, mobile banking or card. Failed payments are refunded within 3 working days.") },

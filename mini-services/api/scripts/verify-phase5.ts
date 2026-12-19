@@ -23,7 +23,7 @@ export {};
      §8 audit logs for important actions
 
    Prerequisite: bootstrapped super admin
-     superadmin@kagazsetu.np / Phase3Admin!2025
+     superadmin@ekagajsetu.np / Phase3Admin!2025
    ═══════════════════════════════════════════════════════════════ */
 
 const BASE = 'http://localhost:3001';
@@ -123,7 +123,7 @@ async function main() {
   const B = await registerUser('stranger');
   check('0. two fresh users registered + verified', A.id !== '' && B.id !== '' && A.id !== B.id, `A=${A.id.slice(0, 8)} B=${B.id.slice(0, 8)}`);
 
-  let r = await call('POST', '/api/v1/auth/login', { jar: new Map(), body: { identifier: 'superadmin@kagazsetu.np', password: 'Phase3Admin!2025' } });
+  let r = await call('POST', '/api/v1/auth/login', { jar: new Map(), body: { identifier: 'superadmin@ekagajsetu.np', password: 'Phase3Admin!2025' } });
   const ADMIN = { jar: cookieJarFrom(r.res), csrf: '' };
   ADMIN.csrf = ADMIN.jar.get('ks_csrf') ?? '';
   check('0b. super admin session', r.status === 200, `status=${r.status}`);

@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0003: documents + business (billing)
+-- eKagajSetu API — Migration 0003: documents + business (billing)
 -- ═══════════════════════════════════════════════════════════════
 
 CREATE TABLE IF NOT EXISTS document_templates (

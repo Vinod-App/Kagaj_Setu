@@ -878,9 +878,9 @@ export async function buildInitialInfoDocx(payload: InitialInfoPayload): Promise
   const docTitle = `कम्पनी स्थापनाको जानकारी तथा शुरु शेयर बाँडफाँड प्याक — ${s(payload.company_name) || 'कम्पनी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
-    description: 'KagazSetu — Initial Information & Share Distribution (CAMIS compliance pack) auto-generated document pack',
+    description: 'eKagajSetu — Initial Information & Share Distribution (CAMIS compliance pack) auto-generated document pack',
     sections: [
       {
         properties: {

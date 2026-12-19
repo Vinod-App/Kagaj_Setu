@@ -1,6 +1,6 @@
 "use client";
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Phase 4 document engine API hooks
+   eKagajSetu — Phase 4 document engine API hooks
 
    Templates (dynamic specs), documents (drafts, autosave,
    generation, files), edited content, versions, attachments and

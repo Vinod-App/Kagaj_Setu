@@ -1,4 +1,4 @@
-// KagazSetu API — Cloudflare Workers configuration.
+// eKagajSetu API — Cloudflare Workers configuration.
 // Local development does NOT use this file (see index.ts + .env.example);
 // it is used only when deploying to Cloudflare.
 //

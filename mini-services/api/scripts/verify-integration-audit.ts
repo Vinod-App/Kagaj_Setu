@@ -131,7 +131,7 @@ async function submitTxnId(sess: Sess, txnId: string, transactionId: string): Pr
 
 async function main() {
   const db = new D1Local('./data/kagazsetu.db');
-  const admin = await login('admin@kagazsetu.np', 'Admin@12345');
+  const admin = await login('admin@ekagajsetu.np', 'Admin@12345');
 
   /* ══════════ 1–2 · FORGED UNSIGNED CALLBACKS ══════════ */
   console.log('\n1–2 · Forged unsigned gateway callbacks never settle');
@@ -420,7 +420,7 @@ async function main() {
   process.exit(failed > 0 ? 1 : 0);
 }
 
-/** Unzip a .docx and check whether the KagazSetu watermark shape is
+/** Unzip a .docx and check whether the eKagajSetu watermark shape is
  * present in any header part. */
 async function docxHasWatermark(bytes: Uint8Array): Promise<boolean> {
   try {

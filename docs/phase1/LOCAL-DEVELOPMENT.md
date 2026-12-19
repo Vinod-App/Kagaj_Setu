@@ -1,4 +1,4 @@
-# KagazSetu — Phase 1 Local Development Guide
+# eKagajSetu — Phase 1 Local Development Guide
 
 Two processes run side by side: the **Next.js frontend** on `:3000` and the **API worker** (Bun runtime) on `:3001`. A gateway in front of both makes the browser see a single origin.
 
@@ -66,9 +66,9 @@ Seeding is skipped entirely when `ENVIRONMENT=production`, so these accounts **c
 
 | Account | Email | Password | Role |
 |---|---|---|---|
-| Administrator | `admin@kagazsetu.np` | `Admin@12345` | admin (all 68 permissions) |
-| Staff | `staff@kagazsetu.np` | `Staff@12345` | technician (dashboard/documents view/create/edit, services & templates view) |
-| Demo customer | `demo@kagazsetu.np` | `Demo@12345` | customer (phone 9812345678, OTP login enabled) |
+| Administrator | `admin@ekagajsetu.np` | `Admin@12345` | admin (all 68 permissions) |
+| Staff | `staff@ekagajsetu.np` | `Staff@12345` | technician (dashboard/documents view/create/edit, services & templates view) |
+| Demo customer | `demo@ekagajsetu.np` | `Demo@12345` | customer (phone 9812345678, OTP login enabled) |
 
 Login is cookie-session based (Phase 2+): the response sets an HTTP-only
 `ks_session` cookie — there is no token in the payload.
@@ -77,7 +77,7 @@ Login is cookie-session based (Phase 2+): the response sets an HTTP-only
 curl -s -X POST http://localhost:3001/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -c cookies.txt \
-  -d '{"identifier":"demo@kagazsetu.np","password":"Demo@12345"}'
+  -d '{"identifier":"demo@ekagajsetu.np","password":"Demo@12345"}'
 curl -s -b cookies.txt http://localhost:3001/api/v1/auth/me   # session check
 ```
 
@@ -85,7 +85,7 @@ curl -s -b cookies.txt http://localhost:3001/api/v1/auth/me   # session check
 
 | Task | Command | Notes |
 |---|---|---|
-| Regenerate `src/db/seed-data.json` from the approved frontend dictionary | `cd mini-services/api && bun run seed:extract` | Source: `upload/kagazsetu-audit/src/lib/data.ts` (override with `DATA_TS_PATH=/path/to/data.ts`). Prints counts (services: 22, offices: 9, …) |
+| Regenerate `src/db/seed-data.json` from the approved frontend dictionary | `cd mini-services/api && bun run seed:extract` | Source: `upload/ekagajsetu-audit/src/lib/data.ts` (override with `DATA_TS_PATH=/path/to/data.ts`). Prints counts (services: 22, offices: 9, …) |
 | Apply migrations only | `bun run db:migrate:local` | `bun index.ts --migrate-only` |
 | Migrate + force seed run | `bun run db:seed:local` | `bun index.ts --seed-only` — **skips** if the `seed_version` marker is current |
 | Force a re-seed after changing seed data | bump `SEED_VERSION` in `src/db/seed.ts`, **or** `sqlite3 data/kagazsetu.db "DELETE FROM system_settings WHERE key='seed_version'"`, then restart / `db:seed:local` | Safe: every insert is `INSERT OR IGNORE` on natural keys; dev users are matched by email so role links survive |
@@ -101,7 +101,7 @@ curl -s -b cookies.txt http://localhost:3001/api/v1/auth/me   # session check
 | `build` | `bun run build` | Production build (standalone output + static/public copy) |
 | `start` | `bun run start` | Runs the standalone production server (logs to `server.log`) |
 | `lint` | `bun run lint` | ESLint |
-| `db:*` | — | Prisma scripts — **legacy scaffold, unused by KagazSetu Phase 1** (the real schema is `mini-services/api/src/db/migrations/`) |
+| `db:*` | — | Prisma scripts — **legacy scaffold, unused by eKagajSetu Phase 1** (the real schema is `mini-services/api/src/db/migrations/`) |
 
 ### API (`mini-services/api/package.json`)
 
@@ -149,7 +149,7 @@ curl -s http://localhost:3001/api/v1/cms/pages | jq '.data[].slug'
 # 5 — Login as each dev account (200 + token)
 curl -s -X POST http://localhost:3001/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"demo@kagazsetu.np","password":"Demo@12345"}' | jq '.data.user.roles, (.data.token | length)'
+  -d '{"email":"demo@ekagajsetu.np","password":"Demo@12345"}' | jq '.data.user.roles, (.data.token | length)'
 
 # 6 — Restart idempotency: restart the API and re-run #1/#2 — counts unchanged
 ```

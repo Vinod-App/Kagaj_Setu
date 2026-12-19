@@ -1,4 +1,4 @@
-# KagazSetu — Phase 4: Complete Document Automation Engine
+# eKagajSetu — Phase 4: Complete Document Automation Engine
 
 Production-grade dynamic government & legal document generation. The preserved
 Arena AI frontend designs (Wizard, preview, dashboards) are now fully connected
@@ -96,7 +96,7 @@ an active subscription) covers the price.
 
 ## 5. Legal template safety
 
-- Every seeded template is a **KagazSetu assistance format** carrying a
+- Every seeded template is a **eKagajSetu assistance format** carrying a
   visible dashed disclaimer on the document itself (NE+EN) instructing
   verification against the authority's prescribed format.
 - Only `approved` templates can generate (`TEMPLATE_LOCKED` 409 otherwise).

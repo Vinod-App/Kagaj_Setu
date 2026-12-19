@@ -11,7 +11,7 @@
 
    Parent-table rebuild support:
      A migration whose SQL contains the marker
-        -- @kagazsetu:foreign-keys-off
+        -- @ekagajsetu:foreign-keys-off
      is executed with connection-level `PRAGMA foreign_keys = OFF`
      (set BEFORE the transaction — SQLite ignores the pragma inside
      one) and `PRAGMA legacy_alter_table = ON` (so RENAME does not
@@ -37,7 +37,7 @@ import { D1Local, splitSqlStatements, stripSqlComments } from '../adapters/d1-lo
 export const MIGRATIONS_DIR = join(import.meta.dir, 'migrations');
 
 /** Marker that switches the runner into safe-rebuild mode (see header). */
-const FK_OFF_MARKER = '@kagazsetu:foreign-keys-off';
+const FK_OFF_MARKER = '@ekagajsetu:foreign-keys-off';
 
 export interface MigrationOutcome {
   applied: string[];

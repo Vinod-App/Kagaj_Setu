@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════
-# db-backup.sh — KagazSetu backup procedure (Phase 8)
+# db-backup.sh — eKagajSetu backup procedure (Phase 8)
 #
 # Produces a consistent snapshot even while the API is running:
 #   1. `VACUUM INTO` (SQLite online snapshot — safe under WAL)
 #   2. integrity_check on the snapshot
 #   3. optional tar.gz of the R2 object store directory
 #
-# Output: backups/<dest>/kagazsetu-<timestamp>.db
+# Output: backups/<dest>/ekagajsetu-<timestamp>.db
 #         backups/<dest>/r2-objects-<timestamp>.tar.gz (with -r)
 #
 # Usage:
@@ -32,15 +32,15 @@ if [[ ! -f "$DB_PATH" ]]; then echo "[backup] no database at $DB_PATH"; exit 1; 
 bun -e "
 const { Database } = require('bun:sqlite');
 const db = new Database('$DB_PATH');
-db.exec(\"VACUUM INTO '$OUT_DIR/kagazsetu-$STAMP.db'\");
+db.exec(\"VACUUM INTO '$OUT_DIR/ekagajsetu-$STAMP.db'\");
 db.close();
-console.log('[backup] snapshot: $OUT_DIR/kagazsetu-$STAMP.db');
+console.log('[backup] snapshot: $OUT_DIR/ekagajsetu-$STAMP.db');
 "
 
 # 2 ── verify the snapshot
 bun -e "
 const { Database } = require('bun:sqlite');
-const db = new Database('$OUT_DIR/kagazsetu-$STAMP.db', { readonly: true });
+const db = new Database('$OUT_DIR/ekagajsetu-$STAMP.db', { readonly: true });
 const ok = db.query('PRAGMA integrity_check').get().integrity_check === 'ok';
 const tables = db.query(\"SELECT COUNT(*) n FROM sqlite_master WHERE type='table'\").get().n;
 db.close();
@@ -55,5 +55,5 @@ if [[ "$INCLUDE_R2" == "-r" && -d "$R2_DIR" ]]; then
 fi
 
 # 4 ── retention: keep the newest 14 snapshots per destination
-ls -1t "$OUT_DIR"/kagazsetu-*.db 2>/dev/null | tail -n +15 | xargs -r rm --
+ls -1t "$OUT_DIR"/ekagajsetu-*.db 2>/dev/null | tail -n +15 | xargs -r rm --
 echo "[backup] done ($STAMP)."

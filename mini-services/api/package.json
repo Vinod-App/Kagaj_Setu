@@ -1,9 +1,9 @@
 {
-  "name": "kagazsetu-api",
+  "name": "ekagajsetu-api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "KagazSetu API — Nepal Government Document Automation SaaS (Cloudflare Workers compatible, dual-runtime: Bun local + Workers deploy)",
+  "description": "eKagajSetu API — Nepal Government Document Automation SaaS (Cloudflare Workers compatible, dual-runtime: Bun local + Workers deploy)",
   "scripts": {
     "audit:db": "bun scripts/audit-db.ts",
     "backup": "bash scripts/db-backup.sh",

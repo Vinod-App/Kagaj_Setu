@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0011: Phase 6 subscription, pricing
+-- eKagajSetu API — Migration 0011: Phase 6 subscription, pricing
 -- and payment-gateway billing core.
 --
 -- • subscription_plans  + duration / unlimited_usage / limits_json
@@ -28,7 +28,7 @@
 -- legacy_alter_table ON (identical technique to 0005's users
 -- rebuild); PRAGMA foreign_key_check must be clean afterwards.
 -- ═══════════════════════════════════════════════════════════════
--- @kagazsetu:foreign-keys-off
+-- @ekagajsetu:foreign-keys-off
 
 -- ── 1. subscription_plans — pricing / quota / renewal control ──
 ALTER TABLE subscription_plans ADD COLUMN duration_days INTEGER;

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — घोषणापत्र (Self-Declaration) master seed.
+   eKagajSetu — घोषणापत्र (Self-Declaration) master seed.
 
    Publishes the ORIGINAL "Neha_Tech_Local_Gov_Self_Declaration_Ready.docx"
    as TWO masters on the EXISTING Declaration (घोषणापत्र) service card
@@ -659,7 +659,7 @@ function buildDeclarationSpec(
       ne: 'आधिकारिक ढाँचा — हरेक प्रति मूल स्व–घोषणा वर्ड फाइलबाटै तयार हुन्छ (संस्थागत दुई पाना / व्यक्तिगत एक पाना) — मूल नेपाली कानूनी भाषा, औँठाछापको खाना र छापको ठाउँसहित। स्व–घोषणापत्र घोषणाकर्ताले पुष्टि गरेका कुरा मात्र उल्लेख गर्छ — यो सरकारी स्वीकृति होइन; निर्णय सम्बन्धित निकायले गर्छ।'
     },
     legalNote: {
-      en: 'The legal wording of the source document is preserved verbatim (clauses १–४). The no-dispute / no-blacklist clause prints only with the declarant\'s explicit confirmation. KagazSetu never adds government approval, legal references or official details that are not in the source format.',
+      en: 'The legal wording of the source document is preserved verbatim (clauses १–४). The no-dispute / no-blacklist clause prints only with the declarant\'s explicit confirmation. eKagajSetu never adds government approval, legal references or official details that are not in the source format.',
       ne: 'मूल कागजातको कानूनी भाषा यथावत् राखिएको छ (दफा १–४)। विवाद/कालोसूची नभएको दफा घोषणाकर्ताको स्पष्ट पुष्टिपछि मात्र छापिन्छ। कागजसेतुले मूल ढाँचामा नभएको सरकारी स्वीकृति, कानूनी सन्दर्भ वा आधिकारिक विवरण कहिल्यै थप्दैन।'
     },
     masterDocx: {

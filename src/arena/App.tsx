@@ -1,6 +1,6 @@
 "use client";
 /* ══════════════════════════════════════════════════════════════
-   KagazSetu — app entry & router
+   eKagajSetu — app entry & router
    Routes: / · /service/:slug · /auth · /app/* · /admin/* · /mobile
    (Map these 1:1 onto Next.js file-based routes later.)
    ══════════════════════════════════════════════════════════════ */

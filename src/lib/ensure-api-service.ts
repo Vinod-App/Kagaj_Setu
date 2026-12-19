@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    ensure-api-service — server-only supervisor bridge.
 
-   The KagazSetu API (Bun mini-service on port 3001) is normally
+   The eKagajSetu API (Bun mini-service on port 3001) is normally
    started by the sandbox boot script. When that instance dies (or
    was never started because of a boot-order race), this module
    revives it as a DETACHED child of the long-lived Next.js dev
@@ -84,7 +84,7 @@ function spawnSupervisor(): void {
   })();
 }
 
-/** Ensure the KagazSetu API service is listening on its port; spawn
+/** Ensure the eKagajSetu API service is listening on its port; spawn
  *  the supervised boot wrapper when it is not. Safe to call often. */
 export function ensureApiService(): Promise<void> {
   if (inflight) return inflight;

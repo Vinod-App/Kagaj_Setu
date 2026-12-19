@@ -1,6 +1,6 @@
-# KagazSetu — Production Deployment Runbook (Phase 8)
+# eKagajSetu — Production Deployment Runbook (Phase 8)
 
-This is the operator guide for deploying KagazSetu to production on
+This is the operator guide for deploying eKagajSetu to production on
 Cloudflare (Workers + D1 + R2) with the PDF bridge. **Every command
 here has been reviewed; the sandbox verification covers everything
 up to and including `wrangler deploy --dry-run`. The steps that
@@ -38,7 +38,7 @@ Edit `wrangler.jsonc`:
 - `database_id` ← from the create output
 - `bucket_name` ← `kagazsetu-documents`
 - `CORS_ORIGINS` ← **every** origin the frontend is served from,
-  comma-separated, no trailing slash (e.g. `https://kagazsetu.np,https://www.kagazsetu.np`)
+  comma-separated, no trailing slash (e.g. `https://ekagajsetu.np,https://www.ekagajsetu.np`)
 
 ## 2. Secrets ⟸ ACCOUNT
 
@@ -121,8 +121,8 @@ behind the same domain or add its origin to `CORS_ORIGINS`.
 ## 7. Custom domain + HTTPS ⟸ ACCOUNT
 
 - Workers: add a Custom Domain to the `kagazsetu-api` worker
-  (e.g. `api.kagazsetu.np`) — HTTPS is automatic.
-- Frontend: host on `https://kagazsetu.np` (Cloudflare proxy = HTTPS).
+  (e.g. `api.ekagajsetu.np`) — HTTPS is automatic.
+- Frontend: host on `https://ekagajsetu.np` (Cloudflare proxy = HTTPS).
 - Cookies: production sets `Secure` + `SameSite=None` automatically
   (`COOKIE_SECURE=true`, `COOKIE_SAMESITE=None` in wrangler.jsonc).
 
@@ -130,7 +130,7 @@ behind the same domain or add its origin to `CORS_ORIGINS`.
 
 ```bash
 # from any machine with the BOOTSTRAP_TOKEN:
-curl -X POST https://api.kagazsetu.np/api/v1/auth/bootstrap \
+curl -X POST https://api.ekagajsetu.np/api/v1/auth/bootstrap \
   -H 'Content-Type: application/json' \
   -d '{"token":"<BOOTSTRAP_TOKEN>","full_name":"…","email":"…","password":"…"}'
 ```

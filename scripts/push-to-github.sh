@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════
-# push-to-github.sh — push the KagazSetu repo to GitHub.
+# push-to-github.sh — push the eKagajSetu repo to GitHub.
 #
 # Usage:
-#   ./scripts/push-to-github.sh https://github.com/<user>/kagazsetu.git
+#   ./scripts/push-to-github.sh https://github.com/<user>/ekagajsetu.git
 #
 # Or set GITHUB_REPO first. The repo should be created EMPTY on
 # GitHub first (no README/license — this repo brings its own).
@@ -13,8 +13,8 @@ set -euo pipefail
 REPO_URL="${1:-${GITHUB_REPO:-}}"
 if [ -z "$REPO_URL" ]; then
   echo "Usage: $0 <github-repo-url>"
-  echo "  e.g. $0 https://github.com/youruser/kagazsetu.git"
-  echo "  or   GITHUB_REPO=git@github.com:youruser/kagazsetu.git $0"
+  echo "  e.g. $0 https://github.com/youruser/ekagajsetu.git"
+  echo "  or   GITHUB_REPO=git@github.com:youruser/ekagajsetu.git $0"
   exit 1
 fi
 

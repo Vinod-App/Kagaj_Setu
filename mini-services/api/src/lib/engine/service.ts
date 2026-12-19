@@ -195,7 +195,7 @@ export interface GenerateResult {
   pdfAvailable?: boolean;
 }
 
-/** Generation options — `watermark` stamps the KagazSetu logo mark
+/** Generation options — `watermark` stamps the eKagajSetu logo mark
  *  on every produced page (Free-plan documents). */
 export interface GenerateOptions {
   watermark?: boolean;

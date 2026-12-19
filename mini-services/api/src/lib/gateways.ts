@@ -306,7 +306,7 @@ const khalti: GatewayAdapter = {
         website_url: frontendBase,
         amount: txn.amount_npr * 100, /* paisa */
         purchase_order_id: txn.id,
-        purchase_order_name: `KagazSetu payment ${txn.id}`
+        purchase_order_name: `eKagajSetu payment ${txn.id}`
       },
       { Authorization: `Key ${cfg.config.secret_key}` }
     );
@@ -398,7 +398,7 @@ function connectipsCore(code: GatewayCode): GatewayAdapter {
           REFID: txn.id,
           TXNID: txn.id,
           TXNAMT: txnAmt,
-          REMARKS: 'KagazSetu document payment',
+          REMARKS: 'eKagajSetu document payment',
           PARTIALAMT: 'FALSE',
           CURRENCYID: 'N24', /* NPR */
           TOKEN: token,

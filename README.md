@@ -1,4 +1,4 @@
-# KagazSetu — कागज सेतु
+# eKagajSetu — कागज सेतु
 
 **Nepal government document automation SaaS.** Every official paper —
 company registration, MOA/AOA, applications, court documents, share
@@ -19,7 +19,7 @@ Bikram Sambat dates, office-specific formats and numbered documents.
 ## Repository layout
 
 ```
-src/                        Next.js frontend (the KagazSetu app shell)
+src/                        Next.js frontend (the eKagajSetu app shell)
   arena/                    screens: Portal, Auth, Dashboard, Wizard, Editor,
                             Companies, Billing, Admin*, Search, PageView, Mobile
   lib/api/                  API client + typed hooks (cookie session, CSRF)
@@ -122,4 +122,4 @@ tolerates exactly those two paths for databases.
 
 ## License
 
-Proprietary — KagazSetu.
+Proprietary — eKagajSetu.

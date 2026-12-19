@@ -1,7 +1,7 @@
 "use client";
 
 /* ══════════════════════════════════════════════════════════════
-   KagazSetu app wrapper — mounts the React Query provider around
+   eKagajSetu app wrapper — mounts the React Query provider around
    the preserved Arena frontend so screens can hydrate from the
    /api/v1 worker. No visual changes; purely infrastructure.
    ══════════════════════════════════════════════════════════════ */

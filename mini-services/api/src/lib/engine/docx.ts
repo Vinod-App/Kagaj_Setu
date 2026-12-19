@@ -429,9 +429,9 @@ export async function renderedDocToDocx(doc: RenderedDocument): Promise<Uint8Arr
 
   const m = doc.page.margins;
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: doc.titleNe || doc.title,
-    description: `KagazSetu generated document${doc.docNumber ? ` (${doc.docNumber})` : ''}`,
+    description: `eKagajSetu generated document${doc.docNumber ? ` (${doc.docNumber})` : ''}`,
     sections: [
       {
         properties: {

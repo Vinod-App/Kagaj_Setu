@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — global stylesheet
+   eKagajSetu — global stylesheet
    Part 1: shadcn/ui design tokens (base component library)
-   Part 2: KagazSetu Arena design system (Tailwind v4 tokens,
+   Part 2: eKagajSetu Arena design system (Tailwind v4 tokens,
            glass, motion, component helpers) — preserved 1:1,
            with `--muted` namespaced to `--ks-muted` to avoid a
            collision with shadcn's `--muted` token.
@@ -130,7 +130,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Part 2: KagazSetu Arena Design System — preserved 1:1
+   Part 2: eKagajSetu Arena Design System — preserved 1:1
    Sections: 1) Tokens 2) Base 3) Glass 4) Motion 5) Components
    ═══════════════════════════════════════════════════════════════ */
 

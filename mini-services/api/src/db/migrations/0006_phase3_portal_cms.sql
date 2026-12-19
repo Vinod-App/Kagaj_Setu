@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0006: Phase 3 (public portal, government
+-- eKagajSetu API — Migration 0006: Phase 3 (public portal, government
 -- services detail fields, CMS media/testimonials/nav/contact).
 -- Applied identically by the local Bun runner and wrangler d1.
 -- ═══════════════════════════════════════════════════════════════

@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- KagazSetu API — Migration 0004: system (CMS, notifications,
+-- eKagajSetu API — Migration 0004: system (CMS, notifications,
 -- support, audit, settings)
 -- ═══════════════════════════════════════════════════════════════
 

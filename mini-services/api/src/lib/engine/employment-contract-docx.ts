@@ -696,10 +696,10 @@ export async function buildEmploymentDocx(payload: EmploymentPayload): Promise<U
   const docTitle = `रोजगार सम्झौता प्याक — ${s(payload.company_name) || 'कम्पनी'} / ${s(payload.employee_name) || 'कर्मचारी'}`;
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: docTitle,
     description:
-      'KagazSetu — Employment Contract pack (नियुक्ति पत्र + रोजगार करारनामा (श्रम ऐन, २०७४ को दफा ११) + कर्मचारी व्यक्तिगत विवरण (Joining KYC) तथा गोपनीयता कबुलियतनामा (NDA) + परीक्षणकाल सम्पन्न / सेवा निरन्तरता पत्र र अनुभव तथा कार्यमुक्ति प्रमाणपत्र) auto-generated document pack',
+      'eKagajSetu — Employment Contract pack (नियुक्ति पत्र + रोजगार करारनामा (श्रम ऐन, २०७४ को दफा ११) + कर्मचारी व्यक्तिगत विवरण (Joining KYC) तथा गोपनीयता कबुलियतनामा (NDA) + परीक्षणकाल सम्पन्न / सेवा निरन्तरता पत्र र अनुभव तथा कार्यमुक्ति प्रमाणपत्र) auto-generated document pack',
     sections: [
       {
         properties: {

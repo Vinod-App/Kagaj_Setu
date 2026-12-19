@@ -1,6 +1,6 @@
 "use client";
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Phase 5 API hooks
+   eKagajSetu — Phase 5 API hooks
 
    Company vault (multiple companies, capital, archive), shareholders
    (soft remove + transfers + history), directors (history), document

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — कम्पनीको नाम परिवर्तन (Company Name Change) master
+   eKagajSetu — कम्पनीको नाम परिवर्तन (Company Name Change) master
    seed.
 
    Publishes the ORIGINAL "Company_Name_Change_Dynamic_Template.docx"

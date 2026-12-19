@@ -1,4 +1,4 @@
-# KagazSetu — Phase 1 Database Reference
+# eKagajSetu — Phase 1 Database Reference
 
 > SQLite / Cloudflare D1 dialect. **32 domain tables** in 4 migrations under `mini-services/api/src/db/migrations/`, plus the `d1_migrations` tracking table created by the runner (33 tables total — what `GET /health` reports as `tableCount`).
 
@@ -647,7 +647,7 @@ Key–value JSON store (site metadata + the seed marker).
 | `updated_by` | TEXT | FK `users` SET NULL |
 | `updated_at` | TEXT | nullable |
 
-Seeded keys: `site_name` = `"KagazSetu"`, `support_email` = `"support@kagazsetu.np"`, `support_phone` = `"+977-1-5912044"`, and the seed marker `seed_version`.
+Seeded keys: `site_name` = `"eKagajSetu"`, `support_email` = `"support@ekagajsetu.np"`, `support_phone` = `"+977-1-5912044"`, and the seed marker `seed_version`.
 
 ### 3.5 `d1_migrations` (runner-managed tracking table)
 
@@ -710,7 +710,7 @@ Production uses `wrangler d1 migrations apply kagazsetu --remote`, which applies
 | `system_settings` | 3 + marker | site_name, support_email, support_phone, `seed_version` |
 | dev users | 3 | admin / staff / demo (see [LOCAL-DEVELOPMENT.md](LOCAL-DEVELOPMENT.md)) |
 
-`seed-data.json` is **generated** by `bun run seed:extract` from the approved frontend dictionary (`upload/kagazsetu-audit/src/lib/data.ts`), guaranteeing API responses match the shapes the preserved UI renders.
+`seed-data.json` is **generated** by `bun run seed:extract` from the approved frontend dictionary (`upload/ekagajsetu-audit/src/lib/data.ts`), guaranteeing API responses match the shapes the preserved UI renders.
 
 ## 6. Commands
 
@@ -719,7 +719,7 @@ Production uses `wrangler d1 migrations apply kagazsetu --remote`, which applies
 | Apply pending migrations | automatic on boot, or `bun run db:migrate:local` (from `mini-services/api`) | `wrangler d1 migrations apply kagazsetu --remote` |
 | Migrate + seed, no server | `bun run db:seed:local` | **never** — seeding is dev-only and self-blocks in production |
 | Regenerate seed data | `bun run seed:extract` | n/a (development tool) |
-| Inspect database | `sqlite3 mini-services/api/data/kagazsetu.db` (or delete the `data/` dir to reset) | `wrangler d1 execute kagazsetu --remote --command "SELECT …"` / `wrangler d1 insights kagazsetu` |
+| Inspect database | `sqlite3 mini-services/api/data/kagazsetu.db` (or delete the `data/` dir to reset) | `wrangler d1 execute ekagajsetu --remote --command "SELECT …"` / `wrangler d1 insights ekagajsetu` |
 
 ### Safety rules
 

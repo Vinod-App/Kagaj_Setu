@@ -1,4 +1,4 @@
-# KagazSetu — Security & RBAC Reference (Phase 2)
+# eKagajSetu — Security & RBAC Reference (Phase 2)
 
 ## 1. Requirement → control mapping
 
@@ -112,7 +112,7 @@ Query via `GET /admin/audit-logs` (filter by `action`, `entity_type`,
 ```bash
 cd mini-services/api
 # .env:  BOOTSTRAP_TOKEN=$(openssl rand -base64 32)
-BOOTSTRAP_EMAIL=ops@kagazsetu.np bun run bootstrap
+BOOTSTRAP_EMAIL=ops@ekagajsetu.np bun run bootstrap
 # → password generated & printed once (or provide BOOTSTRAP_PASSWORD)
 ```
 

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — MOA & AOA service-card master seed.
+   eKagajSetu — MOA & AOA service-card master seed.
 
    Links the PAID "MOA & AOA (प्रवन्धपत्र / नियमावली)" service card
    (slug `moa-aoa`, रू 1,500, filed at OCR / CAMIS) to the ORIGINAL

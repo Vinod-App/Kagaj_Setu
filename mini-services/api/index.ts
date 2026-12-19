@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu API — local Bun entry point (port 3001).
+   eKagajSetu API — local Bun entry point (port 3001).
 
    Runtime plan:
      1. Construct local D1 (bun:sqlite) + R2 (filesystem) adapters.
@@ -418,7 +418,7 @@ async function main(): Promise<void> {
   logLine(
     'info',
     {
-      message: 'kagazsetu-api listening',
+      message: 'ekagajsetu-api listening',
       port: PORT,
       environment: env.ENVIRONMENT ?? 'development',
       version: env.API_VERSION ?? 'v1',

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu API — supervised boot wrapper (local Bun runtime).
+   eKagajSetu API — supervised boot wrapper (local Bun runtime).
 
    WHY THIS EXISTS — the cold-start race (observed 2026-11-21):
    The sandbox restores project files progressively (lazy FUSE

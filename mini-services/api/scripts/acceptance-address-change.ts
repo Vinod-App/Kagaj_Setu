@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Acceptance test: दर्ता ठेगाना परिवर्तन (Registered
+   eKagajSetu — Acceptance test: दर्ता ठेगाना परिवर्तन (Registered
    Address Change) five-part pack generated from the uploaded
    "Neha_Tech_Address_Change_OCR_CAMIS.docx" master template.
 

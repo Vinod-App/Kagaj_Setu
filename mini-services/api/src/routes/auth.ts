@@ -740,7 +740,7 @@ auth.post('/otp/request', async (c) => {
   });
 
   // Real SMS delivery (required for production). Never expose the OTP.
-  const smsText = `KagazSetu verification code: ${code}. Expires in ${Math.round(otpTtlSecondsFromEnv(c.env) / 60)} minutes. Do not share this code.`;
+  const smsText = `eKagajSetu verification code: ${code}. Expires in ${Math.round(otpTtlSecondsFromEnv(c.env) / 60)} minutes. Do not share this code.`;
   const sms = await sendSms(db, c.env, phone, smsText);
   if (!sms.ok) {
     // Do not leave an active code behind when delivery failed.

@@ -811,10 +811,10 @@ export async function buildDirectorChangeDocx(payload: DirectorChangePayload): P
   children.push(applicationSign(payload));
 
   const document = new Document({
-    creator: 'KagazSetu',
+    creator: 'eKagajSetu',
     title: `कम्पनी सचिव / संचालक नियुक्ति–खारेज — ${s(payload.company_name) || 'कम्पनी'}`,
     description:
-      'KagazSetu — Company director Appointment / Removable (कम्पनी सचिव / संचालक नियुक्ति–खारेज — Companies Act, 2063 S.185 & 186) auto-generated document pack',
+      'eKagajSetu — Company director Appointment / Removable (कम्पनी सचिव / संचालक नियुक्ति–खारेज — Companies Act, 2063 S.185 & 186) auto-generated document pack',
     sections: [
       {
         properties: {

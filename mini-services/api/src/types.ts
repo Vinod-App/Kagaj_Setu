@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu API — shared types
+   eKagajSetu API — shared types
    Structural (runtime-agnostic) definitions of the Cloudflare
    D1 (database) and R2 (object storage) client APIs so the exact
    same Hono application code runs:
@@ -178,7 +178,7 @@ export interface R2Bucket {
 }
 
 /* ── Domain types shared across the app ──────────────────────── */
-/** Bilingual pair used throughout KagazSetu content. */
+/** Bilingual pair used throughout eKagajSetu content. */
 export interface Bi {
   en: string;
   ne: string;

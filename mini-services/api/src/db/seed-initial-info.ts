@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Initial Information & Share Distribution service
+   eKagajSetu — Initial Information & Share Distribution service
    card seed.
 
    Registers the NEW "Initial Information and Share Distribution"

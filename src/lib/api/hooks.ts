@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   KagazSetu — server-state hooks (React Query)
+   eKagajSetu — server-state hooks (React Query)
    Every hook hydrates from /api/v1 and falls back to the bundled
    content dictionary (the approved prototype data) so the visual
    experience is never degraded when the API is unreachable.

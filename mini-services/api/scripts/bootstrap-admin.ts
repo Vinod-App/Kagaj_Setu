@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   KagazSetu — Super Admin bootstrap (one-time, env-protected)
+   eKagajSetu — Super Admin bootstrap (one-time, env-protected)
 
    No default admin password exists anywhere in this codebase.
    The FIRST Super Admin account is created through this command:
@@ -26,7 +26,7 @@ const API_URL = process.env.BOOTSTRAP_API_URL ?? `http://localhost:${process.env
 const SETUP_TOKEN = process.env.BOOTSTRAP_TOKEN ?? '';
 const EMAIL = process.env.BOOTSTRAP_EMAIL ?? '';
 const PASSWORD = process.env.PASSWORD ?? process.env.BOOTSTRAP_PASSWORD ?? '';
-const FULL_NAME = process.env.BOOTSTRAP_FULL_NAME ?? 'KagazSetu Super Admin';
+const FULL_NAME = process.env.BOOTSTRAP_FULL_NAME ?? 'eKagajSetu Super Admin';
 
 function fail(message: string): never {
   console.error(`✗ ${message}`);
