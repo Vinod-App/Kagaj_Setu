@@ -140,10 +140,14 @@ export function useTemplates(status?: string) {
   });
 }
 
-export function useTemplate(code: string | null) {
+export function useTemplate(code: string | null, opts?: { published?: boolean }) {
+  const published = opts?.published === true;
   return useQuery<TemplateDetail | null>({
-    queryKey: ["template", code],
-    queryFn: async () => (code ? (await api.get<TemplateDetail>(`/templates/${code}`)).data : null),
+    queryKey: ["template", code, published ? "published" : "latest"],
+    queryFn: async () =>
+      code
+        ? (await api.get<TemplateDetail>(`/templates/${code}`, published ? { published: 1 } : undefined)).data
+        : null,
     enabled: !!code,
     staleTime: 60_000,
   });
@@ -497,6 +501,76 @@ export async function fetchMasterPreviewAny(
   return { kind: "docx", url: URL.createObjectURL(blob), fileName: "preview.docx" };
 }
 
+/* ── Share Transfer Deed live preview (official master DOCX) ──
+   Renders the current dedicated form payload through the approved
+   share-transfer master DOCX. /preview-file returns PDF; when the
+   runtime has no PDF bridge (501 PDF_UNAVAILABLE) we fall back to
+   the rendered DOCX so the in-browser viewer can display it. */
+export async function fetchShareTransferPreviewAny(
+  data: Record<string, unknown>,
+  timeoutMs = 60_000
+): Promise<MasterPreview> {
+  const gatewayPort = process.env.NEXT_PUBLIC_API_PORT ?? "3001";
+  const post = async (path: string, accept: string) => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`/api/v1/share-transfer-deed/${path}?XTransformPort=${gatewayPort}`, {
+        method: "POST",
+        headers: {
+          Accept: accept,
+          "Content-Type": "application/json",
+          ...(readCsrfCookie() ? { "X-CSRF-Token": readCsrfCookie() } : {}),
+        },
+        credentials: "include",
+        signal: controller.signal,
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        let message = `Preview failed (${res.status})`;
+        let code: string | undefined;
+        try {
+          const json = (await res.json()) as { error?: { message?: string; code?: string } };
+          if (json?.error?.message) message = json.error.message;
+          if (json?.error?.code) code = json.error.code;
+        } catch { /* keep default */ }
+        throw new ApiError(code ?? "PREVIEW_FAILED", message, res.status);
+      }
+      const blob = await res.blob();
+      if (blob.size === 0) throw new ApiError("PREVIEW_FAILED", "Empty preview", 0);
+      return URL.createObjectURL(blob);
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+      if (e instanceof DOMException && e.name === "AbortError") {
+        throw new ApiError("TIMEOUT", "Preview render timed out", 408);
+      }
+      throw new ApiError("NETWORK_ERROR", "Cannot reach the preview renderer", 0, e);
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  try {
+    const url = await post("preview-file", "application/pdf");
+    return { kind: "pdf", url };
+  } catch (e) {
+    const err = e as { status?: unknown; code?: unknown; message?: unknown };
+    const status = typeof err?.status === "number" ? err.status : undefined;
+    const code = typeof err?.code === "string" ? err.code : undefined;
+    const message = typeof err?.message === "string" ? err.message : "";
+    const isPdfUnavailable =
+      status === 501 ||
+      code === "PDF_UNAVAILABLE" ||
+      /not available in this runtime|PDF_BRIDGE_URL|conversion is not available/i.test(message);
+    if (!isPdfUnavailable) throw e;
+  }
+  const url = await post(
+    "preview-docx",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  );
+  return { kind: "docx", url, fileName: "share-transfer-preview.docx" };
+}
+
 /* ── Payment flow (sandbox) ─────────────────────────────────── */
 export function useInitiateDocumentPayment() {
   return useMutation({
@@ -567,6 +641,7 @@ export function useUploadMasterDocx() {
         status: string;
         master_r2_key: string;
         reference_r2_key: string | null;
+        bindings_created?: number;
         message: string;
       };
     },

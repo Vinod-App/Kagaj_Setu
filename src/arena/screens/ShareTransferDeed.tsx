@@ -49,6 +49,16 @@ import { useApp } from "@/arena/lib/app";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
 import { apiUrl, readCsrfCookie } from "@/lib/api/client";
 import { todayBs, formatBsFull, toNepaliDigits } from "@/lib/doc-engine";
+import {
+  useMyCompanies,
+  useCompanyProfile,
+  useTemplate,
+  fetchShareTransferPreviewAny,
+  type CompanyShareholder,
+  type CompanyDirector,
+} from "@/lib/api/doc-hooks";
+import { PdfCanvasPreview } from "@/arena/components/pdf-canvas-preview";
+import { DocxCanvasPreview } from "@/arena/components/docx-canvas-preview";
 
 /* ═══════════════════════════════════════════════════════════════
    Types — the form contract (mirrors the CAMIS template's
@@ -69,6 +79,12 @@ interface BuyerRow {
   id: string;
   name: string; father: string; cit_no: string; cit_dist: string; address: string;
   age: string; phone: string; dakhil_app_date: string;
+}
+
+/* the vault shareholder row also carries num_shares / share_value (SELECT *) */
+interface VaultShareholder extends CompanyShareholder {
+  num_shares?: number | null;
+  share_value?: number | null;
 }
 
 interface RegRow {
@@ -925,7 +941,7 @@ export default function ShareTransferDeed({
 }: {
   onExit: () => void;
 }) {
-  const { p, toast , openServicePaywall} = useApp();
+  const { p, toast, navigate, openServicePaywall} = useApp();
 
   const [data, setData] = useState<StForm>(() => ({
     company_name: "",
@@ -968,10 +984,34 @@ export default function ShareTransferDeed({
   const [maxStep, setMaxStep] = useState(1);
   const stepperRef = useRef<HTMLDivElement>(null);
 
+  /* ── approved official master template (Admin Console → Document
+        Templates). When attached, the live preview and generation
+        render FROM this master DOCX instead of the built-in layout. ── */
+  const tplQ = useTemplate("share-transfer", { published: true });
+  const masterSpec = tplQ.data?.status === "approved" ? (tplQ.data.spec?.masterDocx ?? null) : null;
+  const isMaster = !!masterSpec;
+
   /* ── live preview zoom & screen-fit state ─────────────────── */
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState<"custom" | "width" | "screen">("custom");
   const paneRef = useRef<HTMLDivElement>(null);
+
+  /* ── official master preview state (server-rendered) ──────── */
+  const [masterUrl, setMasterUrl] = useState<string | null>(null);
+  const [masterDocxUrl, setMasterDocxUrl] = useState<string | null>(null);
+  const [masterBusy, setMasterBusy] = useState(false);
+  const [masterError, setMasterError] = useState("");
+  const [previewRetry, setPreviewRetry] = useState(0);
+  const masterUrlRef = useRef<string | null>(null);
+  const masterDocxUrlRef = useRef<string | null>(null);
+  const masterSeq = useRef(0);
+
+  /* ── Import Company state ─────────────────────────────────── */
+  const companiesQ = useMyCompanies();
+  const companies = companiesQ.data ?? [];
+  const [selCompanyId, setSelCompanyId] = useState("");
+  const [pendingImport, setPendingImport] = useState(false);
+  const profileQ = useCompanyProfile(selCompanyId || null);
 
   const set = (patch: Partial<StForm>) => setData((d) => ({ ...d, ...patch }));
   const setRows = (key: ListKey, rows: StForm[ListKey]) =>
@@ -983,6 +1023,97 @@ export default function ShareTransferDeed({
   const addBuyer = () => setRows("buyers", [...data.buyers, emptyBuyer()]);
   const addRegister = () => setRows("register", [...data.register, emptyRegister()]);
   const addInvest = () => setRows("invest", [...data.invest, emptyInvest()]);
+
+  /* ── Import Company: pre-fill the company identity, chairperson,
+        directors, shareholders (sellers), buyer and witnesses from the
+        saved company profile. All fields stay editable afterwards. ── */
+  const applyCompanyImport = useCallback((profile: {
+    company: {
+      id: string; name_en: string; name_ne: string | null; registration_no: string | null;
+      pan_vat_no: string | null; municipality: string | null; ward_no: number | null;
+      street_address: string | null; district?: string | null; province?: string | null;
+      fiscal_year?: string | null;
+    };
+    shareholders?: VaultShareholder[];
+    directors?: CompanyDirector[];
+  }) => {
+    const c = profile.company;
+    const composedAddress = [
+      c.municipality ? `${c.municipality}${c.ward_no != null ? `-${c.ward_no}` : ""}` : "",
+      c.district && !c.municipality ? c.district : "",
+      c.street_address ?? "",
+    ].filter(Boolean).join(", ") || [c.district, c.province].filter(Boolean).join(", ");
+    const dirs = profile.directors ?? [];
+    const shs = profile.shareholders ?? [];
+    const addressOf = (value?: string | null) => (value ?? "").trim() || composedAddress;
+    const dev = (n: number | null | undefined) => (n != null && n > 0 ? toNepaliDigits(String(n)) : "");
+    const sellerFrom = (x: VaultShareholder): SellerRow => ({
+      ...emptySeller(),
+      name: x.full_name ?? "",
+      cit_no: x.citizenship_no ?? "",
+      address: addressOf(x.address),
+      total_kitta: dev(x.num_shares),
+      paid_amount: dev(x.share_value),
+    });
+    const buyerFrom = (x?: VaultShareholder): BuyerRow => ({
+      ...emptyBuyer(),
+      name: x?.full_name ?? "",
+      cit_no: x?.citizenship_no ?? "",
+      address: addressOf(x?.address),
+    });
+    const witnessPool = [
+      ...dirs.map((d) => ({ name: d.full_name ?? "", address: addressOf(d.address) })),
+      ...shs.map((s) => ({ name: s.full_name ?? "", address: addressOf(s.address) })),
+    ].filter((w) => w.name.trim() !== "");
+    const witness1 = witnessPool[0];
+    const witness2 = witnessPool[1];
+    setData((d) => ({
+      ...d,
+      company_name: (c.name_ne || c.name_en) || d.company_name,
+      registered_address: composedAddress || d.registered_address,
+      reg_number: c.registration_no || d.reg_number,
+      pan_number: c.pan_vat_no || d.pan_number,
+      contact_no: dirs[0]?.phone || d.contact_no,
+      fiscal_year: c.fiscal_year || d.fiscal_year,
+      chairperson_name: dirs[0]?.full_name || d.chairperson_name,
+      chairperson_role: dirs[0]?.position || d.chairperson_role,
+      witness_1_name: witness1?.name || d.witness_1_name,
+      witness_1_address: witness1?.address || composedAddress || d.witness_1_address,
+      witness_2_name: witness2?.name || d.witness_2_name,
+      witness_2_address: witness2?.address || composedAddress || d.witness_2_address,
+      directors: dirs.length > 0
+        ? dirs.map((x) => ({ id: uid(), name: x.full_name ?? "", role: x.position ?? "" }))
+        : d.directors,
+      /* first shareholder defaults to the seller, the second to the buyer;
+         both addresses fall back to the registered office when missing */
+      sellers: shs.length > 0
+        ? [sellerFrom(shs[0])]
+        : d.sellers.map((s, i) => (i === 0 ? { ...s, address: s.address.trim() || composedAddress } : s)),
+      buyers: shs.length > 1
+        ? [buyerFrom(shs[1])]
+        : d.buyers.map((b, i) => (i === 0 ? { ...b, address: b.address.trim() || composedAddress } : b)),
+    }));
+    toast(p("कम्पनी आयात भयो — विवरण जाँच्नुहोस् र आवश्यक परे सम्पादन गर्नुहोस्", "Company imported — review & edit anything"), "ok");
+  }, [p, toast]);
+
+  /* auto-apply as soon as the selected company's profile loads */
+  useEffect(() => {
+    if (!pendingImport || !profileQ.data) return;
+    if (profileQ.data.company.id !== selCompanyId) return;
+    setPendingImport(false);
+    applyCompanyImport(profileQ.data);
+  }, [pendingImport, profileQ.data, selCompanyId, applyCompanyImport]);
+
+  const selectCompany = (id: string) => {
+    setSelCompanyId(id);
+    if (!id) { setPendingImport(false); return; }
+    if (profileQ.data && profileQ.data.company.id === id) {
+      setPendingImport(false);
+      applyCompanyImport(profileQ.data);
+      return;
+    }
+    setPendingImport(true);
+  };
 
   /* derive the दफा ४६(१) register rows from the parties — an
      editable starting point (sellers get खारेज मिति, buyers get
@@ -1137,6 +1268,71 @@ export default function ShareTransferDeed({
     return () => window.removeEventListener("resize", onResize);
   }, [fit, fitWidthZoom, fitScreenZoom]);
 
+  /* ── form payload shared by generation and live preview ──── */
+  const payload = useMemo(() => ({
+    company_name: data.company_name, registered_address: data.registered_address,
+    reg_number: data.reg_number, pan_number: data.pan_number, contact_no: data.contact_no,
+    fiscal_year: data.fiscal_year, face_value: data.face_value,
+    notice_dispatch_no: data.notice_dispatch_no, notice_date: data.notice_date,
+    board_meeting_date: data.board_meeting_date, board_meeting_time: data.board_meeting_time,
+    egm_date: data.egm_date, camis_dispatch_no: data.camis_dispatch_no, camis_app_date: data.camis_app_date,
+    chairperson_name: data.chairperson_name, chairperson_role: data.chairperson_role,
+    moa_aoa_clause_no: data.moa_aoa_clause_no, old_clause_text: data.old_clause_text,
+    new_clause_text: data.new_clause_text, amendment_reason: data.amendment_reason,
+    witness_1_name: data.witness_1_name, witness_1_address: data.witness_1_address,
+    witness_2_name: data.witness_2_name, witness_2_address: data.witness_2_address,
+    directors: data.directors.map(({ id: _id, ...r }) => r),
+    sellers: data.sellers.map(({ id: _id, ...r }) => r),
+    buyers: data.buyers.map(({ id: _id, ...r }) => r),
+    register: data.register.map(({ id: _id, ...r }) => r),
+    invest: data.invest.map(({ id: _id, ...r }) => r),
+    total_kitta_all: totals.total_kitta_all,
+    total_paid_all: totals.total_paid_all,
+    total_unpaid_all: totals.total_unpaid_all,
+    total_invest_amount: totals.total_invest_amount,
+  }), [data, totals]);
+
+  /* ── render the official master DOCX for live preview ─────── */
+  useEffect(() => {
+    if (!isMaster) return;
+    const seq = ++masterSeq.current;
+    const timer = window.setTimeout(async () => {
+      setMasterBusy(true);
+      setMasterError("");
+      try {
+        const preview = await fetchShareTransferPreviewAny(payload);
+        if (seq !== masterSeq.current) {
+          URL.revokeObjectURL(preview.url);
+          return;
+        }
+        if (preview.kind === "pdf") {
+          if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+          if (masterDocxUrlRef.current) { URL.revokeObjectURL(masterDocxUrlRef.current); masterDocxUrlRef.current = null; }
+          masterUrlRef.current = preview.url;
+          setMasterUrl(preview.url);
+          setMasterDocxUrl(null);
+        } else {
+          if (masterDocxUrlRef.current) URL.revokeObjectURL(masterDocxUrlRef.current);
+          if (masterUrlRef.current) { URL.revokeObjectURL(masterUrlRef.current); masterUrlRef.current = null; }
+          masterDocxUrlRef.current = preview.url;
+          setMasterDocxUrl(preview.url);
+          setMasterUrl(null);
+        }
+      } catch (e) {
+        if (seq !== masterSeq.current) return;
+        setMasterError(e instanceof Error ? e.message : "Preview failed");
+      } finally {
+        if (seq === masterSeq.current) setMasterBusy(false);
+      }
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [isMaster, masterSpec?.masterVersion, masterSpec?.r2Key, payload, previewRetry]);
+
+  useEffect(() => () => {
+    if (masterUrlRef.current) URL.revokeObjectURL(masterUrlRef.current);
+    if (masterDocxUrlRef.current) URL.revokeObjectURL(masterDocxUrlRef.current);
+  }, []);
+
   /* ── generate & download ──────────────────────────────────── */
   const generate = async () => {
     setShowErrors(true);
@@ -1149,31 +1345,6 @@ export default function ShareTransferDeed({
     }
     setBusy(true);
     try {
-      /* apiUrl() carries the sandbox gateway port (XTransformPort) and
-         readCsrfCookie() double-submits the session's CSRF token — the
-         same pattern the shared JSON client uses for mutations. */
-      const payload = {
-        company_name: data.company_name, registered_address: data.registered_address,
-        reg_number: data.reg_number, pan_number: data.pan_number, contact_no: data.contact_no,
-        fiscal_year: data.fiscal_year, face_value: data.face_value,
-        notice_dispatch_no: data.notice_dispatch_no, notice_date: data.notice_date,
-        board_meeting_date: data.board_meeting_date, board_meeting_time: data.board_meeting_time,
-        egm_date: data.egm_date, camis_dispatch_no: data.camis_dispatch_no, camis_app_date: data.camis_app_date,
-        chairperson_name: data.chairperson_name, chairperson_role: data.chairperson_role,
-        moa_aoa_clause_no: data.moa_aoa_clause_no, old_clause_text: data.old_clause_text,
-        new_clause_text: data.new_clause_text, amendment_reason: data.amendment_reason,
-        witness_1_name: data.witness_1_name, witness_1_address: data.witness_1_address,
-        witness_2_name: data.witness_2_name, witness_2_address: data.witness_2_address,
-        directors: data.directors.map(({ id: _id, ...r }) => r),
-        sellers: data.sellers.map(({ id: _id, ...r }) => r),
-        buyers: data.buyers.map(({ id: _id, ...r }) => r),
-        register: data.register.map(({ id: _id, ...r }) => r),
-        invest: data.invest.map(({ id: _id, ...r }) => r),
-        total_kitta_all: totals.total_kitta_all,
-        total_paid_all: totals.total_paid_all,
-        total_unpaid_all: totals.total_unpaid_all,
-        total_invest_amount: totals.total_invest_amount,
-      };
       const res = await fetch(apiUrl("/share-transfer-deed/generate"), {
         method: "POST",
         credentials: "include",
@@ -1351,6 +1522,45 @@ export default function ShareTransferDeed({
                     {p("एक भन्दा बढी शेयरधनी बेच्ने वा किन्ने भए प्रत्येक पक्षका लागि छुट्टै निवेदन र लिखत पृष्ठ स्वतः बन्छन् ।",
                       "More than one shareholder selling or buying? Individual applications and deed pages are auto-generated per party.")}
                   </p>
+                </Section>
+
+                {/* Import Company — auto-fill from the system records */}
+                <Section icon="building" title={p("कम्पनी आयात गर्नुहोस् (Import Company)", "Import Company")}
+                  sub={p("दर्ता भएको कम्पनी छान्नुहोस् — कम्पनीको नाम, दर्ता नं., PAN, ठेगाना, संचालक, शेयरधनी, साक्षी तथा बेच्ने/किन्ने पक्षको विवरण स्वतः भरिन्छ । सबै विवरण पछि सम्पादन गर्न मिल्छ ।", "Pick a registered company — the name, reg. no., PAN, addresses, directors, shareholders, witnesses and party details auto-fill. Everything stays editable.")}>
+                  {companiesQ.isLoading ? (
+                    <p className="text-[12px] text-[var(--ks-muted)]">{p("कम्पनीहरू लोड हुँदैछन्…", "Loading companies…")}</p>
+                  ) : companies.length > 0 ? (
+                    <>
+                      <select
+                        aria-label={p("कम्पनी छान्नुहोस्", "Select company")}
+                        value={selCompanyId}
+                        onChange={(e) => selectCompany(e.target.value)}
+                        className={cn(inputCls, "bg-[var(--panel)]")}
+                      >
+                        <option value="">{p("कम्पनी छान्नुहोस्…", "Choose a company…")}</option>
+                        {companies.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name_ne || c.name_en}{c.registration_no ? ` — ${c.registration_no}` : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {pendingImport && profileQ.isFetching && (
+                        <p className="text-[11px] text-[var(--ks-muted)]">{p("कम्पनीको विवरण लोड हुँदैछ…", "Loading company details…")}</p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-[12px] text-[var(--ks-muted)]">
+                      {p("कुनै सुरक्षित कम्पनी भेटिएन — तल म्यानुअल रूपमा भर्नुहोस्, वा ", "No saved companies found — fill manually below, or ")}
+                      <button type="button" onClick={() => navigate("/app/companies")} className="font-bold text-[var(--brand-fg)] underline underline-offset-2">
+                        {p("मेरा कम्पनीहरू", "My Companies")}
+                      </button>
+                      {p(" मा गएर थप्नुहोस् ।", " to add one.")}
+                    </p>
+                  )}
+                </Section>
+
+                <Section icon="building" title={p("कम्पनी, दर्ता तथा फाइलिङ विवरण", "Company, Registration & Filing Metadata")}
+                  sub={p("लेटरहेड, डिस्प्याच लाइन तथा बैठक/विशेष सभा मिति यहाँबाट तय हुन्छन् ।", "Feeds the letterheads, dispatch lines and the meeting/EGM dates.")}>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={p("कम्पनीको नाम", "Company name")} required>
                       <Txt k="company_name" ph="नेहा टेक प्रा. लि." />
@@ -1822,8 +2032,65 @@ export default function ShareTransferDeed({
                 <Icon n="eye" className="h-4 w-4 text-[var(--brand-fg)]" />
                 {p("पूर्वावलोकन (असली छपाई जस्तै)", "Live preview (as printed)")}
               </p>
-              <Badge tone="muted">{`A4 · Kalimati ×${devDigit(paperCount)}`}</Badge>
+              {isMaster ? (
+                <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-fg)]">
+                  <Icon n="landmark" className="h-3.5 w-3.5" />
+                  {p("आधिकारिक ढाँचा", "Official form")} · v{masterSpec?.masterVersion ?? "1.0"}
+                </span>
+              ) : (
+                <Badge tone="muted">{`A4 · Kalimati ×${devDigit(paperCount)}`}</Badge>
+              )}
             </div>
+
+            {isMaster ? (
+              <Card className="flex h-[72vh] flex-col p-2 xl:h-[calc(100vh-10.5rem)] xl:min-h-[540px]">
+                {masterUrl ? (
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <PdfCanvasPreview
+                      url={masterUrl}
+                      title={p("शेयर हस्तान्तरण लिखत प्याक", "Share Transfer Deed Pack")}
+                    />
+                  </div>
+                ) : masterDocxUrl ? (
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <DocxCanvasPreview
+                      url={masterDocxUrl}
+                      title={p("शेयर हस्तान्तरण लिखत प्याक", "Share Transfer Deed Pack")}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--ks-muted)_8%,transparent)] px-6 py-10 text-center">
+                    {masterError ? (
+                      <>
+                        <Icon n="warn" className="h-5 w-5 text-[var(--warn-fg)]" />
+                        <p className="text-[12px] font-semibold text-[var(--crimson-fg)]">{masterError}</p>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewRetry((n) => n + 1)}
+                          className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                        >
+                          {p("पुनः प्रयास गर्नुहोस्", "Try again")}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {masterBusy ? (
+                          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--line-strong)] border-t-[var(--brand)]" />
+                        ) : (
+                          <Icon n="landmark" className="h-5 w-5 text-[var(--brand-fg)]" />
+                        )}
+                        <p className="text-[12px] text-[var(--ks-muted)]">
+                          {masterBusy
+                            ? p("मूल ढाँचाबाट पूर्वावलोकन बनाइँदै…", "Rendering preview from the official form…")
+                            : p("विवरण भर्दा मूल ढाँचाको पूर्वावलोकन यहाँ देखिन्छ।", "Fill the details — the official form preview appears here.")}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+              </Card>
+            ) : (
+              <>
 
             {/* zoom & screen-fit controls */}
             <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-1.5">
@@ -1882,6 +2149,8 @@ export default function ShareTransferDeed({
               {p("ब्राउजरले Kalimati नभएका ठाउँमा नेपाली फन्ट देखाउँछ — डाउनलोड गरिएको .docx भने Kalimati फन्टमै खोलिन्छ ।",
                 "The browser falls back to a Devanagari font if Kalimati is absent — the downloaded .docx always carries Kalimati.")}
             </p>
+              </>
+            )}
             {/* generated result card */}
             {result && (
               <Card className="p-4" grad>

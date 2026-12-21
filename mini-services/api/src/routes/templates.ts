@@ -166,6 +166,8 @@ templates.get('/:id', async (c) => {
   if (!row) throw new AppError('NOT_FOUND', 'Template not found');
 
   const versionNoParam = c.req.query('version');
+  const publishedParam = c.req.query('published');
+  const wantPublished = publishedParam === '1' || publishedParam === 'true';
   const versions = (
     await c.env.DB
       .prepare('SELECT * FROM document_template_versions WHERE template_id = ? ORDER BY version_no DESC')
@@ -173,9 +175,15 @@ templates.get('/:id', async (c) => {
       .all<VersionRow>()
   ).results;
 
+  /* ?published=1 (public preview / editor / generator views) resolves
+     the latest APPROVED version so a newer draft cannot shadow the
+     published template; admin console keeps the latest non-archived
+     version (including drafts under review). */
   const current = versionNoParam
     ? versions.find((v) => v.version_no === Number(versionNoParam))
-    : versions.find((v) => v.status !== 'archived') ?? versions[0];
+    : wantPublished
+      ? versions.find((v) => v.status === 'approved') ?? versions.find((v) => v.status !== 'archived') ?? versions[0]
+      : versions.find((v) => v.status !== 'archived') ?? versions[0];
   if (!current) throw new AppError('NOT_FOUND', 'Template version not found');
 
   /* the old shape exposed fields[] rows; Phase 4 specs carry fields
@@ -390,6 +398,24 @@ templates.post('/:id/status', requireAuth, requireRole('admin'), async (c) => {
   params.push(current.id);
 
   await db.prepare(`UPDATE document_template_versions SET ${sets.join(', ')} WHERE id = ?`).bind(...params).run();
+
+  /* keep the template header in sync: current_version_no points at
+     the latest approved version (falling back to the latest active
+     one), and updated_at records the lifecycle change. Without this
+     an approval left document_templates.current_version_no stale. */
+  const active = await db
+    .prepare(
+      `SELECT version_no FROM document_template_versions
+        WHERE template_id = ? AND status != 'archived'
+        ORDER BY (status = 'approved') DESC, version_no DESC LIMIT 1`
+    )
+    .bind(tpl.id)
+    .first<{ version_no: number }>();
+  await db
+    .prepare('UPDATE document_templates SET current_version_no = COALESCE(?, current_version_no), updated_at = ? WHERE id = ?')
+    .bind(active?.version_no ?? null, now, tpl.id)
+    .run();
+
   return ok(c, { template_id: tpl.id, version_no: current.version_no, status: body.status, changed_at: now });
 });
 
@@ -536,19 +562,39 @@ templates.post('/:id/master-docx', requireAuth, requireRole('admin'), async (c) 
 
   const { spec } = await loadCurrentSpec(db, template.id);
   const config = spec.masterDocx;
-  if (!config) throw new AppError('VALIDATION_ERROR', 'This template is not a master-DOCX template (update the spec first)');
 
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   /* validate the uploaded file against the bindings BEFORE storing */
-  const { readMasterDocumentXml, validateMasterBindings, sha256Hex } = await import('../lib/engine/master-docx');
+  const { readMasterDocumentXml, validateMasterBindings, sha256Hex, derivePlaceholderBindings, mergePlaceholderBindings } = await import('../lib/engine/master-docx');
   let masterXml: string;
   try {
     masterXml = readMasterDocumentXml(bytes);
   } catch (error) {
     throw new AppError('VALIDATION_ERROR', 'The uploaded file is not a valid DOCX', { details: [String(error)] });
   }
-  const missing = validateMasterBindings(masterXml, config.bindings);
+
+  /* templates without a masterDocx config yet can attach their first
+     master here: every {{placeholder}} token in the file becomes a
+     single-value binding (editable later in JSON mode). For later
+     uploads, merge any NEW placeholders the updated file introduces
+     into the existing binding list so they render instead of staying
+     literal in the output. */
+  let bindings;
+  let bindingsCreated = 0;
+  if (config) {
+    const merged = mergePlaceholderBindings(masterXml, config.bindings);
+    bindings = merged.bindings;
+    bindingsCreated = merged.added.length;
+  } else {
+    bindings = derivePlaceholderBindings(masterXml);
+    bindingsCreated = bindings.length;
+    if (bindings.length === 0) {
+      throw new AppError('VALIDATION_ERROR', 'No {{placeholder}} tokens were found in this DOCX — add at least one placeholder (e.g. {{company_name}}) before attaching it as a master file');
+    }
+  }
+
+  const missing = validateMasterBindings(masterXml, bindings);
   if (missing.length > 0) {
     throw new AppError('VALIDATION_ERROR', 'The uploaded DOCX does not contain the bound placeholder texts — nothing was stored', {
       details: missing.map((token) => `Binding "${token}" text not found`)
@@ -580,11 +626,12 @@ templates.post('/:id/master-docx', requireAuth, requireRole('admin'), async (c) 
   const newSpec = {
     ...spec,
     masterDocx: {
-      ...config,
+      ...(config ?? { masterVersion: '1.0', bindings }),
       r2Key: masterKey,
       referenceR2Key: referenceKey,
-      masterVersion: config.masterVersion,
-      sha256: await sha256Hex(bytes)
+      masterVersion: config?.masterVersion ?? '1.0',
+      sha256: await sha256Hex(bytes),
+      bindings
     }
   };
   const specJson = JSON.stringify(newSpec);
@@ -606,6 +653,7 @@ templates.post('/:id/master-docx', requireAuth, requireRole('admin'), async (c) 
     status: 'draft',
     master_r2_key: masterKey,
     reference_r2_key: referenceKey ?? null,
+    bindings_created: bindingsCreated,
     message: 'Master DOCX stored on a new DRAFT version — review and approve it to publish'
   }, null, 201);
 });

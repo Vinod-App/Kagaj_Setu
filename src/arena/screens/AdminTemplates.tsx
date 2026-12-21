@@ -199,6 +199,15 @@ function TemplateEditor({ code, onClose }: { code: string; onClose: () => void }
     setDirty(true);
   };
 
+  const refreshDetail = async () => {
+    const result = await detailQ.refetch();
+    if (result.data) {
+      setSpec(structuredClone(result.data.spec));
+      setJsonText(JSON.stringify(result.data.spec, null, 2));
+      setDirty(false);
+    }
+  };
+
   const save = async () => {
     let toSave: TemplateSpec = spec;
     if (jsonMode) {
@@ -233,7 +242,7 @@ function TemplateEditor({ code, onClose }: { code: string; onClose: () => void }
       {/* tabs */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {([
-          ...(spec.masterDocx ? [["master", p("मूल फाइल", "Master file")] as ["master", string]] : []),
+          ["master", p("मूल फाइल", "Master file")],
           ["fields", p("फिल्ड", "Fields")],
           ["layout", p("लेआउट", "Layout")],
           ["page", p("पृष्ठ तथा मूल्य", "Page & Pricing")],
@@ -259,7 +268,7 @@ function TemplateEditor({ code, onClose }: { code: string; onClose: () => void }
         ) : tab === "page" ? (
           <PageTab spec={spec} mutate={mutate} />
         ) : tab === "master" ? (
-          <MasterFileTab code={code} spec={spec} detailRefetch={() => void detailQ.refetch()} />
+          <MasterFileTab code={code} spec={spec} detailRefetch={refreshDetail} />
         ) : (
           <VersionsTab code={code} detail={detail} />
         )}
@@ -281,7 +290,7 @@ function TemplateEditor({ code, onClose }: { code: string; onClose: () => void }
 }
 
 /* ── Master file tab (official master-DOCX templates) ────────── */
-function MasterFileTab({ code, spec, detailRefetch }: { code: string; spec: TemplateSpec; detailRefetch: () => void }) {
+function MasterFileTab({ code, spec, detailRefetch }: { code: string; spec: TemplateSpec; detailRefetch: () => Promise<void> }) {
   const { p, lang, toast } = useApp();
   const master = spec.masterDocx;
   const uploadMut = useUploadMasterDocx();
@@ -290,8 +299,6 @@ function MasterFileTab({ code, spec, detailRefetch }: { code: string; spec: Temp
   const [testResult, setTestResult] = useState<MasterTestGenerateResult | null>(null);
   const [busyRef, setBusyRef] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  if (!master) return null;
 
   const openReference = async () => {
     setBusyRef(true);
@@ -329,6 +336,72 @@ function MasterFileTab({ code, spec, detailRefetch }: { code: string; spec: Temp
     a.remove();
     setTimeout(() => URL.revokeObjectURL(href), 4000);
   };
+
+  const uploadFile = async (file: File) => {
+    try {
+      const r = await uploadMut.mutateAsync({ code, file, changelog: changelog || undefined });
+      await detailRefetch();
+      setChangelog("");
+      setTestResult(null);
+      toast(
+        r.bindings_created
+          ? p(`मूल फाइल सुरक्षित — ${r.bindings_created} बाइन्डिङ स्वतः बन्यो — मस्यौदा v${r.version_no} समीक्षाका लागि तयार`,
+              `Master stored — ${r.bindings_created} bindings created automatically — draft v${r.version_no} ready for review`)
+          : p(`मूल फाइल सुरक्षित — मस्यौदा v${r.version_no} समीक्षाका लागि तयार`,
+              `Master stored — draft v${r.version_no} ready for review`),
+        "ok"
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : p("अपलोड असफल", "Upload failed"), "warn");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const uploadPanel = (
+    <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--panel)] p-4">
+      <p className="text-[12.5px] font-extrabold text-[var(--ink)]">
+        {master ? p("अद्यावधिक मूल फाइल अपलोड", "Upload updated master DOCX") : p("मूल फाइल अपलोड गर्नुहोस्", "Upload master DOCX")}
+      </p>
+      <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--ks-muted)]">
+        {master
+          ? p("अपलोड गर्नुअघि बाइन्डिङ पाठहरू सर्भरमै रुजु हुन्छन्; नयाँ फाइल नयाँ मस्यौदा संस्करणमा जोडिन्छ (इतिहास सुरक्षित रहन्छ)।",
+              "The server validates every binding text BEFORE storing; the file attaches to a new DRAFT version (history is preserved).")
+          : p("यो ढाँचामा अहिले मूल DOCX जोडिएको छैन। {{placeholder}} भएको गतिशील .docx अपलोड गर्नुहोस् — प्रत्येक प्लेसहोल्डर स्वतः बाइन्डिङ बन्छ र फाइल नयाँ मस्यौदा संस्करणमा सुरक्षित हुन्छ।",
+              "No master DOCX is attached yet. Upload a dynamic .docx containing {{placeholder}} tokens — every token becomes a binding automatically and the file is stored on a new DRAFT version.")}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <input ref={fileRef} type="file" accept=".docx" className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void uploadFile(file);
+          }} />
+        <input className={cn(inputCls, "max-w-[240px] flex-1")} placeholder={p("परिवर्तन टिपोट", "Changelog")} value={changelog} onChange={(e) => setChangelog(e.target.value)} />
+        <Btn size="sm" variant="primary" icon="upload" disabled={uploadMut.isPending} onClick={() => fileRef.current?.click()}>
+          {uploadMut.isPending ? p("अपलोड गर्दै…", "Uploading…") : p("DOCX छान्नुहोस्", "Choose .docx")}
+        </Btn>
+      </div>
+    </div>
+  );
+
+  if (!master) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4">
+          <p className="flex flex-wrap items-center gap-2 text-[13px] font-extrabold text-[var(--ink)]">
+            <Icon n="landmark" className="h-4 w-4 text-[var(--admin-fg)]" />
+            {p("आधिकारिक सरकारी ढाँचा", "Official government form")}
+            <Badge tone="warn">{p("मूल फाइल छैन", "No master yet")}</Badge>
+          </p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--ks-muted)]">
+            {p("यो ढाँचामा मूल DOCX फाइल जोडिएको छैन। पहिलो मूल फाइल अपलोड गरेपछि यहाँ डाउनलोड, सन्दर्भ PDF, परीक्षण र बाइन्डिङ विवरण उपलब्ध हुनेछन्।",
+               "No master DOCX is attached to this template yet. Upload the first master file below — download, reference PDF, test generation and the bindings table will appear here.")}
+          </p>
+        </div>
+        {uploadPanel}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -439,34 +512,7 @@ function MasterFileTab({ code, spec, detailRefetch }: { code: string; spec: Temp
       </div>
 
       {/* upload updated master */}
-      <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--panel)] p-4">
-        <p className="text-[12.5px] font-extrabold text-[var(--ink)]">{p("अद्यावधिक मूल फाइल अपलोड", "Upload updated master DOCX")}</p>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--ks-muted)]">
-          {p("अपलोड गर्नुअघि बाइन्डिङ पाठहरू सर्भरमै रुजु हुन्छन्; नयाँ फाइल नयाँ मस्यौदा संस्करणमा जोडिन्छ (इतिहास सुरक्षित रहन्छ)।",
-             "The server validates every binding text BEFORE storing; the file attaches to a new DRAFT version (history is preserved).")}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input ref={fileRef} type="file" accept=".docx" className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              try {
-                const r = await uploadMut.mutateAsync({ code, file, changelog: changelog || undefined });
-                toast(p(`मूल फाइल सुरक्षित — मस्यौदा v${r.version_no} समीक्षाका लागि तयार`, `Master stored — draft v${r.version_no} ready for review`), "ok");
-                setChangelog("");
-                detailRefetch();
-              } catch (err) {
-                toast(err instanceof Error ? err.message : p("अपलोड असफल", "Upload failed"), "warn");
-              } finally {
-                if (fileRef.current) fileRef.current.value = "";
-            }
-            }} />
-          <input className={cn(inputCls, "max-w-[240px] flex-1")} placeholder={p("परिवर्तन टिपोट", "Changelog")} value={changelog} onChange={(e) => setChangelog(e.target.value)} />
-          <Btn size="sm" variant="primary" icon="upload" disabled={uploadMut.isPending} onClick={() => fileRef.current?.click()}>
-            {uploadMut.isPending ? p("अपलोड गर्दै…", "Uploading…") : p("DOCX छान्नुहोस्", "Choose .docx")}
-          </Btn>
-        </div>
-      </div>
+      {uploadPanel}
     </div>
   );
 }

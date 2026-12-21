@@ -40,11 +40,15 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../types';
 import { ok } from '../lib/response';
+import { AppError } from '../lib/errors';
 import {
   buildShareTransferDocx,
   shareTransferFileName,
   type ShareTransferPayload
 } from '../lib/engine/share-transfer-docx';
+import { coerceShareTransferPayload, shareTransferToMasterData } from '../lib/engine/share-transfer-master';
+import { loadTemplate, renderMasterForDocument } from '../lib/engine/service';
+import { convertDocxToPdf } from '../lib/engine/docxpdf-registry';
 import { requireAuth } from '../lib/auth';
 import { openServiceGenerationGate } from '../lib/service-generation-gate';
 
@@ -175,6 +179,68 @@ shareTransferRoutes.get('/', (c) =>
   })
 );
 
+/* ── official master DOCX integration ────────────────────────────
+   Once the Admin Console attaches & approves a master DOCX for the
+   share-transfer template, both the public live preview and the
+   generated pack render FROM that master (mapping the dedicated
+   form payload onto the master's placeholder keys). When no master
+   is configured the original self-contained renderer is kept. */
+
+async function loadShareTransferMaster(db: import('../types').D1Database) {
+  try {
+    const template = await loadTemplate(db, 'share-transfer');
+    /* only an APPROVED (published) version may drive public previews
+       and generation; drafts stay in the Admin Console */
+    return template.spec.masterDocx && template.status === 'approved' ? template : null;
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'NOT_FOUND') return null;
+    throw error;
+  }
+}
+
+async function renderFromMaster(
+  env: AppEnv['Bindings'],
+  payload: ShareTransferPayload
+): Promise<Uint8Array | null> {
+  const template = await loadShareTransferMaster(env.DB);
+  if (!template) return null;
+  const data = shareTransferToMasterData(payload);
+  const { docx } = await renderMasterForDocument(env.DB, env.BUCKET, template, data, { fillMissingBindings: '………', mergePlaceholderBindings: true });
+  return docx;
+}
+
+/* Live preview (official master DOCX → PDF) — nothing persisted. */
+shareTransferRoutes.post('/preview-file', requireAuth, async (c) => {
+  const raw = await c.req.json().catch(() => ({}));
+  const template = await loadShareTransferMaster(c.env.DB);
+  if (!template) throw new AppError('NOT_FOUND', 'Share Transfer master template is not configured');
+  const payload = coerceShareTransferPayload(raw);
+  const data = shareTransferToMasterData(payload);
+  const { docx } = await renderMasterForDocument(c.env.DB, c.env.BUCKET, template, data, { fillMissingBindings: '………', mergePlaceholderBindings: true });
+  const pdf = await convertDocxToPdf(docx, c.env);
+  return c.body(pdf.buffer as ArrayBuffer, 200, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': 'inline; filename="share-transfer-preview.pdf"',
+    'Cache-Control': 'no-store'
+  });
+});
+
+/* Live preview fallback when the runtime has no PDF bridge (Workers
+   Free): returns the rendered master DOCX for the in-browser viewer. */
+shareTransferRoutes.post('/preview-docx', requireAuth, async (c) => {
+  const raw = await c.req.json().catch(() => ({}));
+  const template = await loadShareTransferMaster(c.env.DB);
+  if (!template) throw new AppError('NOT_FOUND', 'Share Transfer master template is not configured');
+  const payload = coerceShareTransferPayload(raw);
+  const data = shareTransferToMasterData(payload);
+  const { docx } = await renderMasterForDocument(c.env.DB, c.env.BUCKET, template, data, { fillMissingBindings: '………', mergePlaceholderBindings: true });
+  return c.body(docx.buffer as ArrayBuffer, 200, {
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'Content-Disposition': 'inline; filename="share-transfer-preview.docx"',
+    'Cache-Control': 'no-store'
+  });
+});
+
 /* ── the auto-generator endpoint ─────────────────────────────── */
 shareTransferRoutes.post('/generate', requireAuth, async (c) => {
   const json = await c.req.json().catch(() => null);
@@ -212,7 +278,8 @@ shareTransferRoutes.post('/generate', requireAuth, async (c) => {
   const gate = await openServiceGenerationGate(c, 'share-transfer');
   let bytes: Uint8Array;
   try {
-    bytes = await gate.markBytes(await buildShareTransferDocx(payload));
+    const fromMaster = await renderFromMaster(c.env, payload);
+    bytes = await gate.markBytes(fromMaster ?? (await buildShareTransferDocx(payload)));
     await gate.finish();
   } catch (e) {
     await gate.fail();

@@ -32,6 +32,7 @@ import { runApplicationSeed } from '../src/db/seed-application';
 import { runAddressChangeSeed } from '../src/db/seed-address-change';
 import { runNameChangeSeed } from '../src/db/seed-name-change';
 import { runCapitalChangeSeed } from '../src/db/seed-capital-change';
+import { runShareTransferSeed } from '../src/db/seed-share-transfer';
 import { runPratiLipiSeed } from '../src/db/seed-prati-lipi';
 import { runDeclarationSeed } from '../src/db/seed-declaration';
 import { runAgmMinuteSeed } from '../src/db/seed-agm-minute';
@@ -262,6 +263,7 @@ async function main(): Promise<void> {
     await step('runAddressChangeSeed:', () => runAddressChangeSeed(db, bucket));
     await step('runNameChangeSeed:', () => runNameChangeSeed(db, bucket));
     await step('runCapitalChangeSeed:', () => runCapitalChangeSeed(db, bucket));
+    await step('runShareTransferSeed:', () => runShareTransferSeed(db, bucket));
     await step('runPratiLipiSeed:', () => runPratiLipiSeed(db, bucket));
     await step('runDeclarationSeed:', () => runDeclarationSeed(db, bucket));
     await step('runAgmMinuteSeed:', () => runAgmMinuteSeed(db, bucket));

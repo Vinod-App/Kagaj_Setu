@@ -26,7 +26,7 @@ import { validateFormData } from './validate';
 import { allocateDocumentNumber } from './numbering';
 import { adToBs, todayBs, bsFiscalYear } from './nepali';
 import { pdfAvailable, renderPdf } from './pdf-registry';
-import { renderMasterDocx, sha256Hex, expandFiscalYearVariants, mergeRenderedDocxs } from './master-docx';
+import { renderMasterDocx, sha256Hex, expandFiscalYearVariants, mergeRenderedDocxs, readMasterDocumentXml, mergePlaceholderBindings } from './master-docx';
 import { convertDocxToPdf, hasDocxPdfRenderer } from './docxpdf-registry';
 import { injectDocxTextWatermark } from './watermark';
 
@@ -56,12 +56,18 @@ export async function loadTemplate(
         .prepare('SELECT version_no, status, body_template_json FROM document_template_versions WHERE template_id = ? AND version_no = ?')
         .bind(template.id, versionNo)
         .first<{ version_no: number; status: string; body_template_json: string | null }>()
-    : (
-        await db
-          .prepare("SELECT version_no, status, body_template_json FROM document_template_versions WHERE template_id = ? AND status != 'archived' ORDER BY version_no DESC LIMIT 1")
-          .bind(template.id)
-          .all<{ version_no: number; status: string; body_template_json: string | null }>()
-      ).results[0] ?? null;
+    : await db
+        /* Prefer the latest APPROVED version so a newer draft under
+           review never shadows the published template in public
+           previews / generation. Fall back to the latest active
+           version when nothing has been approved yet. */
+        .prepare(
+          `SELECT version_no, status, body_template_json FROM document_template_versions
+            WHERE template_id = ? AND status != 'archived'
+            ORDER BY (status = 'approved') DESC, version_no DESC LIMIT 1`
+        )
+        .bind(template.id)
+        .first<{ version_no: number; status: string; body_template_json: string | null }>();
 
   if (!version) throw new AppError('NOT_FOUND', `No active version for template '${key}'`);
   const rawSpec = parseJson<Record<string, unknown>>(version.body_template_json ?? '{}', {});
@@ -153,29 +159,83 @@ export async function loadMasterTemplateBytes(bucket: R2Bucket, config: MasterDo
   return bytes;
 }
 
+/**
+ * Load the master DOCX and merge bindings for any placeholder tokens
+ * present in the file but missing from the stored config (e.g. a
+ * placeholder added by a newer upload that reused an older binding
+ * list). Keeps rendering robust on existing stored template versions.
+ */
+async function loadMergedMaster(
+  bucket: R2Bucket,
+  config: MasterDocxConfig,
+  mergePlaceholders: boolean
+): Promise<{ config: MasterDocxConfig; bytes: Uint8Array }> {
+  const bytes = await loadMasterTemplateBytes(bucket, config);
+  if (!mergePlaceholders) return { config, bytes };
+  const xml = readMasterDocumentXml(bytes);
+  const merged = mergePlaceholderBindings(xml, config.bindings);
+  /* Runtime-merged bindings stay OPTIONAL: they were not part of the
+     reviewed config, so an empty value keeps the original Word text
+     (the historical behaviour) instead of failing an unrelated
+     template's generation. Dedicated packs (Share Transfer) map every
+     placeholder and pass fillMissingBindings for full coverage. */
+  const added = merged.added.map((b) => ({ ...b, optional: true }));
+  const effective = added.length > 0 ? { ...config, bindings: [...config.bindings, ...added] } : config;
+  return { config: effective, bytes };
+}
+
+/** Share-Transfer-specific render options: its dedicated pack maps the
+ *  form onto every master placeholder, so enabling runtime binding
+ *  merge + blank fallbacks keeps every stored version renderable. */
+function masterRenderOptions(template: LoadedTemplate): { mergePlaceholderBindings?: boolean; fillMissingBindings?: string } | undefined {
+  return template.code === 'share-transfer'
+    ? { mergePlaceholderBindings: true, fillMissingBindings: '………' }
+    : undefined;
+}
+
+/** Fill every single-value binding field that has no value with a
+ *  fallback (the legacy pack printed "………" for blank fields), so a
+ *  master that introduces a placeholder the caller's mapper does not
+ *  know yet still renders instead of throwing VALIDATION_ERROR. */
+function fillMissingBindingValues(config: MasterDocxConfig, formData: FormData, fallback: string): FormData {
+  const out: FormData = { ...formData };
+  for (const b of config.bindings) {
+    if (b.repeatMode !== 'none') continue;
+    const v = out[b.fromField];
+    if (v === undefined || v === null || String(v).trim() === '') out[b.fromField] = fallback;
+  }
+  return out;
+}
+
 /** Render the official DOCX for a document's current form data.
- *  Used by generation, preview and the admin test-generator. */
+ *  Used by generation, preview and the admin test-generator.
+ *  `opts.fillMissingBindings` substitutes a fallback for empty
+ *  single-value fields (tolerant previews / dedicated packs). */
 export async function renderMasterForDocument(
   db: D1Database,
   bucket: R2Bucket,
   template: LoadedTemplate,
-  formData: FormData
+  formData: FormData,
+  opts?: { fillMissingBindings?: string; mergePlaceholderBindings?: boolean }
 ): Promise<{ docx: Uint8Array; replacements: { token: string; from: string; to: string }[]; founderCount: number }> {
   const config = template.spec.masterDocx;
   if (!config) throw new AppError('INTERNAL_ERROR', 'renderMasterForDocument called for a non-master template');
-  const masterBytes = await loadMasterTemplateBytes(bucket, config);
+  const { config: effectiveConfig, bytes: masterBytes } = await loadMergedMaster(bucket, config, opts?.mergePlaceholderBindings === true);
+  const data = opts?.fillMissingBindings
+    ? fillMissingBindingValues(effectiveConfig, formData, opts.fillMissingBindings)
+    : formData;
   /* multi-fiscal-year packs (Board Meeting Minute): render the pack
      once per selected year and compile into ONE Word file */
-  const variants = expandFiscalYearVariants(formData, template.spec);
+  const variants = expandFiscalYearVariants(data, template.spec);
   if (variants.length === 1) {
-    const result = renderMasterDocx(masterBytes, config, variants[0], template.spec);
+    const result = renderMasterDocx(masterBytes, effectiveConfig, variants[0], template.spec);
     return { docx: result.bytes, replacements: result.replacements, founderCount: result.founderCount };
   }
   const parts: Uint8Array[] = [];
   const replacements: { token: string; from: string; to: string }[] = [];
   let founderCount = 0;
   for (const variant of variants) {
-    const result = renderMasterDocx(masterBytes, config, variant, template.spec);
+    const result = renderMasterDocx(masterBytes, effectiveConfig, variant, template.spec);
     parts.push(result.bytes);
     replacements.push(...result.replacements);
     founderCount += result.founderCount;
@@ -312,14 +372,14 @@ export async function generateDocumentFiles(
   const master = template.spec.masterDocx ?? null;
   let masterDocx: Uint8Array | null = null;
   if (master) {
-    const masterBytes = await loadMasterTemplateBytes(bucket, master);
+    const { config: masterConfig, bytes: masterBytes } = await loadMergedMaster(bucket, master, template.code === 'share-transfer');
     if (fyVariants.length === 1) {
-      masterDocx = renderMasterDocx(masterBytes, master, fyVariants[0], template.spec).bytes;
+      masterDocx = renderMasterDocx(masterBytes, masterConfig, fyVariants[0], template.spec).bytes;
     } else {
       /* one compiled Word file: the full pack repeated per fiscal
          year, page-break separated (PDF converts from this DOCX) */
       masterDocx = mergeRenderedDocxs(
-        fyVariants.map((variant) => renderMasterDocx(masterBytes, master, variant, template.spec).bytes)
+        fyVariants.map((variant) => renderMasterDocx(masterBytes, masterConfig, variant, template.spec).bytes)
       );
     }
   }
@@ -521,7 +581,7 @@ export async function renderMasterPreviewPdf(
     formData = parseJson<FormData>(versionRow?.field_data_json ?? '{}', {});
   }
 
-  const { docx } = await renderMasterForDocument(db, bucket, template, formData);
+  const { docx } = await renderMasterForDocument(db, bucket, template, formData, masterRenderOptions(template));
   return convertDocxToPdf(docx, pdfEnv);
 }
 
@@ -555,7 +615,7 @@ export async function renderMasterPreviewDocx(
     formData = parseJson<FormData>(versionRow?.field_data_json ?? '{}', {});
   }
 
-  const { docx } = await renderMasterForDocument(db, bucket, template, formData);
+  const { docx } = await renderMasterForDocument(db, bucket, template, formData, masterRenderOptions(template));
   return docx;
 }
 

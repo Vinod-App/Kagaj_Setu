@@ -1326,6 +1326,70 @@ export function mergeRenderedDocxs(parts: Uint8Array[]): Uint8Array {
   return zipSync(out, { level: 6 });
 }
 
+/**
+ * Derive single-value bindings for every distinct {{placeholder}} token
+ * found in the master XML. Used when a master DOCX is first attached to a
+ * template that had no masterDocx config yet (admin upload flow) and by
+ * the master seed for templates whose config is generated from the file.
+ * Handles tokens split across Word runs (the whole document text is
+ * searched run-aware) and always returns at least the tokens present.
+ */
+export function derivePlaceholderBindings(masterXml: string): MasterBinding[] {
+  const nodes = collectTNodes(masterXml);
+  const text = nodes.map((n) => n.text).join('');
+  const seen = new Set<string>();
+  const bindings: MasterBinding[] = [];
+  const re = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const find = m[0];
+    if (seen.has(find)) continue;
+    seen.add(find);
+    const raw = m[1];
+    const fromField = raw.toLowerCase();
+    let token = raw.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+    if (bindings.some((b) => b.token === token)) {
+      let n = 2;
+      while (bindings.some((b) => b.token === `${token}_${n}`)) n++;
+      token = `${token}_${n}`;
+    }
+    bindings.push({
+      token,
+      find,
+      fromField,
+      valueTransform: 'none',
+      occurrences: 'all',
+      optional: false,
+      repeatMode: 'none',
+      repeatHeaderOnOverflow: true
+    });
+  }
+  return bindings;
+}
+
+/**
+ * Merge any {{placeholder}} tokens present in the master file but not yet
+ * covered by the configured bindings. Older uploads reused the previous
+ * binding list, so a newly added placeholder (for example
+ * {{buy_app_date}}) had no binding and stayed literal in the rendered
+ * output. A token counts as covered when its literal text appears inside
+ * ANY existing binding's `find` string — composite bindings (e.g. the
+ * capital words sentence) contain several placeholders in one find text
+ * and already replace them together.
+ */
+export function mergePlaceholderBindings(
+  masterXml: string,
+  existing: MasterBinding[]
+): { bindings: MasterBinding[]; added: MasterBinding[] } {
+  const derived = derivePlaceholderBindings(masterXml);
+  const coveredFinds = existing.map((b) => b.find);
+  const added = derived.filter((d) => !coveredFinds.some((find) => find.includes(d.find)));
+  return {
+    bindings: added.length > 0 ? [...existing, ...added] : existing,
+    added
+  };
+}
+
 /** Convenience: unzip + document.xml as text (admin tooling/tests). */
 export function readMasterDocumentXml(masterBytes: Uint8Array): string {
   const files = unzipSync(masterBytes);

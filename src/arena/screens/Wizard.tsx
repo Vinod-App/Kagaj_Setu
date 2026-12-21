@@ -1391,7 +1391,7 @@ export default function Wizard() {
       : candidates.find((x) => !x.code.endsWith("-single"));
     return (match ?? candidates[0]).code ?? null;
   }, [templates, serviceDetail.data, data.entity_mode, data.declaration_type, data.minute_type, data.capital_format, svc?.slug]);
-  const { data: templateDetail } = useTemplate(templateCode);
+  const { data: templateDetail } = useTemplate(templateCode, { published: true });
   const spec: TemplateSpec | null = templateDetail?.spec ?? null;
   /* Official master-DOCX template: documents render FROM the original
      government Word file — the preview is the server-rendered official

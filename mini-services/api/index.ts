@@ -40,6 +40,7 @@ import { runApplicationSeed } from './src/db/seed-application';
 import { runAddressChangeSeed } from './src/db/seed-address-change';
 import { runNameChangeSeed } from './src/db/seed-name-change';
 import { runCapitalChangeSeed } from './src/db/seed-capital-change';
+import { runShareTransferSeed } from './src/db/seed-share-transfer';
 import { runPratiLipiSeed } from './src/db/seed-prati-lipi';
 import { runDeclarationSeed } from './src/db/seed-declaration';
 import { runAgmMinuteSeed } from './src/db/seed-agm-minute';
@@ -243,6 +244,19 @@ async function main(): Promise<void> {
     logLine(capReport.published ? 'info' : 'debug', { message: 'capital-change master seed', ...capReport }, logLevel);
   } catch (error) {
     logLine('error', { message: 'capital-change master seed failed', error: String(error) }, logLevel);
+  }
+
+  /* 2m-2 ── शेयर हस्तान्तरण (Share Transfer Deed) master — attach
+     the CAMIS Share Purchase & Sale dynamic Word template to the
+     existing share-transfer template so the Admin Console master-file
+     tab (download / reference / test-generate / bindings / upload)
+     is available. Bindings are derived from the file's placeholders;
+     an existing (or admin-uploaded) master is never overwritten. */
+  try {
+    const shareTransferReport = await runShareTransferSeed(db, bucket);
+    logLine(shareTransferReport.published ? 'info' : 'debug', { message: 'share-transfer master seed', ...shareTransferReport }, logLevel);
+  } catch (error) {
+    logLine('error', { message: 'share-transfer master seed failed', error: String(error) }, logLevel);
   }
 
   /* 2n ── प्रमाणित प्रतिलिपि (Certified Copy) master

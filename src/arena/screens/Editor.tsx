@@ -61,7 +61,7 @@ export default function Editor() {
   const { data: files } = useDocumentFiles(docId);
 
   /* ── master-DOCX detection: the template spec carries masterDocx ── */
-  const tplQ = useTemplate(doc?.template?.code ?? null);
+  const tplQ = useTemplate(doc?.template?.code ?? null, { published: true });
   const spec = tplQ.data?.spec ?? null;
   const isMaster = !!spec?.masterDocx;
 
