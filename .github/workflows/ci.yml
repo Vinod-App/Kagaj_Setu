@@ -30,7 +30,11 @@ jobs:
           if git ls-files | grep -E '\.(db|sqlite|sqlite3)$' \
             | grep -v '^mini-services/api/data/' \
             | grep -v '^db/custom\.db$'; then exit 1; fi
-          if git grep -nE '(sk_live|pk_live|AKIA[0-9A-Z]{16})' -- . ':!*.lock'; then exit 1; fi
+          # -I skips binary files (the landing-page zip embeds placeholder
+          # `pk_live_${...}` template strings, not real keys) and the
+          # workflow file itself is excluded so the pattern cannot match
+          # its own source line.
+          if git grep -nI -E '(sk_live|pk_live|AKIA[0-9A-Z]{16})' -- . ':!*.lock' ':!.github/workflows/ci.yml'; then exit 1; fi
           echo "secret scan clean"
 
   api:
