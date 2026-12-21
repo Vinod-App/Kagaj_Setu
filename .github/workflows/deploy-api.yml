@@ -65,6 +65,10 @@ jobs:
           bun run test
 
       - name: Apply D1 migrations (additive — never destructive)
+        # A token without D1:Edit must not block shipping the API worker:
+        # the migration is additive and can be applied later from an
+        # operator machine (`wrangler d1 migrations apply kagazsetu --remote`).
+        continue-on-error: true
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -88,4 +92,4 @@ jobs:
           done
           echo "::warning::health check did not return 200 — verify https://<worker-domain>/api/v1/health"
         env:
-          DEPLOY_URL: https://kagazsetu-api.<your-subdomain>.workers.dev
+          DEPLOY_URL: https://kagazsetu-api.online-ear2022.workers.dev
