@@ -114,6 +114,13 @@ const MIGRATIONS_DIR = join(process.cwd(), 'src/db/migrations');
 registerDocxPdfRenderer(sofficeDocxToPdf);
 
 const probeOnly = process.argv.includes('--probe');
+/* --only=<name[,name]> runs just the named remote seed(s) without
+   replaying migrations or the other seeds (used by CI to publish the
+   Share Transfer master to production safely). */
+const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+const only = onlyArg
+  ? new Set(onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean))
+  : null;
 
 /** Rewrite rename-first parent rebuilds (ALTER t RENAME TO t_old;
  *  CREATE t; INSERT SELECT FROM t_old; DROP t_old) into the safe
@@ -233,8 +240,10 @@ async function main(): Promise<void> {
     }
     if (probeOnly) return;
 
-    console.log('── remote migrations ──');
-    await migrateRemote(db);
+    if (!only) {
+      console.log('── remote migrations ──');
+      await migrateRemote(db);
+    }
 
     const env = { ENVIRONMENT: 'production', LOG_LEVEL: 'info' } as unknown as Env;
     /* the base seed (categories/offices/services/users that every
@@ -247,6 +256,13 @@ async function main(): Promise<void> {
       try { console.log(name, JSON.stringify(await fn())); }
       catch (e) { console.log(name, 'FAILED —', e instanceof Error ? (e.stack ?? e.message) : String(e)); }
     };
+
+    if (only) {
+      console.log('── remote seeds (selected: ' + [...only].join(', ') + ') ──');
+      if (only.has('share-transfer')) await step('runShareTransferSeed:', () => runShareTransferSeed(db, bucket));
+      console.log('── remote seed complete ──');
+      return;
+    }
 
     console.log('── remote seeds (same sequence as index.ts boot) ──');
     await step('runSeed:', () => runSeed(db, devEnv));

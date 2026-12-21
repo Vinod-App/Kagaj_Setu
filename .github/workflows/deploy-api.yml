@@ -82,6 +82,16 @@ jobs:
           workingDirectory: mini-services/api
           command: deploy
 
+      - name: Publish Share Transfer master (remote seed)
+        # Attaches the committed official master DOCX to the production
+        # D1 + R2 through this same GitHub pipeline (no manual deploy).
+        # The seed is idempotent: it skips once a master is attached.
+        continue-on-error: true
+        run: npx --yes tsx scripts/seed-remote.ts --only=share-transfer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a56523a01272061819cb287ed38caa07
+
       - name: Post-deploy health check
         run: |
           for i in 1 2 3 4 5; do

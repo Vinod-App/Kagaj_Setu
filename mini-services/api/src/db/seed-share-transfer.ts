@@ -14,7 +14,7 @@
    template, preserving the current spec fields/blocks unchanged.
 
    Bindings are derived from the literal {{placeholder}} tokens of
-   the master file (all 89 tokens are single-value fields), so the
+   the master file (every token becomes a single-value field), so the
    binding contract always stays in sync with the asset bytes.
 
    Idempotent and non-destructive:
@@ -49,10 +49,10 @@ import {
 /* ── constants ─────────────────────────────────────────────────── */
 const TEMPLATE_CODE = 'share-transfer';
 const MASTER_VERSION = '1.0';
-const MASTER_KEY = `templates/master/${TEMPLATE_CODE}/v1/master.docx`;
-const REFERENCE_KEY = `templates/master/${TEMPLATE_CODE}/v1/reference.pdf`;
+const MASTER_KEY = `templates/master/${TEMPLATE_CODE}/v4/master.docx`;
+const REFERENCE_KEY = `templates/master/${TEMPLATE_CODE}/v4/reference.pdf`;
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const ASSET_RELATIVE = 'assets/master-templates/share-transfer-v1.docx';
+const ASSET_RELATIVE = 'assets/master-templates/share-transfer-v4.docx';
 
 export interface ShareTransferSeedReport {
   published: boolean;
