@@ -36,6 +36,7 @@ import { validatePassword, passwordStrength } from '../src/lib/password-policy';
 import { currentTotpStep, totpAtStep } from '../src/lib/totp';
 import { checkRateLimit, checkRateLimitDb } from '../src/lib/ratelimit';
 import { verifyUploadContent } from '../src/lib/storage';
+import { ensureSecuritySchema } from '../src/lib/schema-guard';
 import {
   createOAuthState,
   consumeOAuthState,
@@ -279,6 +280,68 @@ describe('security headers, CORS and cookie flags', () => {
     expect(session).toContain('Path=/');
     expect(csrf).not.toContain('HttpOnly');
     expect(csrf).toContain('SameSite=Lax');
+  });
+});
+
+/* ── 1b. Runtime additive schema guard (migration 0021 fallback) ──── */
+describe('runtime security schema guard', () => {
+  test('upgrades a legacy database without losing rows and records migration 0021', async () => {
+    const legacy = new D1Local(join(dir, 'legacy.db'));
+    try {
+      await legacy.exec(`
+        CREATE TABLE d1_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL);
+        INSERT INTO d1_migrations (name, applied_at) VALUES ('0020_previous.sql', '2026-01-01T00:00:00.000Z');
+        CREATE TABLE users (
+          id TEXT PRIMARY KEY,
+          email TEXT,
+          password_hash TEXT NOT NULL,
+          full_name TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        CREATE TABLE user_sessions (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          token_hash TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          revoked_at TEXT,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO users VALUES ('u-legacy', 'legacy@example.test', 'pbkdf2:210000:x', 'Legacy User', '2026-01-01T00:00:00.000Z');
+        INSERT INTO user_sessions VALUES ('s-legacy', 'u-legacy', 'hash', '2026-02-01T00:00:00.000Z', NULL, '2026-01-15T00:00:00.000Z');
+      `);
+
+      await ensureSecuritySchema(legacy as any);
+      /* idempotent second run */
+      await ensureSecuritySchema(legacy as any);
+
+      const sessionCols = (await legacy.prepare("SELECT name FROM pragma_table_info('user_sessions')").all<{ name: string }>()).results.map((r) => r.name);
+      expect(sessionCols).toContain('last_activity_at');
+      expect(sessionCols).toContain('absolute_expires_at');
+      expect(sessionCols).toContain('mfa_verified');
+      const userCols = (await legacy.prepare("SELECT name FROM pragma_table_info('users')").all<{ name: string }>()).results.map((r) => r.name);
+      expect(userCols).toContain('mfa_enabled');
+      expect(userCols).toContain('mfa_secret');
+
+      const tables = (await legacy.prepare("SELECT name FROM sqlite_master WHERE type='table'").all<{ name: string }>()).results.map((r) => r.name);
+      expect(tables).toContain('password_history');
+      expect(tables).toContain('mfa_challenges');
+      expect(tables).toContain('rate_limit_buckets');
+
+      /* existing data preserved and idle clock backfilled from created_at */
+      const user = await legacy.prepare("SELECT email, full_name FROM users WHERE id = 'u-legacy'").first<{ email: string; full_name: string }>();
+      expect(user?.email).toBe('legacy@example.test');
+      const sess = await legacy
+        .prepare("SELECT last_activity_at, absolute_expires_at, mfa_verified FROM user_sessions WHERE id = 's-legacy'")
+        .first<{ last_activity_at: string; absolute_expires_at: string; mfa_verified: number }>();
+      expect(sess?.last_activity_at).toBe('2026-01-15T00:00:00.000Z');
+      expect(sess?.absolute_expires_at).toBe('2026-02-01T00:00:00.000Z');
+      expect(sess?.mfa_verified).toBe(0);
+
+      const mig = (await legacy.prepare("SELECT name FROM d1_migrations ORDER BY name").all<{ name: string }>()).results.map((r) => r.name);
+      expect(mig).toEqual(['0020_previous.sql', '0021_security_hardening.sql']);
+    } finally {
+      try { legacy.close(); } catch { /* ignore */ }
+    }
   });
 });
 

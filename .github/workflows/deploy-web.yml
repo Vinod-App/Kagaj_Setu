@@ -64,17 +64,22 @@ jobs:
       - name: Post-deploy verification (site, robots, sitemap, API health)
         run: |
           set -e
-          for URL in \
-            "https://kagaj-setu.online-ear2022.workers.dev/" \
-            "https://kagaj-setu.online-ear2022.workers.dev/robots.txt" \
-            "https://kagaj-setu.online-ear2022.workers.dev/sitemap.xml" \
-            "https://kagaj-setu.online-ear2022.workers.dev/api/v1/health"; do
-            STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL" || echo 000)
-            echo "$URL -> $STATUS"
-            if [ "$STATUS" != "200" ]; then
-              echo "::error::Post-deploy check failed for $URL ($STATUS)"
-              exit 1
-            fi
+          BASE="https://kagaj-setu.online-ear2022.workers.dev"
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            ROOT=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$BASE/" || echo 000)
+            ROBOTS=$(curl -s -o /tmp/robots.txt -w '%{http_code}' --max-time 30 "$BASE/robots.txt" || echo 000)
+            SITEMAP=$(curl -s -o /tmp/sitemap.xml -w '%{http_code}' --max-time 30 "$BASE/sitemap.xml" || echo 000)
+            HEALTH=$(curl -s -o /tmp/health.json -w '%{http_code}' --max-time 30 "$BASE/api/v1/health" || echo 000)
+            echo "attempt $i: /=$ROOT robots=$ROBOTS sitemap=$SITEMAP health=$HEALTH"
+            if [ "$ROOT" = "200" ] && [ "$ROBOTS" = "200" ] && [ "$SITEMAP" = "200" ] && [ "$HEALTH" = "200" ]; then ok=1; break; fi
+            sleep 10
           done
-          curl -s --max-time 30 https://kagaj-setu.online-ear2022.workers.dev/robots.txt | grep -q 'Sitemap: https://ekagajsetu.com/sitemap.xml'
-          curl -s --max-time 30 https://kagaj-setu.online-ear2022.workers.dev/api/v1/health | grep -q '"status":"ok"'
+          if [ "$ok" != "1" ]; then
+            echo "::error::Post-deploy check failed (see attempt log above)"
+            exit 1
+          fi
+          grep -qF 'Sitemap: https://ekagajsetu.com/sitemap.xml' /tmp/robots.txt
+          grep -qF '<loc>https://ekagajsetu.com/</loc>' /tmp/sitemap.xml
+          grep -qF '"status":"ok"' /tmp/health.json
+          echo "site, robots, sitemap and API health verified"

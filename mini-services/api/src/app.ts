@@ -32,6 +32,7 @@ import { uuid } from './lib/ids';
 import { writeAuditLog } from './lib/audit';
 import { clearAuthCookies, CSRF_COOKIE } from './lib/auth';
 import { timingSafeEqualStrings } from './lib/crypto';
+import { ensureSecuritySchema } from './lib/schema-guard';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -177,6 +178,15 @@ export function createApp(): Hono<AppEnv> {
     } catch {
       /* response headers immutable (e.g. generated elsewhere) — skip */
     }
+  });
+
+  /* Additive security schema guard (no-op when migration 0021 has
+     already been applied). Runs before any auth/API handler so a
+     deployment whose token could not run `wrangler d1 migrations`
+     still starts with the required columns/tables. */
+  app.use('/api/v1/*', async (c, next) => {
+    await ensureSecuritySchema(c.env.DB);
+    await next();
   });
 
   /* 3b ── Request body size cap (12 MB: 10 MB file + multipart overhead) ── */

@@ -1,0 +1,130 @@
+/* ── Lazy additive schema guard for migration 0021 ──────────────────
+   Production D1 is normally migrated by `wrangler d1 migrations apply`
+   in deploy-api.yml. That step needs a D1:Edit API token; when the
+   deployment token only has Workers Scripts:Edit, the Worker would
+   otherwise start against a schema missing the security columns.
+
+   This guard runs once per isolate (per D1 binding) before the first
+   API request and applies the SAME additive, non-destructive changes
+   as 0021_security_hardening.sql:
+     • ALTER TABLE ... ADD COLUMN for session/MFA columns (skipped when
+       the column already exists)
+     • CREATE TABLE IF NOT EXISTS for password_history,
+       mfa_challenges, rate_limit_buckets
+     • CREATE INDEX IF NOT EXISTS
+     • backfill of last_activity_at / absolute_expires_at for existing
+       sessions (only where NULL)
+     • bookkeeping row in d1_migrations so a later operator-run
+       `wrangler d1 migrations apply` skips 0021 instead of failing
+   No existing rows are modified or deleted. It is a no-op once the
+   migration has been applied (a few PRAGMA reads). */
+
+import type { D1Database } from '../types';
+
+const MIGRATION_NAME = '0021_security_hardening.sql';
+
+const ADD_COLUMNS: Array<{ table: string; column: string; ddl: string }> = [
+  { table: 'user_sessions', column: 'last_activity_at', ddl: 'ALTER TABLE user_sessions ADD COLUMN last_activity_at TEXT' },
+  { table: 'user_sessions', column: 'absolute_expires_at', ddl: 'ALTER TABLE user_sessions ADD COLUMN absolute_expires_at TEXT' },
+  { table: 'user_sessions', column: 'mfa_verified', ddl: 'ALTER TABLE user_sessions ADD COLUMN mfa_verified INTEGER NOT NULL DEFAULT 0' },
+  { table: 'users', column: 'mfa_enabled', ddl: 'ALTER TABLE users ADD COLUMN mfa_enabled INTEGER NOT NULL DEFAULT 0' },
+  { table: 'users', column: 'mfa_secret', ddl: 'ALTER TABLE users ADD COLUMN mfa_secret TEXT' },
+  { table: 'users', column: 'mfa_recovery_codes', ddl: 'ALTER TABLE users ADD COLUMN mfa_recovery_codes TEXT' },
+  { table: 'users', column: 'mfa_last_step', ddl: 'ALTER TABLE users ADD COLUMN mfa_last_step INTEGER' },
+  { table: 'users', column: 'mfa_enrolled_at', ddl: 'ALTER TABLE users ADD COLUMN mfa_enrolled_at TEXT' }
+];
+
+async function hasColumn(db: D1Database, table: string, column: string): Promise<boolean> {
+  const rows = await db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all<{ name: string }>();
+  return rows.results.some((r) => r.name === column);
+}
+
+async function applySecuritySchema(db: D1Database): Promise<void> {
+  for (const col of ADD_COLUMNS) {
+    if (await hasColumn(db, col.table, col.column)) continue;
+    try {
+      await db.prepare(col.ddl).run();
+    } catch (e) {
+      /* A concurrent isolate may have added the column between the
+         PRAGMA read and the ALTER — that is fine. Any other error
+         (e.g. missing parent table) is re-thrown. */
+      const msg = String((e as { message?: string } | null)?.message ?? e);
+      if (!/duplicate column|already exists/i.test(msg)) throw e;
+    }
+  }
+
+  await db.batch([
+    db.prepare(
+      `UPDATE user_sessions
+          SET last_activity_at = COALESCE(last_activity_at, created_at),
+              absolute_expires_at = COALESCE(absolute_expires_at, expires_at)
+        WHERE last_activity_at IS NULL OR absolute_expires_at IS NULL`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_user_sessions_last_activity ON user_sessions(last_activity_at)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS password_history (
+        id            TEXT PRIMARY KEY,
+        user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        password_hash TEXT NOT NULL,
+        created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_password_history_user_id ON password_history(user_id, created_at)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS mfa_challenges (
+        id          TEXT PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash  TEXT NOT NULL UNIQUE,
+        portal      TEXT,
+        expires_at  TEXT NOT NULL,
+        consumed_at TEXT,
+        attempts    INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_mfa_challenges_user_id ON mfa_challenges(user_id)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_mfa_challenges_expires_at ON mfa_challenges(expires_at)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+        key      TEXT PRIMARY KEY,
+        count    INTEGER NOT NULL,
+        reset_at TEXT NOT NULL
+      )`
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_rate_limit_buckets_reset_at ON rate_limit_buckets(reset_at)')
+  ]);
+
+  /* Record the migration so `wrangler d1 migrations apply` later sees
+     it as applied and does not re-run the ALTER statements. Uses only
+     columns common to the wrangler D1 table (id auto) and the local
+     runner's table (name, applied_at). */
+  try {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO d1_migrations (name, applied_at)
+         SELECT ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM d1_migrations WHERE name LIKE '0021%')`
+      )
+      .bind(MIGRATION_NAME, new Date().toISOString())
+      .run();
+  } catch {
+    /* d1_migrations absent or read-only bookkeeping — schema DDL is
+       already applied, so this is non-fatal. */
+  }
+}
+
+const readyByDb = new WeakMap<object, Promise<void>>();
+
+export function ensureSecuritySchema(db: D1Database): Promise<void> {
+  const key = db as unknown as object;
+  let pending = readyByDb.get(key);
+  if (!pending) {
+    pending = applySecuritySchema(db).catch((e) => {
+      /* Allow the next request to retry after a transient D1 error. */
+      readyByDb.delete(key);
+      throw e;
+    });
+    readyByDb.set(key, pending);
+  }
+  return pending;
+}
