@@ -62,6 +62,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
+import { CompanyVaultPicker, mergeVaultValues } from "@/arena/components/company-vault-picker";
 import { apiUrl, readCsrfCookie } from "@/lib/api/client";
 import { todayBs, formatBsFull, toNepaliDigits } from "@/lib/doc-engine";
 
@@ -879,6 +880,9 @@ export default function LiquidationDeregistration({
   }));
 
   const [showErrors, setShowErrors] = useState(false);
+  /* company vault selection (kept out of the printable form data) */
+  const [vaultCompanyId, setVaultCompanyId] = useState("");
+  const lastVaultAuto = useRef<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ url: string; name: string; size: number } | null>(null);
 
@@ -1188,6 +1192,13 @@ export default function LiquidationDeregistration({
 
                 <Section icon="building" title={p("कम्पनी तथा दर्ता विवरण", "Company & Registration Details")}
                   sub={p("हरेक पृष्ठको लेटरहेड यहीँबाट छापिन्छ ।", "Feeds the letterhead printed on every page of the pack.")}>
+                  <div className="mb-3">
+                    <CompanyVaultPicker
+                      value={vaultCompanyId}
+                      onChange={setVaultCompanyId}
+                      onFill={(v) => setData((d) => mergeVaultValues(d, v, lastVaultAuto.current))}
+                    />
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={p("कम्पनीको नाम", "Company name")} required>
                       <Txt k="company_name" ph="नेहा टेक प्रा. लि." />

@@ -52,6 +52,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
+import { CompanyVaultPicker, mergeVaultValues } from "@/arena/components/company-vault-picker";
 import { apiUrl, readCsrfCookie } from "@/lib/api/client";
 import { todayBs, formatBsFull, toNepaliDigits } from "@/lib/doc-engine";
 
@@ -851,6 +852,9 @@ export default function MoaAoaAmendment({
   }));
 
   const [showErrors, setShowErrors] = useState(false);
+  /* company vault selection (kept out of the printable form data) */
+  const [vaultCompanyId, setVaultCompanyId] = useState("");
+  const lastVaultAuto = useRef<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ url: string; name: string; size: number } | null>(null);
 
@@ -1200,6 +1204,13 @@ export default function MoaAoaAmendment({
                       "The complete §21 amendment pack — from the board call notice to the other-office application, in one .docx.")}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <CompanyVaultPicker
+                        value={vaultCompanyId}
+                        onChange={setVaultCompanyId}
+                        onFill={(v) => setData((d) => mergeVaultValues(d, v, lastVaultAuto.current))}
+                      />
+                    </div>
                     <Field label={p("कम्पनीको नाम", "Company name")} required>
                       <Txt k="company_name" ph="नेहा टेक प्रा. लि." />
                     </Field>

@@ -51,6 +51,7 @@ import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
+import { CompanyVaultPicker, mergeVaultValues } from "@/arena/components/company-vault-picker";
 import { apiUrl, readCsrfCookie } from "@/lib/api/client";
 import { todayBs, formatBsFull, toNepaliDigits, toEnglishDigits, formatIndianNumber } from "@/lib/doc-engine";
 
@@ -915,6 +916,9 @@ export default function InitialInfoShare({
   const [inv, setInv] = useState<InvestorRow[]>(() => [emptyInvestor()]);
 
   const [showErrors, setShowErrors] = useState(false);
+  /* company vault selection (kept out of the printable form data) */
+  const [vaultCompanyId, setVaultCompanyId] = useState("");
+  const lastVaultAuto = useRef<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ url: string; name: string; size: number } | null>(null);
 
@@ -1114,6 +1118,13 @@ export default function InitialInfoShare({
               <>
                 <Section icon="file-stack" title={p("सेवा र दर्ता", "Service & Filing")}
                   sub={p("यो सेवाबाट के बन्छ र कहाँ पेश गरिन्छ — निवेदनको दर्ता विवरणसँगै ।", "What this service produces and where it is filed — with the application's filing details.")}>
+                  <div className="mb-3">
+                    <CompanyVaultPicker
+                      value={vaultCompanyId}
+                      onChange={setVaultCompanyId}
+                      onFill={(v) => setData((d) => mergeVaultValues(d, v, lastVaultAuto.current))}
+                    />
+                  </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {packDocs.map(([pg, doc], i) => (
                       <div key={doc} className="flex items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2.5">

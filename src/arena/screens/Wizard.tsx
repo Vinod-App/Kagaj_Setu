@@ -259,26 +259,13 @@ const MINUTE_UNAVAILABLE_EN =
   "Document generation for this format activates as soon as its official template becomes available.";
 
 /* ══════════════════════════════════════════════════════════════
-   Share Capital Increase — the two format choices shown as the
-   FIRST step of that service's wizard. दफा ५१ को लगत carries the
-   dafa51-capital master (the original दफा ५१ Word layout with the
-   साविक vs वृद्धि paid-up capital sentence in clause (ग)); the
-   capital pack keeps the existing capital-increase master (the
-   four-page निवेदन + निर्णय + तीन महले + संशोधित प्रबन्धपत्र
-   pack) exactly as before. Both stay active.
+   Share Capital Increase — the format choice shown as the FIRST
+   step of that service's wizard. The Section 51 statement is NOT
+   offered here: the capital-increase service renders the four-page
+   capital pack (निवेदन + निर्णय + तीन महले + संशोधित प्रबन्धपत्र)
+   from the capital-increase master.
    ══════════════════════════════════════════════════════════════ */
 const CAPITAL_FORMATS = [
-  {
-    id: "dafa51",
-    icon: "file-text",
-    title: { ne: "दफा ५१ को लगत (Section 51)", en: "दफा ५१ को लगत (Section 51)" },
-    sub: { ne: "पूँजी वृद्धिपछिको एक-पाने लगत — आधिकारिक ढाँचा जडित", en: "One-page post-increase statement — official master attached" },
-    points: [
-      { ne: "दफा (क)–(ञ) + (१) सम्पूर्ण विवरण — कलिमती युनिकोड, बीच शीर्षक", en: "Full clauses (क)–(ञ) + (१) — Kalimati Unicode, centered headings" },
-      { ne: "दफा (ग) मा साविक बनाम वृद्धि भएको चुक्ता पूँजी तुलना", en: "Clause (ग) — previous vs increased paid-up capital" },
-      { ne: "बहालवाला सञ्चालक (ञ) + निवेदक हस्ताक्षर — तत्काल DOCX/PDF", en: "Current directors (ञ) + applicant signature — instant DOCX/PDF" },
-    ],
-  },
   {
     id: "capital_pack",
     icon: "trending-up",
@@ -1327,10 +1314,10 @@ export default function Wizard() {
      the general-minute official master (the original universal
      बैठकको निर्णय (माइन्युट) Word file) — every choice carries its
      own template and never renders from another format's file.
-     SHARE CAPITAL INCREASE (पुँजी वृद्धि): the two-option format
-     picker drives the template — दफा ५१ को लगत renders from the
-     dafa51-capital official master; पुँजी वृद्धि प्याक keeps the
-     existing capital-increase master exactly as before. */
+     SHARE CAPITAL INCREASE (पुँजी वृद्धि): the format step drives the
+     capital-increase master (the Section 51 statement is no longer
+     offered on this service; a draft saved while it was still offered
+     keeps rendering until the pack is chosen). */
   const templateCode = useMemo(() => {
     if (!templates || !serviceDetail.data?.id) return null;
     const candidates = templates.filter((x) => x.service_id === serviceDetail.data!.id);
@@ -1364,10 +1351,10 @@ export default function Wizard() {
       }
       return null;
     }
-    /* capital-change format switch: दफा ५१ को लगत → dafa51-capital
-     * master; पूँजी वृद्धि प्याक → the existing capital-increase
-     * master; no choice yet → null (the picker step drives it) */
-    const capitalFormat = asString(data.capital_format);
+    /* capital-change format: the capital-increase pack master (the
+     * Section 51 option was removed from this service; the branch
+     * stays only for a draft saved while it was still offered) */
+    const capitalFormat = asString(data.capital_format) || "capital_pack";
     if (svc?.slug === "capital-change") {
       if (capitalFormat === "dafa51") {
         const dafa51 = candidates.find((x) => x.code === "dafa51-capital");
@@ -1926,11 +1913,10 @@ export default function Wizard() {
      सभा — carry their own masters today; the guard stays for any
      format added without one) */
   const minuteUnavailable = hasMinutePick && minuteType !== "" && minuteType !== "agm" && minuteType !== "section_51" && minuteType !== "section_92" && minuteType !== "auditor_change" && minuteType !== "general";
-  /* capital-change: the two-option format picker (दफा ५१ को लगत /
-     पूँजी वृद्धि प्याक) — same wizard-level step pattern; renders even
-     while no format is chosen (no template attached yet) */
+  /* capital-change: the format step (the capital-increase pack is the
+     only offered format) — same wizard-level step pattern */
   const hasCapitalPick = svc?.slug === "capital-change";
-  const capitalFormat = asString(data.capital_format);
+  const capitalFormat = asString(data.capital_format) || "capital_pack";
   /* wizard step index of the five-option picker (right after
      "Service & format"; board-minute never carries a setup or doc-pick
      step today, but the arithmetic stays general) */
@@ -2014,9 +2000,8 @@ export default function Wizard() {
         return;
       }
     }
-    /* the capital-change two-option format picker needs an explicit
-       choice before its form opens — the choice drives which master
-       renders (दफा ५१ को लगत or the existing capital-increase pack) */
+    /* the capital-change format step needs a valid choice before its
+       form opens (the capital-increase pack) */
     if (hasCapitalPick && step === capitalPickStep) {
       if (!CAPITAL_FORMATS.some((f) => f.id === capitalFormat)) {
         setShowErrors(true);
@@ -3299,14 +3284,14 @@ export default function Wizard() {
                   </p>
                   <p className="mt-1 text-[12px] leading-relaxed text-[var(--ks-muted)]">
                     {p(
-                      "दफा ५१ को लगत — पूँजी वृद्धिपछि कम्पनी रजिष्ट्रारमा पेश गरिने एक-पाने वैधानिक लगत, दफा (ग) मा साविक बनाम वृद्धि भएको चुक्ता पूँजीसहित। वा पूरा पूँजी वृद्धि प्याक — निवेदन, निर्णय, तीन महले विवरण र संशोधित प्रबन्धपत्र।",
-                      "दफा ५१ को लगत — the one-page statutory statement filed at the Company Registrar after the increase, with साविक vs increased paid-up capital in clause (ग). Or the complete capital-increase pack — application, decision, 3-column details and the amended MOA.",
+                      "पूरा पूँजी वृद्धि प्याक — निवेदन, निर्णय, तीन महले विवरण र संशोधित प्रबन्धपत्र।",
+                      "The complete capital-increase pack — application, decision, 3-column details and the amended MOA.",
                     )}
                   </p>
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3">
                 {CAPITAL_FORMATS.map((f) => {
                   const on = capitalFormat === f.id;
                   return (

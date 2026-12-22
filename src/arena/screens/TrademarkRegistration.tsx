@@ -23,10 +23,11 @@
    Self-contained screen: no other service card, wizard step,
    template or navigation flow is touched by anything here.
    ══════════════════════════════════════════════════════════════ */
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { Badge, Btn, Card, Field, Icon, inputCls } from "@/arena/components/ui";
+import { CompanyVaultPicker, mergeVaultValues } from "@/arena/components/company-vault-picker";
 import { apiUrl, readCsrfCookie } from "@/lib/api/client";
 import { todayBs, formatBsFull, toNepaliDigits } from "@/lib/doc-engine";
 
@@ -445,6 +446,9 @@ export default function TrademarkRegistration({
     { name: "", role: "", shares: "" },
   ]);
   const [showErrors, setShowErrors] = useState(false);
+  /* company vault selection (kept out of the printable form data) */
+  const [vaultCompanyId, setVaultCompanyId] = useState("");
+  const lastVaultAuto = useRef<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ url: string; name: string; size: number } | null>(null);
 
@@ -614,6 +618,13 @@ export default function TrademarkRegistration({
         <div className="space-y-4 xl:col-span-7">
           {/* 1 — company & registration metadata */}
           <Section icon="building" title={p("कम्पनी तथा दर्ता विवरण", "Company & registration metadata")}>
+            <div className="mb-3">
+              <CompanyVaultPicker
+                value={vaultCompanyId}
+                onChange={setVaultCompanyId}
+                onFill={(v) => setData((d) => mergeVaultValues(d, v, lastVaultAuto.current))}
+              />
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={p("कम्पनीको नाम", "Company name")} required>
                 <Txt k="company_name" ph="नेहा टेक प्रा. लि." />
