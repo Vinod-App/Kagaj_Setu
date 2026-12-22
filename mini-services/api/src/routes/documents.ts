@@ -14,7 +14,8 @@ import { canAccessAllRecords, requireAuth } from '../lib/auth';
 import {
   buildDocumentAttachmentKey,
   downloadFromBucket,
-  validateUpload
+  validateUpload,
+  verifyUploadContent
 } from '../lib/storage';
 import { uuid } from '../lib/ids';
 import {
@@ -890,7 +891,8 @@ documents.post('/:id/attachments', async (c) => {
       ? body['attachment_type'].trim().slice(0, 50)
       : 'supporting';
 
-  const { mime } = validateUpload({ name: file.name, type: file.type, size: file.size });
+  const { ext, mime } = validateUpload({ name: file.name, type: file.type, size: file.size });
+  await verifyUploadContent(file, ext);
   const key = buildDocumentAttachmentKey(document.id, file.name);
   await c.env.BUCKET.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
 

@@ -17,7 +17,15 @@ export interface GoogleConfig {
 export function googleConfig(env: Pick<Env, 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_REDIRECT_URI' | 'PUBLIC_BASE_URL' | 'APP_BASE_URL' | 'FRONTEND_URL'>, requestOrigin?: string): GoogleConfig | null {
   const clientId = (env.GOOGLE_CLIENT_ID ?? '').trim();
   const clientSecret = (env.GOOGLE_CLIENT_SECRET ?? '').trim();
-  const base = (env.PUBLIC_BASE_URL ?? env.APP_BASE_URL ?? env.FRONTEND_URL ?? requestOrigin ?? '').trim().replace(/\/$/, '');
+  /* The API is reached same-origin through the web Worker (service
+     binding), so the request origin is the origin the browser is on
+     (e.g. https://ekagajsetu.com or the workers.dev host). When no
+     fixed redirect URI is configured we derive the callback from that
+     origin — both origins must be registered as authorised redirect
+     URIs on the Google OAuth client. A fixed GOOGLE_REDIRECT_URI still
+     takes precedence (used by local dev and tests). */
+  const origin = (requestOrigin ?? '').trim().replace(/\/$/, '');
+  const base = (env.PUBLIC_BASE_URL ?? env.APP_BASE_URL ?? env.FRONTEND_URL ?? origin ?? '').trim().replace(/\/$/, '');
   const redirectUri = (env.GOOGLE_REDIRECT_URI ?? '').trim() || (base ? `${base}/api/v1/auth/oauth/google/callback` : '');
   if (!clientId || !clientSecret || !redirectUri) return null;
   return { clientId, clientSecret, redirectUri };

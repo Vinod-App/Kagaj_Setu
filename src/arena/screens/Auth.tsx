@@ -12,7 +12,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
-import { useAuthStore, ACCOUNT_TYPE_OPTIONS, type AccountTypeSlug } from "@/lib/api/auth-store";
+import {
+  useAuthStore,
+  ACCOUNT_TYPE_OPTIONS,
+  IDLE_TIMEOUT_MESSAGE,
+  peekAuthNotice,
+  clearAuthNotice,
+  type AccountTypeSlug,
+} from "@/lib/api/auth-store";
+import {
+  MIN_PASSWORD_LENGTH,
+  passwordStrength,
+  validatePasswordClient,
+} from "@/lib/password-policy";
 import { ApiError, oauthStartUrl } from "@/lib/api/client";
 import { Badge, Btn, Field, Icon, inputCls, LangToggle, ThemeToggle } from "@/arena/components/ui";
 import { Logo, Page } from "@/arena/components/chrome";
@@ -99,6 +111,29 @@ export default function Auth() {
   useEffect(() => setResetToken(route.query.get("token") ?? ""), [route]);
   const [newPw, setNewPw] = useState("");
 
+  /* two-factor (TOTP / recovery code) login step */
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+
+  /* idle-expiry notice (exact required wording) */
+  const [notice, setNotice] = useState<string>(() =>
+    route.query.get("notice") === "idle" ? IDLE_TIMEOUT_MESSAGE : peekAuthNotice(),
+  );
+  useEffect(() => {
+    if (route.query.get("notice") === "idle") {
+      setNotice(IDLE_TIMEOUT_MESSAGE);
+      setTab("login");
+    } else if (peekAuthNotice()) {
+      setNotice(peekAuthNotice());
+    }
+  }, [route]);
+  useEffect(() => {
+    if (authStatus === "authenticated" && notice) {
+      setNotice("");
+      clearAuthNotice();
+    }
+  }, [authStatus, notice]);
+
   const store = useAuthStore();
 
   // Surface OAuth callback errors/success (redirected back from backend OAuth callback)
@@ -121,7 +156,14 @@ export default function Auth() {
       }
       void (async () => {
         try {
-          await store.exchangeOAuth(code);
+          const res = await store.exchangeOAuth(code);
+          if (res.mfaRequired && res.mfaToken) {
+            setMfaToken(res.mfaToken);
+            setMfaCode("");
+            setTab("login");
+            toast(p("दुई-चरणीय प्रमाणीकरण कोड प्रविष्ट गर्नुहोस्।", "Enter your two-factor verification code."), "info");
+            return;
+          }
           setLoggedIn(true);
           toast(p("गुगल खाताबाट साइन इन भयो।", "Signed in with Google."), "ok");
           navigate(dest);
@@ -139,15 +181,21 @@ export default function Auth() {
     }
   }, []);
 
-  const strength = useMemo(() => {
+  const strengthInfo = useMemo(() => {
     const v = tab === "reset" ? newPw : pw;
-    let s = 0;
-    if (v.length >= 6) s++;
-    if (/[A-Z]/.test(v)) s++;
-    if (/[0-9]/.test(v)) s++;
-    if (/[^A-Za-z0-9]/.test(v)) s++;
-    return s;
+    return passwordStrength(v);
   }, [pw, newPw, tab]);
+  const strength = strengthInfo.score;
+  const strengthLabel = p(strengthInfo.labelNe, strengthInfo.labelEn);
+
+  const newPasswordCheck = useMemo(
+    () =>
+      validatePasswordClient(tab === "reset" ? newPw : pw, {
+        email: email.trim() || null,
+        fullName: name.trim() || null,
+      }),
+    [tab, newPw, pw, email, name],
+  );
 
   const friendlyError = (err: unknown): string => {
     if (err instanceof ApiError) {
@@ -193,10 +241,42 @@ export default function Auth() {
   const submit = async (e: React.FormEvent | Event) => {
     e.preventDefault();
 
+    /* ── two-factor verification step ── */
+    if (mfaToken) {
+      const code = mfaCode.trim();
+      if (code.length < 6) {
+        toast(p("६ अंकको प्रमाणीकरण कोड वा रिकभरी कोड लेख्नुहोस्।", "Enter the 6-digit authenticator code or a recovery code."), "warn");
+        return;
+      }
+      setBusy(true);
+      try {
+        await store.verifyMfa(mfaToken, code);
+        setMfaToken(null);
+        setMfaCode("");
+        enterApp();
+      } catch (err) {
+        setMfaCode("");
+        toast(friendlyError(err), "warn");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     /* ── reset password (from email link or dev token) ── */
     if (tab === "reset") {
-      if (!resetToken.trim() || newPw.length < 8) {
-        toast(p("कोड र नयाँ पासवर्ड (कम्तीमा ८ अक्षर) चाहिन्छ।", "Enter the reset code and a new password (min 8 characters)."), "warn");
+      if (!resetToken.trim()) {
+        toast(p("रिसेट कोड आवश्यक छ।", "Enter the reset code."), "warn");
+        return;
+      }
+      if (!newPasswordCheck.valid) {
+        toast(
+          p(
+            newPasswordCheck.errorsNe[0] ?? `पासवर्ड कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षरको हुनुपर्छ।`,
+            newPasswordCheck.errors[0] ?? `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+          ),
+          "warn",
+        );
         return;
       }
       setBusy(true);
@@ -245,8 +325,20 @@ export default function Auth() {
     }
 
     /* ── email + password flows ── */
+    if (tab === "register") {
+      const check = validatePasswordClient(pw, {
+        email: email.trim() || null,
+        fullName: name.trim() || null,
+      });
+      if (!check.valid) {
+        toast(p(check.errorsNe[0] ?? "पासवर्ड नीति पूरा भएन।", check.errors[0] ?? "Password does not meet the security policy."), "warn");
+        return;
+      }
+    }
     setBusy(true);
     try {
+      clearAuthNotice();
+      setNotice("");
       if (tab === "register") {
         const res = await store.register({
           email: email.trim(),
@@ -264,7 +356,13 @@ export default function Auth() {
       } else {
         /* portal "public" — the server refuses staff credentials at
            this (navbar) door with STAFF_LOGIN_WRONG_PORTAL */
-        await store.login(email.trim(), pw, "public");
+        const result = await store.login(email.trim(), pw, "public");
+        if (result.mfaRequired && result.mfaToken) {
+          setMfaToken(result.mfaToken);
+          setMfaCode("");
+          toast(p("दुई-चरणीय प्रमाणीकरण कोड प्रविष्ट गर्नुहोस्।", "Enter your two-factor verification code."), "info");
+          return;
+        }
         enterApp();
       }
     } catch (err) {
@@ -295,37 +393,72 @@ export default function Auth() {
           <div className="min-h-[420px] lg:min-h-[600px]"><Illustration /></div>
 
           <div className="glass flex flex-col justify-center rounded-3xl p-6 sm:p-9">
-            <div className="mb-6 flex gap-1 rounded-full border border-[var(--line)] bg-[var(--field)] p-1">
-              {tabs.map((x) => (
-                <button key={x.id} onClick={() => { setTab(x.id); }}
-                  className={cn("flex-1 rounded-full py-2 font-display text-[12.5px] font-bold transition-all duration-300",
-                    tab === x.id ? "grad-fill text-white shadow-[0_10px_24px_-12px_var(--shadow-a)]" : "text-[var(--ks-muted)] hover:text-[var(--ink)]")}>
-                  {x.l}
-                </button>
-              ))}
-            </div>
+            {notice && !mfaToken && (
+              <div role="alert" className="mb-5 flex items-start gap-2.5 rounded-2xl border border-[color-mix(in_srgb,var(--warn)_35%,var(--line))] bg-[color-mix(in_srgb,var(--warn)_9%,var(--panel-solid))] px-3.5 py-3">
+                <Icon n="warn" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warn)]" />
+                <p className="text-[12px] font-medium leading-relaxed text-[var(--ink-soft)]">{notice}</p>
+              </div>
+            )}
+
+            {!mfaToken && (
+              <div className="mb-6 flex gap-1 rounded-full border border-[var(--line)] bg-[var(--field)] p-1">
+                {tabs.map((x) => (
+                  <button key={x.id} onClick={() => { setTab(x.id); setNotice(""); clearAuthNotice(); }}
+                    className={cn("flex-1 rounded-full py-2 font-display text-[12.5px] font-bold transition-all duration-300",
+                      tab === x.id ? "grad-fill text-white shadow-[0_10px_24px_-12px_var(--shadow-a)]" : "text-[var(--ks-muted)] hover:text-[var(--ink)]")}>
+                    {x.l}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <h1 className="font-display text-[clamp(1.5rem,3.4vw,2rem)] font-extrabold leading-tight tracking-tight text-[var(--ink)]">
-              {tab === "login" && p("फेरि स्वागत छ", "Welcome back")}
-              {tab === "register" && p("निःशुल्क खाता खोल्नुहोस्", "Create your free account")}
-              {tab === "forgot" && p("पासवर्ड रिसेट", "Reset your password")}
-              {tab === "reset" && p("नयाँ पासवर्ड राख्नुहोस्", "Set a new password")}
+              {mfaToken && p("दुई-चरणीय प्रमाणीकरण", "Two-factor verification")}
+              {!mfaToken && tab === "login" && p("फेरि स्वागत छ", "Welcome back")}
+              {!mfaToken && tab === "register" && p("निःशुल्क खाता खोल्नुहोस्", "Create your free account")}
+              {!mfaToken && tab === "forgot" && p("पासवर्ड रिसेट", "Reset your password")}
+              {!mfaToken && tab === "reset" && p("नयाँ पासवर्ड राख्नुहोस्", "Set a new password")}
             </h1>
             <p className="mt-2 text-[13px] text-[var(--ks-muted)]">
-              {tab === "login" && p("इमेलबाट लगइन गर्नुहोस्।", "Login with your email.")}
-              {tab === "register" && p("९० सेकेन्ड — कार्ड चाहिँदैन, दिनको १ निःशुल्क कागजात।", "90 seconds · no card · 1 free document every day.")}
-              {tab === "forgot" && p("दर्ता गरेको इमेल लेख्नुहोस्।", "Enter the email you registered with.")}
-              {tab === "reset" && p("इमेलमा पठाइएको रिसेट कोड र नयाँ पासवर्ड राख्नुहोस्।", "Paste the reset code from your email and choose a new password.")}
+              {mfaToken && p("Authenticator एपको ६ अंकको कोड वा रिकभरी कोड लेख्नुहोस्।", "Enter the 6-digit code from your authenticator app, or a recovery code.")}
+              {!mfaToken && tab === "login" && p("इमेलबाट लगइन गर्नुहोस्।", "Login with your email.")}
+              {!mfaToken && tab === "register" && p("९० सेकेन्ड — कार्ड चाहिँदैन, दिनको १ निःशुल्क कागजात।", "90 seconds · no card · 1 free document every day.")}
+              {!mfaToken && tab === "forgot" && p("दर्ता गरेको इमेल लेख्नुहोस्।", "Enter the email you registered with.")}
+              {!mfaToken && tab === "reset" && p("इमेलमा पठाइएको रिसेट कोड र नयाँ पासवर्ड राख्नुहोस्।", "Paste the reset code from your email and choose a new password.")}
             </p>
 
             <form onSubmit={submit} className="mt-6 space-y-4">
-              {tab === "register" && (
+              {mfaToken && (
+                <>
+                  <Field label={p("प्रमाणीकरण कोड वा रिकभरी कोड", "Authenticator code or recovery code")} required>
+                    <input
+                      className={cn(inputCls, "font-mono tracking-[0.18em]")}
+                      value={mfaCode}
+                      onChange={(e) => setMfaCode(e.target.value)}
+                      placeholder="123456"
+                      inputMode="text"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      required
+                    />
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => { setMfaToken(null); setMfaCode(""); setPw(""); }}
+                    className="text-[11.5px] font-semibold text-[var(--brand-fg)] hover:underline"
+                  >
+                    {p("← लगइनमा फर्कनुहोस्", "← Back to login")}
+                  </button>
+                </>
+              )}
+
+              {!mfaToken && tab === "register" && (
                 <Field label={p("पूरा नाम", "Full name")} required>
                   <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder={p("विशाल गुरुङ", "Bishal Gurung")} required />
                 </Field>
               )}
 
-              {tab === "register" && (
+              {!mfaToken && tab === "register" && (
                 <Field label={p("खाताको प्रकार", "Account type")}>
                   <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--line)] bg-[var(--field)] p-1.5 sm:grid-cols-3">
                     {ACCOUNT_TYPE_OPTIONS.map((opt) => (
@@ -342,21 +475,23 @@ export default function Auth() {
                 </Field>
               )}
 
-              {tab !== "reset" && (
+              {!mfaToken && tab !== "reset" && (
                 <Field label={p("इमेल", "Email")} required>
                   <input type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com.np" required />
                 </Field>
               )}
 
-              {tab === "reset" && (
+              {!mfaToken && tab === "reset" && (
                 <>
                   <Field label={p("रिसेट कोड", "Reset code")} required>
                     <input className={cn(inputCls, "font-mono text-[12.5px]")} value={resetToken} onChange={(e) => setResetToken(e.target.value)} placeholder="paste-the-code-from-your-email" required />
                   </Field>
                   <Field label={p("नयाँ पासवर्ड", "New password")} required
-                    hint={strength > 0 ? p(["Very weak", "Weak", "Okay", "Strong", "Very strong"][strength], ["धेरै कमजोर", "कमजोर", "ठीकै", "बलियो", "धेरै बलियो"][strength]) : undefined}>
+                    hint={strength > 0
+                      ? `${strengthLabel} · ${p(`कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षर`, `minimum ${MIN_PASSWORD_LENGTH} characters`)}`
+                      : p(`कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षर — लामो वाक्यांश पनि राम्रो हुन्छ।`, `At least ${MIN_PASSWORD_LENGTH} characters — a long passphrase works well.`)}>
                     <div className="relative">
-                      <input type={showPw ? "text" : "password"} className={cn(inputCls, "pr-11")} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="••••••••" required minLength={8} />
+                      <input type={showPw ? "text" : "password"} className={cn(inputCls, "pr-11")} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="••••••••" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" />
                       <button type="button" onClick={() => setShowPw((s) => !s)} aria-label="toggle password"
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ks-muted)] hover:text-[var(--ink)]">
                         <Icon n={showPw ? "lock" : "search"} className="h-4 w-4" />
@@ -368,32 +503,54 @@ export default function Auth() {
                           style={{ background: i < strength ? ["var(--crimson)", "var(--warn)", "var(--brand)", "var(--success)"][Math.min(3, strength - 1)] : "color-mix(in srgb, var(--ks-muted) 22%, transparent)" }} />
                       ))}
                     </div>
+                    {newPw.length > 0 && !newPasswordCheck.valid && (
+                      <p className="mt-1.5 text-[11px] font-medium text-[var(--crimson-fg)]">{p(newPasswordCheck.errorsNe[0], newPasswordCheck.errors[0])}</p>
+                    )}
                   </Field>
                 </>
               )}
 
-              {tab !== "forgot" && tab !== "reset" && (
+              {!mfaToken && tab !== "forgot" && tab !== "reset" && (
                 <Field label={p("पासवर्ड", "Password")} required
-                  hint={tab === "register" && strength > 0 ? p(["Very weak", "Weak", "Okay", "Strong", "Very strong"][strength], ["धेरै कमजोर", "कमजोर", "ठीकै", "बलियो", "धेरै बलियो"][strength]) : undefined}>
+                  hint={tab === "register"
+                    ? strength > 0
+                      ? `${strengthLabel} · ${p(`कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षर`, `minimum ${MIN_PASSWORD_LENGTH} characters`)}`
+                      : p(`कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षर — लामो वाक्यांश पनि राम्रो हुन्छ।`, `At least ${MIN_PASSWORD_LENGTH} characters — a long passphrase works well.`)
+                    : undefined}>
                   <div className="relative">
-                    <input type={showPw ? "text" : "password"} className={cn(inputCls, "pr-11")} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="••••••••" required minLength={6} />
+                    <input type={showPw ? "text" : "password"} className={cn(inputCls, "pr-11")} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="••••••••" required
+                      minLength={tab === "register" ? MIN_PASSWORD_LENGTH : undefined}
+                      autoComplete={tab === "register" ? "new-password" : "current-password"} />
                     <button type="button" onClick={() => setShowPw((s) => !s)} aria-label="toggle password"
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ks-muted)] hover:text-[var(--ink)]">
                       <Icon n={showPw ? "lock" : "search"} className="h-4 w-4" />
                     </button>
                   </div>
                   {tab === "register" && (
-                    <div className="mt-2 flex gap-1">
-                      {[0, 1, 2, 3].map((i) => (
-                        <span key={i} className="h-1 flex-1 rounded-full transition-colors duration-300"
-                          style={{ background: i < strength ? ["var(--crimson)", "var(--warn)", "var(--brand)", "var(--success)"][Math.min(3, strength - 1)] : "color-mix(in srgb, var(--ks-muted) 22%, transparent)" }} />
-                      ))}
+                    <>
+                      <div className="mt-2 flex gap-1">
+                        {[0, 1, 2, 3].map((i) => (
+                          <span key={i} className="h-1 flex-1 rounded-full transition-colors duration-300"
+                            style={{ background: i < strength ? ["var(--crimson)", "var(--warn)", "var(--brand)", "var(--success)"][Math.min(3, strength - 1)] : "color-mix(in srgb, var(--ks-muted) 22%, transparent)" }} />
+                        ))}
+                      </div>
+                      {pw.length > 0 && !newPasswordCheck.valid && (
+                        <p className="mt-1.5 text-[11px] font-medium text-[var(--crimson-fg)]">{p(newPasswordCheck.errorsNe[0], newPasswordCheck.errors[0])}</p>
+                      )}
+                    </>
+                  )}
+                  {tab === "login" && (
+                    <div className="mt-1.5 text-right">
+                      <button type="button" onClick={() => { setTab("forgot"); setNotice(""); clearAuthNotice(); }}
+                        className="text-[11.5px] font-semibold text-[var(--brand-fg)] hover:underline">
+                        {p("पासवर्ड बिर्सनुभयो?", "Forgot password?")}
+                      </button>
                     </div>
                   )}
                 </Field>
               )}
 
-              {tab !== "forgot" && tab !== "reset" && (
+              {!mfaToken && tab !== "forgot" && tab !== "reset" && (
                 <div className="flex items-start gap-2.5">
                   <button type="button" onClick={() => setAgree((a) => !a)} aria-pressed={agree}
                     className={cn("mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[6px] border transition-all",
@@ -408,15 +565,16 @@ export default function Auth() {
               )}
 
               <Btn type="submit" size="lg" className="w-full" variant="primary" iconRight="arrow"
-                disabled={busy || (tab === "register" && !agree) || (tab === "login" && !pw)}>
+                disabled={busy || (mfaToken !== null && mfaCode.trim().length < 6) || (!mfaToken && tab === "register" && !agree) || (!mfaToken && tab === "login" && !pw)}>
                 {busy ? <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />{p("जाँचिँदै…", "Verifying…")}</span>
+                  : mfaToken ? p("प्रमाणित गर्नुहोस्", "Verify code")
                   : tab === "login" ? p("लगइन गर्नुहोस्", "Login")
                   : tab === "register" ? p("खाता खोल्नुहोस्", "Create account")
                   : tab === "forgot" ? p("लिंक पठाउनुहोस्", "Send reset link")
                   : p("पासवर्ड परिवर्तन गर्नुहोस्", "Reset password")}
               </Btn>
 
-              {tab !== "reset" && (
+              {!mfaToken && tab !== "reset" && (
                 <>
                   <div className="flex items-center gap-3">
                     <span className="h-px flex-1 bg-[var(--line)]" />
@@ -440,12 +598,14 @@ export default function Auth() {
 
             </form>
 
-            <p className="mt-6 text-center text-[11.5px] text-[var(--ks-muted)]">
-              {tab === "login" ? p("खाता छैन?", "No account?") : p("पहिले नै खाता छ?", "Already registered?")}{" "}
-              <button onClick={() => { setTab(tab === "login" ? "register" : "login"); }} className="font-semibold text-[var(--brand-fg)] hover:underline">
-                {tab === "login" ? p("निःशुल्क दर्ता", "Register free") : p("लगइन", "Login")}
-              </button>
-            </p>
+            {!mfaToken && tab !== "reset" && (
+              <p className="mt-6 text-center text-[11.5px] text-[var(--ks-muted)]">
+                {tab === "login" ? p("खाता छैन?", "No account?") : p("पहिले नै खाता छ?", "Already registered?")}{" "}
+                <button onClick={() => { setTab(tab === "login" ? "register" : "login"); setNotice(""); clearAuthNotice(); }} className="font-semibold text-[var(--brand-fg)] hover:underline">
+                  {tab === "login" ? p("निःशुल्क दर्ता", "Register free") : p("लगइन", "Login")}
+                </button>
+              </p>
+            )}
           </div>
         </div>
       </div>

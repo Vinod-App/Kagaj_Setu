@@ -13,6 +13,10 @@ export type ErrorCode =
   | 'RATE_LIMITED'
   | 'ACCOUNT_LOCKED'
   | 'PASSWORD_CHANGE_REQUIRED'
+  | 'SESSION_IDLE_EXPIRED'
+  | 'MFA_REQUIRED'
+  | 'MFA_SETUP_REQUIRED'
+  | 'MFA_INVALID'
   | 'STAFF_LOGIN_WRONG_PORTAL'
   | 'CUSTOMER_LOGIN_WRONG_PORTAL'
   | 'PAYMENT_REQUIRED'
@@ -34,6 +38,10 @@ export const ERROR_STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   RATE_LIMITED: 429,
   ACCOUNT_LOCKED: 423,
   PASSWORD_CHANGE_REQUIRED: 403,
+  SESSION_IDLE_EXPIRED: 401,
+  MFA_REQUIRED: 401,
+  MFA_SETUP_REQUIRED: 403,
+  MFA_INVALID: 401,
   /* two-door login gate: staff refused at the public navbar Login,
      visitors refused at the footer Office Admin door */
   STAFF_LOGIN_WRONG_PORTAL: 403,

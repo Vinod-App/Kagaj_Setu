@@ -24,8 +24,8 @@ import { uuid } from '../lib/ids';
 import { ADAPTERS, type GatewayCode } from '../lib/gateways';
 import { logSecurityEvent } from '../lib/audit';
 import { notifyUser } from '../lib/notify';
-import { failTransaction, settleTransaction, type InvoiceRow } from '../lib/billing';
-import { safeFileName, validateUpload } from '../lib/storage';
+import { effectivePlanQuota, failTransaction, settleTransaction, type InvoiceRow, type PlanRow } from '../lib/billing';
+import { safeFileName, validateUpload, verifyUploadContent } from '../lib/storage';
 import { activeQrSettings, type QrSettingsRow } from './payments';
 
 const adminBilling = new Hono<AppEnv>();
@@ -235,7 +235,17 @@ adminBilling.patch('/plans/:id', requirePermission('billing.edit'), async (c) =>
   sets.push('updated_at = ?');
   params.push(new Date().toISOString(), plan.id);
   await db.prepare(`UPDATE subscription_plans SET ${sets.join(', ')} WHERE id = ?`).bind(...params).run();
-  const row = await db.prepare('SELECT * FROM subscription_plans WHERE id = ?').bind(plan.id).first();
+  const row = await db.prepare('SELECT * FROM subscription_plans WHERE id = ?').bind(plan.id).first<Record<string, unknown>>();
+  /* Keep the human-readable quota_json in sync with the edited
+     limits_json / duration_days so every consumer sees the change. */
+  if (row && body.quota_json === undefined) {
+    const info = effectivePlanQuota(row as unknown as PlanRow);
+    if (Object.keys(info.quota).length) {
+      const serialized = JSON.stringify(info.quota);
+      await db.prepare('UPDATE subscription_plans SET quota_json = ? WHERE id = ?').bind(serialized, plan.id).run();
+      row.quota_json = serialized;
+    }
+  }
   return ok(c, planOutput(row as Record<string, unknown>));
 });
 
@@ -1139,6 +1149,7 @@ adminBilling.post('/payments/qr', requirePermission('payments.edit'), async (c) 
   if (!['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
     throw new AppError('UNSUPPORTED_MEDIA_TYPE', `The QR image must be png, jpg, jpeg or webp — received '.${ext}'`);
   }
+  await verifyUploadContent(file, ext);
 
   const title = String(form.get('title') ?? '').trim() || 'Khalti QR';
   const instructionsEn = String(form.get('instructions_en') ?? '').trim() || null;

@@ -371,7 +371,15 @@ function CouponsTab() {
   const { coupons, refetch } = useAdminCoupons();
   const saveCoupon = useSaveCoupon();
   const deleteCoupon = useDeleteCoupon();
-  const [form, setForm] = useState<{ code: string; discount_type: "percent" | "fixed"; value: number; ends_in_days: number } | null>(null);
+  const [form, setForm] = useState<{
+    code: string;
+    discount_type: "percent" | "fixed";
+    value: number;
+    ends_in_days: number;
+    min_amount: number;
+    max_redemptions: number;
+    applies: string;
+  } | null>(null);
 
   const create = async () => {
     if (!form || form.code.trim().length < 3) { toast(p("कोड कम्तीमा ३ अक्षर", "Code needs at least 3 characters"), "warn"); return; }
@@ -381,7 +389,10 @@ function CouponsTab() {
           code: form.code.trim().toUpperCase(),
           discount_type: form.discount_type,
           value: form.value,
-          ends_at: new Date(Date.now() + form.ends_in_days * 86400000).toISOString()
+          min_amount_npr: form.min_amount,
+          max_redemptions: form.max_redemptions > 0 ? form.max_redemptions : null,
+          applies_json: form.applies === "all" ? [] : [form.applies],
+          ends_at: form.ends_in_days > 0 ? new Date(Date.now() + form.ends_in_days * 86400000).toISOString() : null
         }
       });
       toast(p(`कूपन ${form.code.toUpperCase()} सिर्जना भयो`, `Coupon ${form.code.toUpperCase()} created`), "ok");
@@ -396,10 +407,10 @@ function CouponsTab() {
     <Card className="overflow-hidden p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
         <h2 className="font-display text-[14.5px] font-extrabold text-[var(--ink)]">{p("कूपन", "Coupons")}</h2>
-        <Btn size="sm" variant="soft" icon="sparkles" onClick={() => setForm({ code: "", discount_type: "percent", value: 10, ends_in_days: 90 })}>{p("नयाँ कूपन", "New coupon")}</Btn>
+        <Btn size="sm" variant="soft" icon="sparkles" onClick={() => setForm({ code: "", discount_type: "percent", value: 10, ends_in_days: 90, min_amount: 0, max_redemptions: 0, applies: "all" })}>{p("नयाँ कूपन", "New coupon")}</Btn>
       </div>
       {form && (
-        <div className="grid gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--admin)_5%,transparent)] px-5 py-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_.9fr_.7fr_.9fr_auto]">
+        <div className="grid gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--admin)_5%,transparent)] px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label={p("कोड", "Code")}><input className={cn(inputCls, "font-mono uppercase")} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") })} placeholder="FESTIVAL25" /></Field>
           <Field label={p("प्रकार", "Type")}>
             <select className={inputCls} value={form.discount_type} onChange={(e) => setForm({ ...form, discount_type: e.target.value as "percent" | "fixed" })}>
@@ -408,7 +419,17 @@ function CouponsTab() {
             </select>
           </Field>
           <Field label={p("मान", "Value")}><input className={cn(inputCls, "font-mono")} value={form.value} onChange={(e) => setForm({ ...form, value: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Field>
-          <Field label={p("म्याद (दिन)", "Expiry (days)")}><input className={cn(inputCls, "font-mono")} value={form.ends_in_days} onChange={(e) => setForm({ ...form, ends_in_days: Number(e.target.value.replace(/\D/g, "")) || 30 })} /></Field>
+          <Field label={p("म्याद (दिन, ० = कहिल्यै नसकिने)", "Expiry (days, 0 = never)")}><input className={cn(inputCls, "font-mono")} value={form.ends_in_days} onChange={(e) => setForm({ ...form, ends_in_days: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Field>
+          <Field label={p("न्यूनतम रकम (रु)", "Min amount (Rs)")}><input className={cn(inputCls, "font-mono")} value={form.min_amount} onChange={(e) => setForm({ ...form, min_amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Field>
+          <Field label={p("अधिकतम प्रयोग (० = असीमित)", "Max redemptions (0 = unlimited)")}><input className={cn(inputCls, "font-mono")} value={form.max_redemptions} onChange={(e) => setForm({ ...form, max_redemptions: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Field>
+          <Field label={p("लागू हुने", "Applies to")}>
+            <select className={inputCls} value={form.applies} onChange={(e) => setForm({ ...form, applies: e.target.value })}>
+              <option value="all">{p("सबै योजना", "All plans")}</option>
+              <option value="free">{p("निःशुल्क", "Free")}</option>
+              <option value="daily">{p("दैनिक", "Daily")}</option>
+              <option value="monthly">{p("मासिक", "Monthly")}</option>
+            </select>
+          </Field>
           <div className="flex items-end gap-2">
             <Btn size="sm" variant="primary" icon="check" onClick={create} disabled={saveCoupon.isPending}>{p("सिर्जना", "Create")}</Btn>
             <Btn size="sm" variant="ghost" onClick={() => setForm(null)}>{p("रद्द", "Cancel")}</Btn>
@@ -422,7 +443,12 @@ function CouponsTab() {
             <span className="rounded-lg border border-dashed border-[color-mix(in_srgb,var(--admin)_45%,var(--line))] bg-[color-mix(in_srgb,var(--admin)_10%,transparent)] px-2.5 py-1.5 font-mono text-[11.5px] font-bold text-[var(--admin-fg)]">{c.code}</span>
             <div className="min-w-0 flex-1">
               <p className="text-[12.5px] font-semibold text-[var(--ink)]">{c.discount_type === "percent" ? `${c.value}%` : `रु ${c.value.toLocaleString("en-IN")}`} {p("छुट", "off")}</p>
-              <p className="text-[10.5px] text-[var(--ks-muted)]">{c.redeemed_count}{c.max_redemptions ? ` / ${c.max_redemptions}` : ""} {p("पटक प्रयोग", "redemptions")} · {c.applies.length ? c.applies.join(", ") : p("सबै योजना", "all plans")} · {lang === "ne" ? "म्याद" : "expires"} {(c.ends_at ?? "").slice(0, 10)}</p>
+              <p className="text-[10.5px] text-[var(--ks-muted)]">
+                {c.redeemed_count}{c.max_redemptions ? ` / ${c.max_redemptions}` : ""} {p("पटक प्रयोग", "redemptions")}
+                {c.min_amount_npr > 0 ? ` · ${p("न्यूनतम", "min")} रु ${c.min_amount_npr.toLocaleString("en-IN")}` : ""}
+                {` · ${c.applies.length ? c.applies.join(", ") : p("सबै योजना", "all plans")} · `}
+                {c.ends_at ? `${lang === "ne" ? "म्याद" : "expires"} ${c.ends_at.slice(0, 10)}` : p("कहिल्यै नसकिने", "no expiry")}
+              </p>
             </div>
             <button onClick={async () => { try { await saveCoupon.mutateAsync({ couponId: c.id, data: { is_active: !c.is_active } }); toast(p(c.is_active ? "कूपन निष्क्रिय भयो" : "कूपन सक्रिय भयो", c.is_active ? "Coupon deactivated" : "Coupon activated"), "info"); void refetch(); } catch (e) { toast(e instanceof ApiError ? e.message : "Failed", "risk"); } }}
               className="rounded-lg border border-[var(--line)] px-2 py-1 text-[10.5px] font-bold text-[var(--ks-muted)] transition-colors hover:border-[var(--admin)] hover:text-[var(--admin-fg)]">{c.is_active ? p("निष्क्रिय", "Deactivate") : p("सक्रिय", "Activate")}</button>
@@ -666,7 +692,14 @@ function DiscountsTab() {
   const { discounts, refetch } = useAdminDiscounts();
   const saveDiscount = useSaveDiscount();
   const deleteDiscount = useDeleteDiscount();
-  const [form, setForm] = useState<{ name: string; type: "percent" | "fixed"; value: number } | null>(null);
+  const [form, setForm] = useState<{
+    name: string;
+    type: "percent" | "fixed";
+    value: number;
+    scope: "all" | "plan" | "service";
+    target_slug: string;
+    ends_in_days: number;
+  } | null>(null);
 
   return (
     <Card className="overflow-hidden p-0">
@@ -675,10 +708,10 @@ function DiscountsTab() {
           <h2 className="font-display text-[14.5px] font-extrabold text-[var(--ink)]">{p("छुट नियम", "Discount rules")}</h2>
           <p className="text-[11px] text-[var(--ks-muted)]">{p("कूपन बिना स्वचालित छुट — सबै या निश्चित योजनामा", "Automatic discounts without codes — all or specific plans")}</p>
         </div>
-        <Btn size="sm" variant="soft" icon="sparkles" onClick={() => setForm({ name: "", type: "percent", value: 5 })}>{p("नयाँ नियम", "New rule")}</Btn>
+        <Btn size="sm" variant="soft" icon="sparkles" onClick={() => setForm({ name: "", type: "percent", value: 5, scope: "all", target_slug: "", ends_in_days: 90 })}>{p("नयाँ नियम", "New rule")}</Btn>
       </div>
       {form && (
-        <div className="grid gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--admin)_5%,transparent)] px-5 py-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_.9fr_.7fr_auto]">
+        <div className="grid gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--admin)_5%,transparent)] px-5 py-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label={p("नाम", "Name")}><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Festive season 10% off" /></Field>
           <Field label={p("प्रकार", "Type")}>
             <select className={inputCls} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as "percent" | "fixed" })}>
@@ -687,9 +720,49 @@ function DiscountsTab() {
             </select>
           </Field>
           <Field label={p("मान", "Value")}><input className={cn(inputCls, "font-mono")} value={form.value} onChange={(e) => setForm({ ...form, value: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Field>
+          <Field label={p("लागू क्षेत्र", "Scope")}>
+            <select className={inputCls} value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value as "all" | "plan" | "service", target_slug: "" })}>
+              <option value="all">{p("सबै", "All plans & services")}</option>
+              <option value="plan">{p("निश्चित योजना", "Specific plan")}</option>
+              <option value="service">{p("निश्चित सेवा", "Specific service")}</option>
+            </select>
+          </Field>
+          {form.scope === "plan" && (
+            <Field label={p("योजना", "Plan")}>
+              <select className={inputCls} value={form.target_slug} onChange={(e) => setForm({ ...form, target_slug: e.target.value })}>
+                <option value="">{p("छान्नुहोस्…", "Select…")}</option>
+                <option value="free">{p("निःशुल्क", "Free")}</option>
+                <option value="daily">{p("दैनिक", "Daily")}</option>
+                <option value="monthly">{p("मासिक", "Monthly")}</option>
+              </select>
+            </Field>
+          )}
+          {form.scope === "service" && (
+            <Field label={p("सेवा slug", "Service slug")}><input className={cn(inputCls, "font-mono")} value={form.target_slug} onChange={(e) => setForm({ ...form, target_slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} placeholder="company-registration" /></Field>
+          )}
+          <Field label={p("म्याद (दिन, ० = कहिल्यै नसकिने)", "Expiry (days, 0 = never)")}><input className={cn(inputCls, "font-mono")} value={form.ends_in_days} onChange={(e) => setForm({ ...form, ends_in_days: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></Field>
           <div className="flex items-end gap-2">
             <Btn size="sm" variant="primary" icon="check" disabled={saveDiscount.isPending}
-              onClick={async () => { try { await saveDiscount.mutateAsync({ data: { name: form.name, type: form.type, value: form.value, scope: "all", starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 90 * 86400000).toISOString() } }); toast(p("नियम सिर्जना भयो", "Rule created"), "ok"); setForm(null); void refetch(); } catch (e) { toast(e instanceof ApiError ? e.message : "Failed", "risk"); } }}>
+              onClick={async () => {
+                if (form.name.trim().length < 2) { toast(p("नाम आवश्यक", "Name is required"), "warn"); return; }
+                if (form.scope !== "all" && !form.target_slug) { toast(p("लक्ष्य छान्नुहोस्", "Select a target"), "warn"); return; }
+                try {
+                  await saveDiscount.mutateAsync({
+                    data: {
+                      name: form.name.trim(),
+                      type: form.type,
+                      value: form.value,
+                      scope: form.scope,
+                      target_slug: form.scope === "all" ? null : form.target_slug,
+                      starts_at: new Date().toISOString(),
+                      ends_at: form.ends_in_days > 0 ? new Date(Date.now() + form.ends_in_days * 86400000).toISOString() : null
+                    }
+                  });
+                  toast(p("नियम सिर्जना भयो", "Rule created"), "ok");
+                  setForm(null);
+                  void refetch();
+                } catch (e) { toast(e instanceof ApiError ? e.message : "Failed", "risk"); }
+              }}>
               {p("सिर्जना", "Create")}
             </Btn>
             <Btn size="sm" variant="ghost" onClick={() => setForm(null)}>{p("रद्द", "Cancel")}</Btn>
@@ -702,7 +775,7 @@ function DiscountsTab() {
           <div key={d.id} className="group flex items-center gap-3 px-5 py-3.5">
             <div className="min-w-0 flex-1">
               <p className="text-[12.5px] font-semibold text-[var(--ink)]">{d.name}</p>
-              <p className="text-[10.5px] text-[var(--ks-muted)]">{d.type === "percent" ? `${d.value}%` : `रु ${d.value.toLocaleString("en-IN")}`} · {d.scope}{d.target_slug ? ` → ${d.target_slug}` : ""} · {(d.ends_at ?? "").slice(0, 10)}</p>
+              <p className="text-[10.5px] text-[var(--ks-muted)]">{d.type === "percent" ? `${d.value}%` : `रु ${d.value.toLocaleString("en-IN")}`} · {d.scope}{d.target_slug ? ` → ${d.target_slug}` : ""} · {d.ends_at ? d.ends_at.slice(0, 10) : p("कहिल्यै नसकिने", "no expiry")}</p>
             </div>
             <button onClick={async () => { try { await saveDiscount.mutateAsync({ discountId: d.id, data: { is_active: !d.is_active } }); void refetch(); } catch (e) { toast(e instanceof ApiError ? e.message : "Failed", "risk"); } }}
               className="rounded-lg border border-[var(--line)] px-2 py-1 text-[10.5px] font-bold text-[var(--ks-muted)] hover:border-[var(--admin)] hover:text-[var(--admin-fg)]">{d.is_active ? p("निष्क्रिय", "Deactivate") : p("सक्रिय", "Activate")}</button>

@@ -8,7 +8,7 @@ const encoder = new TextEncoder();
 const PBKDF2_KEY_LENGTH_BITS = 256;
 const SALT_BYTES = 16;
 
-export const DEFAULT_PBKDF2_ITERATIONS = 100_000;
+export const DEFAULT_PBKDF2_ITERATIONS = 210_000;
 
 /* ── base64 helpers (binary-safe, no Node Buffer) ── */
 
@@ -65,6 +65,15 @@ export async function verifyPassword(password: string, stored: string): Promise<
   } catch {
     return false;
   }
+}
+
+/** True when a stored hash was produced with fewer iterations than the
+ *  current target — callers transparently rehash after a successful login. */
+export function passwordNeedsRehash(stored: string, targetIterations = DEFAULT_PBKDF2_ITERATIONS): boolean {
+  const parts = stored.split(':');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return true;
+  const iterations = Number(parts[1]);
+  return !Number.isFinite(iterations) || iterations < targetIterations;
 }
 
 /** Constant-time byte comparison. */

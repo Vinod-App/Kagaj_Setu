@@ -73,6 +73,76 @@ export function validateUpload(file: { name: string; type: string; size: number 
   return { ext, mime };
 }
 
+/* ── Content (magic-byte) verification ────────────────────────────
+   Never trust the client-supplied MIME type or extension: read the
+   first bytes of the actual upload and confirm the file really is the
+   declared type. DOCX/XLSX are ZIP containers, so we also require the
+   expected OOXML folder marker inside the first 64 KB.
+   ─────────────────────────────────────────────────────────────── */
+
+const MAGIC: Record<string, number[][]> = {
+  pdf: [[0x25, 0x50, 0x44, 0x46, 0x2d]], // %PDF-
+  png: [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
+  jpg: [[0xff, 0xd8, 0xff]],
+  jpeg: [[0xff, 0xd8, 0xff]],
+  webp: [[0x52, 0x49, 0x46, 0x46]], // RIFF + WEBP at offset 8 (checked below)
+  zip: [[0x50, 0x4b, 0x03, 0x04], [0x50, 0x4b, 0x05, 0x06]],
+  docx: [[0x50, 0x4b, 0x03, 0x04]],
+  xlsx: [[0x50, 0x4b, 0x03, 0x04]],
+  gif: [[0x47, 0x49, 0x46, 0x38, 0x37, 0x61], [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]],
+  doc: [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]],
+  xls: [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]]
+};
+
+function startsWithBytes(bytes: Uint8Array, magic: number[]): boolean {
+  if (bytes.length < magic.length) return false;
+  for (let i = 0; i < magic.length; i++) if (bytes[i] !== magic[i]) return false;
+  return true;
+}
+
+function asciiIncludes(bytes: Uint8Array, needle: string): boolean {
+  const target = [...needle].map((ch) => ch.charCodeAt(0));
+  outer: for (let i = 0; i <= bytes.length - target.length; i++) {
+    for (let j = 0; j < target.length; j++) {
+      if (bytes[i + j] !== target[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Verify the actual bytes of an uploaded File match its declared extension. */
+export async function verifyUploadContent(file: File, ext: string): Promise<void> {
+  const normalizedExt = ext.toLowerCase();
+  const magics = MAGIC[normalizedExt];
+  if (!magics) {
+    throw new AppError('UNSUPPORTED_MEDIA_TYPE', `Unsupported file type '.${normalizedExt}'`);
+  }
+  if (!file || file.size === 0) {
+    throw new AppError('VALIDATION_ERROR', 'Uploaded file is empty');
+  }
+  const slice = typeof file.slice === 'function' ? file.slice(0, 65_536) : file;
+  const bytes = new Uint8Array(await slice.arrayBuffer());
+  const magicOk = magics.some((m) => startsWithBytes(bytes, m));
+  if (!magicOk) {
+    throw new AppError(
+      'UNSUPPORTED_MEDIA_TYPE',
+      `File content does not match its declared type '.${normalizedExt}'`
+    );
+  }
+  if (normalizedExt === 'webp') {
+    if (bytes.length < 12 || !asciiIncludes(bytes.subarray(0, 12), 'WEBP')) {
+      throw new AppError('UNSUPPORTED_MEDIA_TYPE', "File content is not a valid '.webp' image");
+    }
+  }
+  if (normalizedExt === 'docx' && !asciiIncludes(bytes, 'word/') && !asciiIncludes(bytes, '[Content_Types].xml')) {
+    throw new AppError('UNSUPPORTED_MEDIA_TYPE', "File content is not a valid '.docx' document");
+  }
+  if (normalizedExt === 'xlsx' && !asciiIncludes(bytes, 'xl/') && !asciiIncludes(bytes, '[Content_Types].xml')) {
+    throw new AppError('UNSUPPORTED_MEDIA_TYPE', "File content is not a valid '.xlsx' workbook");
+  }
+}
+
 /* ── Key builders (deterministic, collision-free) ── */
 
 export function buildDocumentAttachmentKey(documentId: string, fileName: string): string {

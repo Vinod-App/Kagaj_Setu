@@ -30,7 +30,7 @@ import { logError, logLine } from './lib/logger';
 import { zodIssues } from './lib/validation';
 import { uuid } from './lib/ids';
 import { writeAuditLog } from './lib/audit';
-import { CSRF_COOKIE } from './lib/auth';
+import { clearAuthCookies, CSRF_COOKIE } from './lib/auth';
 import { timingSafeEqualStrings } from './lib/crypto';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -51,6 +51,7 @@ const CSRF_EXEMPT_PATHS = new Set([
   '/api/v1/auth/verify-email',
   '/api/v1/auth/resend-verification',
   '/api/v1/auth/oauth/google/exchange',
+  '/api/v1/auth/mfa/verify',
   '/api/v1/auth/logout',
   '/api/v1/auth/logout-all',
   /* Phase 6: the sandbox simulator's hosted checkout page posts the
@@ -62,6 +63,9 @@ const CSRF_EXEMPT_PATHS = new Set([
 ]);
 
 function applySecurityHeaders(c: Context<AppEnv>): void {
+  const res = c.res;
+  const contentType = res?.headers?.get('content-type') ?? '';
+  const isHtml = contentType.includes('text/html');
   c.header('X-Content-Type-Options', 'nosniff');
   /* SAMEORIGIN (not DENY): the app frames its OWN hosted payment
      checkout (/api/v1/payments/checkout/…) inside the wizard's
@@ -69,15 +73,41 @@ function applySecurityHeaders(c: Context<AppEnv>): void {
      cross-site frame stays blocked. */
   c.header('X-Frame-Options', 'SAMEORIGIN');
   c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  c.header('Cross-Origin-Resource-Policy', 'same-origin');
+  c.header('X-XSS-Protection', '0');
+  /* API JSON/files default to a deny-all CSP. Hosted checkout HTML
+     pages are self-contained and need inline style/script. */
+  c.header(
+    'Content-Security-Policy',
+    isHtml
+      ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+      : "default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+  );
+  const proto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const isHttps =
+    proto === 'https' ||
+    (c.env?.ENVIRONMENT ?? 'development') === 'production' ||
+    new URL(c.req.url).protocol === 'https:';
+  if (isHttps) {
+    c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 }
 
-function parseCorsOrigins(raw: string | undefined): string[] {
+function parseCorsOrigins(raw: string | undefined, environment: string | undefined): string[] {
   const list = (raw ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  // Development default: every origin allowed.
-  if (list.length === 0) return ['*'];
+  if (list.length === 0) {
+    /* Development default: every origin allowed. Production default:
+       NO cross-origin trust — same-origin SPA + Worker requests need no
+       CORS headers, and an unset CORS_ORIGINS must never mean '*'. */
+    return (environment ?? 'development') === 'production' ? [] : ['*'];
+  }
+  if ((environment ?? 'development') === 'production') {
+    return list.filter((origin) => origin !== '*');
+  }
   return list;
 }
 
@@ -125,9 +155,41 @@ export function createApp(): Hono<AppEnv> {
          checkout (same origin); cross-site framing stays blocked. */
       res.headers.set('X-Frame-Options', 'SAMEORIGIN');
       res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+      res.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+      res.headers.set('X-XSS-Protection', '0');
+      const contentType = res.headers.get('content-type') ?? '';
+      const isHtml = contentType.includes('text/html');
+      res.headers.set(
+        'Content-Security-Policy',
+        isHtml
+          ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"
+          : "default-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+      );
+      const proto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+      const isHttps =
+        proto === 'https' ||
+        (c.env?.ENVIRONMENT ?? 'development') === 'production' ||
+        new URL(c.req.url).protocol === 'https:';
+      if (isHttps) {
+        res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      }
     } catch {
       /* response headers immutable (e.g. generated elsewhere) — skip */
     }
+  });
+
+  /* 3b ── Request body size cap (12 MB: 10 MB file + multipart overhead) ── */
+  app.use('/api/v1/*', async (c, next) => {
+    const rawLength = c.req.header('content-length');
+    const MAX_BODY_BYTES = 12 * 1024 * 1024;
+    if (rawLength) {
+      const length = Number(rawLength);
+      if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
+        throw new AppError('PAYLOAD_TOO_LARGE', 'Request body is too large (maximum 12 MB)');
+      }
+    }
+    await next();
   });
 
   /* 4 ── CORS ────────────────────────────────────────────────────
@@ -138,7 +200,7 @@ export function createApp(): Hono<AppEnv> {
      exact origin, never the literal '*'. CSRF remains enforced by the
      double-submit token on authenticated mutations. */
   app.use('/api/*', (c, next) => {
-    const origins = parseCorsOrigins(c.env?.CORS_ORIGINS);
+    const origins = parseCorsOrigins(c.env?.CORS_ORIGINS, c.env?.ENVIRONMENT);
     const allowAll = origins.includes('*');
     return cors({
       origin: (origin) => {
@@ -146,7 +208,7 @@ export function createApp(): Hono<AppEnv> {
         return origin && origins.includes(origin) ? origin : null;
       },
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Authorization', 'Content-Type', 'X-Requested-With', 'X-Request-Id', 'X-CSRF-Token'],
+      allowHeaders: ['Authorization', 'Content-Type', 'X-Requested-With', 'X-Request-Id', 'X-CSRF-Token', 'X-Background'],
       exposeHeaders: ['X-Request-Id', 'X-API-Version'],
       maxAge: 86_400,
       credentials: true
@@ -216,7 +278,7 @@ export function createApp(): Hono<AppEnv> {
          • The exact Origin is listed in CORS_ORIGINS (production) —
            origins a deployment explicitly trusts are by definition
            allowed to carry its cookies. */
-      const corsOrigins = parseCorsOrigins(c.env?.CORS_ORIGINS);
+      const corsOrigins = parseCorsOrigins(c.env?.CORS_ORIGINS, c.env?.ENVIRONMENT);
       const explicitlyAllowed =
         corsOrigins.includes('*') || corsOrigins.includes(origin);
       /* Development / sandbox deployments sit behind layered reverse
@@ -279,6 +341,13 @@ export function createApp(): Hono<AppEnv> {
       return fail(c, 'VALIDATION_ERROR', 'Validation failed', zodIssues(err));
     }
     if (err instanceof AppError) {
+      if (err.code === 'SESSION_IDLE_EXPIRED' || err.code === 'MFA_REQUIRED') {
+        try {
+          clearAuthCookies(c, c.env);
+        } catch {
+          /* header already committed — ignore */
+        }
+      }
       return fail(c, err.code, err.message, err.details ?? [], err.headers);
     }
 

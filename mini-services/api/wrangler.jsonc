@@ -22,9 +22,10 @@
     // default domain). Comma-separated, no trailing slash. Cookie auth
     // requires credentials:true (already set in code), so '*' is not
     // allowed in production.
-    "CORS_ORIGINS": "https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
-    "PBKDF2_ITERATIONS": "100000",
+    "CORS_ORIGINS": "https://ekagajsetu.com,https://www.ekagajsetu.com,https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
+    "PBKDF2_ITERATIONS": "210000",
     "SESSION_TTL_HOURS": "168",
+    "SESSION_IDLE_TIMEOUT_SECONDS": "180",
     "LOG_LEVEL": "info",
     // Phase 2 auth tuning (see .env.example for semantics)
     "OTP_TTL_SECONDS": "300",
@@ -34,12 +35,21 @@
     "PASSWORD_RESET_TTL_MINUTES": "60",
     "MAX_SESSIONS_PER_USER": "10",
     "COOKIE_SECURE": "true",
-    "COOKIE_SAMESITE": "None",
+    // Same-origin deployment (web Worker proxies /api via service
+    // binding), so Lax is sufficient and avoids cross-site cookie
+    // exposure. Set to "None" only if the frontend ever runs on a
+    // different site.
+    "COOKIE_SAMESITE": "Lax",
     // Google OAuth (public config). Secret is set separately:
     //   wrangler secret put GOOGLE_CLIENT_SECRET
-    "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com",
-    "GOOGLE_REDIRECT_URI": "https://kagazsetu-api.online-ear2022.workers.dev/api/v1/auth/oauth/google/callback",
-    "APP_BASE_URL": "https://kagaj-setu.online-ear2022.workers.dev"
+    // GOOGLE_REDIRECT_URI and APP_BASE_URL are intentionally unset:
+    // the API derives them from the request origin (the web Worker
+    // forwards the original browser request), so both
+    // https://ekagajsetu.com and the workers.dev host work. Register
+    // BOTH callback URLs on the Google OAuth client:
+    //   https://ekagajsetu.com/api/v1/auth/oauth/google/callback
+    //   https://kagaj-setu.online-ear2022.workers.dev/api/v1/auth/oauth/google/callback
+    "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com"
     // BOOTSTRAP_TOKEN is a SECRET, not a var:
     //   wrangler secret put BOOTSTRAP_TOKEN
   },

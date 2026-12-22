@@ -445,11 +445,31 @@ export const COUNTERS = [
    Three-plan model (values mirror the DB seed — the API payload
    replaces this placeholder on first paint):
      Free · Daily (NPR 1,000 / 1 day / 5 docs) · Monthly (NPR 14,000 / 30 days / 150 docs) */
-export const PLANS = [
+export interface PlanCatalogEntry {
+  id: string;
+  name: Bi;
+  price: { daily: number; weekly: number; monthly: number; yearly: number };
+  quota: Record<string, string>;
+  durationDays: number | null;
+  limits: Record<string, number>;
+  unlimitedUsage: boolean;
+  tagline: Bi;
+  highlight: boolean;
+  badge?: Bi;
+  features: Bi[];
+  excluded: Bi[];
+}
+
+export const PLANS: PlanCatalogEntry[] = [
   {
     id: "free", name: bi("Free", "निःशुल्क"), price: { daily: 0, weekly: 0, monthly: 0, yearly: 0 },
     quota: { daily: "1 document / day", monthly: "1 document / day" },
-    durationDays: null as number | null,
+    durationDays: null,
+    limits: {
+      advanced_monthly: 0, advanced_daily: 0, free_daily: 1, seats: 1, clients: 3,
+      pdf_daily: 1, docx: 0, total_daily: 0, total_period: 0, watermark: 1,
+    },
+    unlimitedUsage: false,
     tagline: bi("One document every day, free forever", "हरेक दिन एउटा कागजात, सधैं निःशुल्क"),
     highlight: false,
     features: [
@@ -466,6 +486,11 @@ export const PLANS = [
     id: "daily", name: bi("Daily Subscription", "दैनिक सदस्यता"), price: { daily: 1000, weekly: 0, monthly: 0, yearly: 0 },
     quota: { daily: "5 documents / day", monthly: "5 documents / day" },
     durationDays: 1,
+    limits: {
+      advanced_monthly: -1, advanced_daily: 5, free_daily: 5, seats: 1, clients: 3,
+      pdf_daily: -1, docx: 1, total_daily: 5, total_period: 0, watermark: 0,
+    },
+    unlimitedUsage: false,
     tagline: bi("All documents, one busy day at a time", "सबै कागजात, एक व्यस्त दिनको लागि"),
     highlight: false, badge: bi("1 day pass", "१ दिनको पास"),
     features: [
@@ -482,6 +507,11 @@ export const PLANS = [
     id: "monthly", name: bi("Monthly Subscription", "मासिक सदस्यता"), price: { daily: 0, weekly: 0, monthly: 14000, yearly: 0 },
     quota: { monthly: "150 documents / 30 days" },
     durationDays: 30,
+    limits: {
+      advanced_monthly: -1, advanced_daily: -1, free_daily: -1, seats: 1, clients: 3,
+      pdf_daily: -1, docx: 1, total_daily: 0, total_period: 150, watermark: 0,
+    },
+    unlimitedUsage: false,
     tagline: bi("The full paperwork desk for a month", "एक महिनाको पूरा कागज कार्यालय"),
     highlight: true, badge: bi("Best value", "सस्तो छनोट"),
     features: [

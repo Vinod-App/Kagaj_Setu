@@ -65,10 +65,14 @@ jobs:
           bun run test
 
       - name: Apply D1 migrations (additive — never destructive)
-        # A token without D1:Edit must not block shipping the API worker:
-        # the migration is additive and can be applied later from an
-        # operator machine (`wrangler d1 migrations apply kagazsetu --remote`).
-        continue-on-error: true
+        # Migrations are additive only (ALTER TABLE ADD COLUMN / CREATE
+        # TABLE IF NOT EXISTS) and are tracked by wrangler's
+        # d1_migrations table, so already-applied migrations are skipped
+        # and existing rows are preserved. This step is a hard gate:
+        # the new Worker code expects the columns/table added by
+        # 0021_security_hardening.sql, so deploying without it would
+        # break authentication. If the token lacks D1:Edit the job
+        # fails loudly instead of shipping a mismatched Worker.
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

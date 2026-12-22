@@ -27,6 +27,10 @@ export interface Env {
   CORS_ORIGINS?: string;
   /** Session lifetime in hours (default 168). */
   SESSION_TTL_HOURS?: string;
+  /** Idle inactivity timeout in seconds (default and production value: 180). */
+  SESSION_IDLE_TIMEOUT_SECONDS?: string;
+  /** Set to "true" to require TOTP MFA for every staff/admin login. */
+  REQUIRE_STAFF_MFA?: string;
   /** PBKDF2-SHA256 iterations for password hashing (default 100000). */
   PBKDF2_ITERATIONS?: string;
   /** debug | info | warn | error (default info). */
@@ -227,6 +231,10 @@ export interface AuthUser {
   restrictedModules: string[];
   accountType: string;
   mustChangePassword: boolean;
+  /** Whether this session completed MFA (when the account has TOTP enabled). */
+  mfaVerified?: boolean;
+  mfaEnabled?: boolean;
+  /** Whether the account uses TOTP MFA (staff accounts). */
   /** Set by requireAuth: how the session token was presented. */
   authVia: AuthVia;
 }

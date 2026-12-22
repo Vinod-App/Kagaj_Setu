@@ -99,6 +99,114 @@ export function planLimits(plan: PlanRow): { limits: PlanLimits; unlimited: bool
   return { limits, unlimited };
 }
 
+/* ── Public quota / validity copy derived from live limits ───────
+   Admin edits change limits_json + duration_days; quota_json is
+   kept in sync separately. Everything shown to users (public
+   pricing cards, comparison table, billing cards) is derived from
+   these helpers so a quota or validity edit is visible immediately. */
+const NE_DIGITS_API = '०१२३४५६७८९';
+export function toNepaliDigitsApi(value: number | string): string {
+  return String(value).replace(/\d/g, (d) => NE_DIGITS_API[Number(d)]);
+}
+
+export interface EffectivePlanQuota {
+  quota: Record<string, string>;
+  count: number | null;
+  unlimited: boolean;
+  perDay: boolean;
+}
+
+export function effectivePlanQuota(
+  plan: Pick<PlanRow, 'slug' | 'duration_days' | 'limits_json' | 'unlimited_usage' | 'quota_json'>,
+  limitsArg?: PlanLimits,
+  unlimitedArg?: boolean
+): EffectivePlanQuota {
+  const resolved = limitsArg
+    ? { limits: limitsArg, unlimited: unlimitedArg ?? plan.unlimited_usage === 1 }
+    : planLimits(plan as PlanRow);
+  const { limits, unlimited } = resolved;
+  const existing = plan.quota_json ? parseJson<Record<string, string>>(plan.quota_json, {}) : {};
+  const docWord = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`;
+
+  if (unlimited) {
+    const text = 'Unlimited documents';
+    return {
+      quota: { ...existing, daily: 'Unlimited documents / day', monthly: `${text} / period` },
+      count: -1,
+      unlimited: true,
+      perDay: plan.slug !== 'monthly'
+    };
+  }
+
+  if (plan.slug === 'free') {
+    const n = limits.free_daily;
+    if (n < 0) return { quota: { ...existing, daily: 'Unlimited documents / day', monthly: 'Unlimited documents / day' }, count: -1, unlimited: true, perDay: true };
+    if (n > 0) {
+      const text = `${docWord(n)} / day`;
+      return { quota: { ...existing, daily: text, monthly: text }, count: n, unlimited: false, perDay: true };
+    }
+  }
+
+  if (plan.slug === 'daily') {
+    const n = limits.total_daily && limits.total_daily !== 0 ? limits.total_daily : limits.free_daily;
+    if (n < 0) return { quota: { ...existing, daily: 'Unlimited documents / day', monthly: 'Unlimited documents / day' }, count: -1, unlimited: true, perDay: true };
+    if (n > 0) {
+      const text = `${docWord(n)} / day`;
+      return { quota: { ...existing, daily: text, monthly: text }, count: n, unlimited: false, perDay: true };
+    }
+  }
+
+  if (plan.slug === 'monthly') {
+    const n = limits.total_period;
+    if (n < 0) return { quota: { ...existing, monthly: 'Unlimited documents / period' }, count: -1, unlimited: true, perDay: false };
+    if (n > 0) {
+      const days = plan.duration_days && plan.duration_days > 0 ? plan.duration_days : 30;
+      const text = `${docWord(n)} / ${days} days`;
+      return { quota: { ...existing, monthly: text }, count: n, unlimited: false, perDay: false };
+    }
+  }
+
+  return { quota: existing, count: null, unlimited: false, perDay: false };
+}
+
+/** Refresh the seeded quota-mention feature lines so the public card
+ *  bullet list matches the live quota (only known seeded phrasings are
+ *  rewritten; admin-authored custom features pass through untouched). */
+export function applyQuotaToPlanFeatures<T extends { en: string; ne: string }>(
+  features: T[],
+  info: EffectivePlanQuota,
+  slug: string
+): T[] {
+  if (info.count === null || info.count < 0) return features;
+  const n = info.count;
+  return features.map((f) => {
+    let { en, ne } = f;
+    if (slug === 'daily') {
+      en = en.replace(/^\d+\s+documents per active subscription day/i, `${n} documents per active subscription day`);
+      ne = ne.replace(/(सक्रिय सदस्यताको प्रत्येक दिन\s+)[०-९\d]+(\s+कागजात)/, `$1${toNepaliDigitsApi(n)}$2`);
+    }
+    if (slug === 'monthly') {
+      en = en.replace(/^\d+\s+documents per subscription period/i, `${n} documents per subscription period`);
+      ne = ne.replace(/(प्रत्येक सदस्यता अवधिमा\s+)[०-९\d]+(\s+कागजात)/, `$1${toNepaliDigitsApi(n)}$2`);
+    }
+    if (slug === 'free') {
+      en = en.replace(/^one free document generation per day/i, `${n === 1 ? 'One' : n} free document${n === 1 ? '' : 's'} generation per day`);
+    }
+    return { ...f, en, ne };
+  });
+}
+
+export function applyValidityToBadge<T extends { en: string; ne: string } | null>(
+  badge: T,
+  slug: string,
+  durationDays: number | null
+): T {
+  if (!badge || slug !== 'daily' || !durationDays || durationDays < 1) return badge;
+  const en = badge.en.replace(/^\d+\s+day pass$/i, `${durationDays} day pass`);
+  const ne = badge.ne.replace(/^[०-९\d]+\s*दिनको पास$/, `${toNepaliDigitsApi(durationDays)} दिनको पास`);
+  return { ...badge, en, ne };
+}
+
 export function priceForPeriod(plan: PlanRow, period: string): number {
   switch (period) {
     case 'daily': return plan.price_daily;

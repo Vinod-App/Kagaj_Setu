@@ -46,7 +46,7 @@ import { biSchema, parseBi, parseJson, parseJsonBody, EMAIL_PATTERN } from '../l
 import { requireAuth, requirePermission, loadUserByToken, hasPermission } from '../lib/auth';
 import { rateLimitPerIp, clientIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
-import { safeFileName } from '../lib/storage';
+import { safeFileName, verifyUploadContent } from '../lib/storage';
 
 const cms = new Hono<AppEnv>();
 
@@ -68,8 +68,9 @@ const ALLOWED_IMAGE_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   webp: 'image/webp',
-  gif: 'image/gif',
-  svg: 'image/svg+xml'
+  gif: 'image/gif'
+  /* SVG is intentionally NOT accepted: user-supplied SVG can embed
+     scripts and would be served inline from our own origin. */
 };
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -569,6 +570,10 @@ cms.post('/media', requireAuth, requirePermission('cms.create'), async (c) => {
   if (file.size > MAX_IMAGE_BYTES) {
     throw new AppError('PAYLOAD_TOO_LARGE', `Image is too large (${(file.size / 1024 / 1024).toFixed(1)} MB) — the limit is 5 MB`);
   }
+  const verifiedExt = ALLOWED_IMAGE_MIME[ext]
+    ? ext
+    : (Object.entries(ALLOWED_IMAGE_MIME).find(([, m]) => m === mime)?.[0] ?? ext);
+  await verifyUploadContent(file, verifiedExt);
 
   const alt = typeof body['alt'] === 'string' && body['alt'].trim() !== '' ? body['alt'].trim().slice(0, 300) : null;
   const purposeRaw = typeof body['purpose'] === 'string' ? body['purpose'].trim().toLowerCase() : 'general';
@@ -599,13 +604,17 @@ cms.get('/media/:id/raw', async (c) => {
   const object = await c.env.BUCKET.get(row.r2_key);
   if (!object) throw new AppError('NOT_FOUND', 'Media object missing from storage');
 
+  const isSvg = /svg/i.test(row.mime_type ?? '');
   return new Response(object.body, {
     status: 200,
     headers: {
-      'Content-Type': row.mime_type,
+      'Content-Type': isSvg ? 'application/octet-stream' : row.mime_type,
       'Content-Length': String(row.size_bytes),
       'Cache-Control': 'public, max-age=86400',
-      'X-Content-Type-Options': 'nosniff'
+      'X-Content-Type-Options': 'nosniff',
+      /* Defence in depth: even a legacy SVG row can never run script. */
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      ...(isSvg ? { 'Content-Disposition': 'attachment' } : {})
     }
   });
 });

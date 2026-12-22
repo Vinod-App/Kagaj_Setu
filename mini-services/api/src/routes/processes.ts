@@ -21,7 +21,7 @@ import { parseJson, parseJsonBody } from '../lib/validation';
 import { buildMeta, parsePagination } from '../lib/pagination';
 import { canAccessAllRecords, requireAuth } from '../lib/auth';
 import { logSecurityEvent } from '../lib/audit';
-import { downloadFromBucket, validateUpload } from '../lib/storage';
+import { downloadFromBucket, safeFileName, validateUpload, verifyUploadContent } from '../lib/storage';
 import { uuid } from '../lib/ids';
 import type { Context } from 'hono';
 import type { D1Database } from '../types';
@@ -800,8 +800,9 @@ processes.post('/:id/attachments', async (c) => {
     if (!ms) throw new AppError('VALIDATION_ERROR', 'milestone_id does not belong to this process');
   }
 
-  const { mime } = validateUpload({ name: file.name, type: file.type, size: file.size });
-  const key = `processes/${process.id}/attachments/${uuid()}-${file.name.replace(/[^\w.\- ]+/g, '_')}`;
+  const { ext, mime } = validateUpload({ name: file.name, type: file.type, size: file.size });
+  await verifyUploadContent(file, ext);
+  const key = `processes/${process.id}/attachments/${uuid()}-${safeFileName(file.name)}`;
   await c.env.BUCKET.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
 
   const id = uuid();

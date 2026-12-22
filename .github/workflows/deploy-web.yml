@@ -40,6 +40,14 @@ jobs:
           bun-version: latest
       - name: Install
         run: bun install --frozen-lockfile
+      - name: API typecheck + tests (deploy blocker)
+        # Security/auth regression suite must be green before a
+        # production frontend deploy, not only in the parallel CI job.
+        run: |
+          cd mini-services/api
+          bun install --frozen-lockfile
+          bun run typecheck
+          AUTH_RATE_LIMIT_PER_MIN=1000 bun test tests/
       - name: Build (same-origin /api — no gateway port in production)
         run: bunx opennextjs-cloudflare build
         env:
@@ -53,3 +61,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: a56523a01272061819cb287ed38caa07
+      - name: Post-deploy verification (site, robots, sitemap, API health)
+        run: |
+          set -e
+          for URL in \
+            "https://kagaj-setu.online-ear2022.workers.dev/" \
+            "https://kagaj-setu.online-ear2022.workers.dev/robots.txt" \
+            "https://kagaj-setu.online-ear2022.workers.dev/sitemap.xml" \
+            "https://kagaj-setu.online-ear2022.workers.dev/api/v1/health"; do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL" || echo 000)
+            echo "$URL -> $STATUS"
+            if [ "$STATUS" != "200" ]; then
+              echo "::error::Post-deploy check failed for $URL ($STATUS)"
+              exit 1
+            fi
+          done
+          curl -s --max-time 30 https://kagaj-setu.online-ear2022.workers.dev/robots.txt | grep -q 'Sitemap: https://ekagajsetu.com/sitemap.xml'
+          curl -s --max-time 30 https://kagaj-setu.online-ear2022.workers.dev/api/v1/health | grep -q '"status":"ok"'

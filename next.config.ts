@@ -1,7 +1,51 @@
 import type { NextConfig } from "next";
 
+const isProd = process.env.NODE_ENV === "production";
+
+/* Security headers for the Next.js/OpenNext web worker.
+   CSP notes:
+   - The app shell ships a tiny pre-paint theme script and Next.js
+     hydration inline scripts, so script-src includes 'unsafe-inline'
+     for this static SPA build. 'unsafe-eval' is only added in dev.
+   - style-src needs 'unsafe-inline' because components set CSS custom
+     properties and inline style attributes.
+   - The API is served same-origin under /api/v1 via the worker service
+     binding, so connect-src can stay self-only. */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  ...(isProd ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  ...(isProd
+    ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+    : []),
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
@@ -9,6 +53,23 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   /* allow the sandbox preview proxy origin during development */
   allowedDevOrigins: ["*.space-z.ai", "localhost", "127.0.0.1"],
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+      {
+        /* Hashed build assets are immutable. */
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/og-image.png",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+      },
+    ];
+  },
   /* Development convenience: the sandbox preview gateway routes
      ?XTransformPort=3001 straight to the API service, but direct
      localhost access (and any unparametrised /api/v1 request) lands

@@ -6,8 +6,15 @@
 import { useMemo, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
-import { PLANS, COMPARE_ROWS, PAYMENTS, TESTIMONIALS, bi } from "@/arena/lib/data";
+import { PAYMENTS, TESTIMONIALS, bi } from "@/arena/lib/data";
 import { usePlans, useCmsContent, useTestimonials, submitContactMessage } from "@/lib/api/hooks";
+import {
+  planQuotaBi,
+  planValidityBi,
+  planSeatsBi,
+  planHasWatermark,
+  planHasDocx,
+} from "@/lib/plan-display";
 import { useBillingOverview } from "@/lib/api/phase6-hooks";
 import { useAuthStore } from "@/lib/api/auth-store";
 import { Accordion, Badge, Btn, Card, Icon, Meter, Reveal, SectionHead, inputCls } from "@/arena/components/ui";
@@ -29,19 +36,37 @@ export function Pricing({ embedded = true }: { embedded?: boolean }) {
 
   /* Each plan carries exactly ONE billing period: Daily is priced
      per day, Monthly per month, Free is free. No period toggle. */
-  const priceOf = (plan: (typeof PLANS)[number]) =>
+  type PlanRow = (typeof plans)[number];
+  const priceOf = (plan: PlanRow) =>
     plan.id === "free" ? 0 : plan.price.daily > 0 ? plan.price.daily : plan.price.monthly;
-  const periodLabel = (plan: (typeof PLANS)[number]) =>
+  const periodLabel = (plan: PlanRow) =>
     plan.id === "free" ? null : plan.price.daily > 0 ? p("दिन", "day") : p("महिना", "month");
-  const quotaText = (plan: (typeof PLANS)[number]) =>
-    plan.quota.daily ?? plan.quota.monthly ?? plan.quota.yearly ?? plan.quota.weekly ?? "";
-  const validityText = (plan: (typeof PLANS)[number]) =>
-    plan.durationDays == null
-      ? p("निःशुल्क · दैनिक कोटा", "Free · daily quota")
-      : plan.durationDays === 1
-        ? p("१ दिन म्याद", "1 day validity")
-        : p(`${plan.durationDays} दिन म्याद`, `${plan.durationDays} days validity`);
+  const quotaText = (plan: PlanRow) => {
+    const q = planQuotaBi(plan);
+    return p(q.ne, q.en);
+  };
+  const validityText = (plan: PlanRow) => {
+    const v = planValidityBi(plan);
+    return p(v.ne, v.en);
+  };
   const currentPlanId = overview.plan?.id ?? null;
+  const highlightIdx = plans.findIndex((pl) => pl.highlight);
+  const check = "✔";
+  const cross = "✕";
+  /* Comparison rows are built from the SAME live plan payload as the
+     cards (quota, validity, seats, watermark, DOCX) — nothing hardcoded. */
+  const compareRows: Array<{ f: ReturnType<typeof bi>; v: string[] }> = [
+    { f: bi("निःशुल्क कागजात / दिन", "Documents included"), v: plans.map((pl) => quotaText(pl)) },
+    { f: bi("समावेश सेवा", "Included services"), v: plans.map((pl) => pl.id === "free" ? p("निःशुल्क सेवा कार्ड", "Free cards") : p("सबै सेवा कार्ड", "All cards")) },
+    { f: bi("शुल्क लाग्ने सेवा कार्ड", "Paid service cards"), v: plans.map((pl) => pl.id === "free" ? cross : check) },
+    { f: bi("वाटरमार्क", "Watermark"), v: plans.map((pl) => planHasWatermark(pl) ? check : cross) },
+    { f: bi("PDF निर्यात", "PDF export"), v: plans.map(() => check) },
+    { f: bi("DOCX निर्यात", "DOCX export"), v: plans.map((pl) => planHasDocx(pl) ? check : cross) },
+    { f: bi("प्रति-कागजात थप शुल्क", "Extra per-document charge"), v: plans.map((pl) => pl.id === "free" ? "—" : p("✕ (कोटा भित्र)", "✕ (within quota)")) },
+    { f: bi("सदस्यता म्याद", "Subscription validity"), v: plans.map((pl) => validityText(pl)) },
+    { f: bi("कोटा रिसेट", "Quota reset"), v: plans.map((pl) => pl.id === "monthly" ? p("नयाँ अवधि", "New period") : p("दैनिक (NPT)", "Daily (NPT)")) },
+    { f: bi("प्रयोगकर्ता सिट", "User seats"), v: plans.map((pl) => { const s = planSeatsBi(pl); return p(s.ne, s.en); }) },
+  ];
 
   return (
     <section id="pricing" className={cn("relative scroll-mt-28", embedded && "mt-28")}>
@@ -170,7 +195,7 @@ export function Pricing({ embedded = true }: { embedded?: boolean }) {
                   <thead>
                     <tr className="border-b border-[var(--line)] bg-[var(--panel)]">
                       <th className="px-5 py-3.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[var(--ks-muted)]">{p("विशेषता", "Feature")}</th>
-                      {PLANS.map((pl) => (
+                      {plans.map((pl) => (
                         <th key={pl.id} className={cn("px-4 py-3.5 text-center font-display text-[12.5px] font-extrabold", pl.highlight ? "text-[var(--brand-fg)]" : "text-[var(--ink)]")}>
                           {p(pl.name.ne, pl.name.en)}
                         </th>
@@ -178,14 +203,14 @@ export function Pricing({ embedded = true }: { embedded?: boolean }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {COMPARE_ROWS.map((r, i) => (
+                    {compareRows.map((r, i) => (
                       <tr key={r.f.en} className={cn("border-b border-[var(--line)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]", i % 2 && "bg-[color-mix(in_srgb,var(--ks-muted)_4%,transparent)]")}>
                         <td className="px-5 py-3 text-[12.5px] font-medium text-[var(--ink-soft)]">{lang === "ne" ? r.f.ne : r.f.en}</td>
                         {r.v.map((v, j) => (
                           <td key={j} className="px-4 py-3 text-center text-[12.5px]">
                             {v === "✔" ? <Icon n="check" className="mx-auto h-4 w-4 text-[var(--success-fg)]" sw={2.6} />
                               : v === "✕" ? <Icon n="close" className="mx-auto h-3.5 w-3.5 text-[color-mix(in_srgb,var(--ks-muted)_60%,transparent)]" />
-                              : <span className={cn("font-semibold", j === 2 && "text-[var(--brand-fg)]")}>{v}</span>}
+                              : <span className={cn("font-semibold", j === highlightIdx && "text-[var(--brand-fg)]")}>{v}</span>}
                           </td>
                         ))}
                       </tr>

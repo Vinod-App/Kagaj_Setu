@@ -46,6 +46,7 @@ import { EMAIL_PATTERN, looksLikeEmail, normalizeNepaliPhone, parseJsonBody } fr
 import {
   hashPassword,
   verifyPassword,
+  passwordNeedsRehash,
   randomToken,
   randomNumericCode,
   sha256Hex,
@@ -54,6 +55,8 @@ import {
 import {
   createSession,
   clearAuthCookies,
+  idleTimeoutMsFromEnv,
+  isStaffUser,
   loadEffectivePermissions,
   loadModuleRestrictions,
   loadRoles,
@@ -67,12 +70,29 @@ import {
   revokeAllUserSessions,
   revokeSession
 } from '../lib/auth';
+import {
+  assertPasswordPolicy,
+  isPasswordReused,
+  recordPasswordHistory
+} from '../lib/account-security';
+import type { PasswordContext } from '../lib/password-policy';
+import { generateTotpSecret, totpProvisioningUri, verifyTotp } from '../lib/totp';
+import {
+  assertMfaChallengeUsable,
+  createMfaChallenge,
+  findMfaChallenge,
+  incrementMfaChallengeAttempts,
+  issueRecoveryCodes,
+  markMfaChallengeConsumed,
+  verifyMfaCode
+} from '../lib/mfa';
+import type { MfaUserRow } from '../lib/mfa';
 import type { PublicUser } from '../lib/auth';
-import { checkRateLimit, clientIp, rateLimitPerIp } from '../lib/ratelimit';
+import { checkRateLimit, clientIp, rateLimitD1PerIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
 import { logSecurityEvent } from '../lib/audit';
 import { sendSms, sendEmail, passwordResetEmail } from '../lib/messaging';
-import { assertConfigured, consumeExchangeCode, consumeOAuthState, createExchangeCode, createOAuthState, createPkce, exchangeGoogleCode, googleAuthUrl, googleConfig, sanitizeNext } from '../lib/oauth';
+import { consumeExchangeCode, consumeOAuthState, createExchangeCode, createOAuthState, createPkce, exchangeGoogleCode, googleAuthUrl, googleConfig, sanitizeNext } from '../lib/oauth';
 
 
 function frontendBase(c: Context<AppEnv>): string {
@@ -100,7 +120,7 @@ const AUTH_RATE_LIMIT_PER_MIN = (() => {
   const n = Number(raw ?? 30);
   return Number.isInteger(n) && n >= 5 && n <= 1000 ? n : 30;
 })();
-auth.use('*', rateLimitPerIp(AUTH_RATE_LIMIT_PER_MIN, 60_000, 'auth'));
+auth.use('*', rateLimitD1PerIp(AUTH_RATE_LIMIT_PER_MIN, 60_000, 'auth'));
 
 const isDev = (env: Pick<Env, 'ENVIRONMENT'> | undefined): boolean => (env?.ENVIRONMENT ?? 'development') !== 'production';
 
@@ -116,6 +136,106 @@ interface PasswordUserRow {
   account_type: string;
   must_change_password: number;
   password_set_at: string | null;
+  mfa_enabled?: number;
+  mfa_secret?: string | null;
+  mfa_recovery_codes?: string | null;
+  mfa_last_step?: number | null;
+}
+
+function passwordContextOf(row: {
+  email?: string | null;
+  phone?: string | null;
+  full_name?: string | null;
+}): PasswordContext {
+  return { email: row.email ?? null, phone: row.phone ?? null, fullName: row.full_name ?? null };
+}
+
+/** Enforce strong-password policy + recent-reuse prevention. */
+async function assertAcceptableNewPassword(
+  db: D1Database,
+  password: string,
+  ctx: PasswordContext,
+  opts: { userId?: string | null; currentHash?: string | null } = {}
+): Promise<void> {
+  assertPasswordPolicy(password, ctx);
+  if (opts.userId) {
+    const reused = await isPasswordReused(
+      db,
+      opts.userId,
+      password,
+      opts.currentHash ?? null,
+      verifyPassword
+    );
+    if (reused) {
+      throw new AppError(
+        'VALIDATION_ERROR',
+        'This password was used recently — please choose a different password',
+        {
+          details: [
+            {
+              path: 'password',
+              message: 'This password was used recently — please choose a different password',
+              code: 'password_reused'
+            }
+          ]
+        }
+      );
+    }
+  }
+}
+
+/** Issue a short-lived MFA challenge instead of a session. */
+async function issueMfaChallengeResponse(
+  c: Context<AppEnv>,
+  db: D1Database,
+  userId: string,
+  portal: string | null,
+  logContext: Record<string, unknown>
+) {
+  const challenge = await createMfaChallenge(db, userId, portal);
+  await logSecurityEvent(db, {
+    actorUserId: userId,
+    action: 'auth.login.mfa_required',
+    entityType: 'user',
+    entityId: userId,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: logContext
+  });
+  return ok(c, {
+    authenticated: false,
+    mfa_required: true,
+    mfa_token: challenge.token,
+    expires_in: challenge.expiresIn
+  });
+}
+
+/* Verification token helpers ─────────────────────────────────── */
+
+async function findVerificationToken(
+  db: D1Database,
+  token: string,
+  type: TokenType
+): Promise<{ id: string; user_id: string; expires_at: string; consumed_at: string | null } | null> {
+  const tokenHash = await sha256Hex(token);
+  const row = await db
+    .prepare(
+      `SELECT id, user_id, expires_at, consumed_at FROM verification_tokens
+        WHERE token_hash = ? AND type = ?`
+    )
+    .bind(tokenHash, type)
+    .first<{ id: string; user_id: string; expires_at: string; consumed_at: string | null }>();
+  if (!row || row.consumed_at || Date.parse(row.expires_at) <= Date.now()) return null;
+  return row;
+}
+
+async function markVerificationTokenConsumed(db: D1Database, id: string): Promise<boolean> {
+  const res = await db
+    .prepare('UPDATE verification_tokens SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL')
+    .bind(new Date().toISOString(), id)
+    .run();
+  return res.meta.changes > 0;
 }
 
 async function findUserByIdentifier(db: D1Database, identifier: string): Promise<PasswordUserRow | null> {
@@ -244,7 +364,7 @@ const registerSchema = z
   .object({
     full_name: z.string().min(1, 'full_name is required').max(200),
     email: z.string().regex(EMAIL_PATTERN, 'A valid email address is required').optional(),
-    password: z.string().min(8, 'Password must be at least 8 characters').max(200).optional(),
+    password: z.string().min(1, 'Password is required').max(200).optional(),
     phone: z.string().min(6).max(20).optional(),
     registration_token: z.string().min(20).max(200).optional(),
     account_type: z.enum(ACCOUNT_TYPES).optional(),
@@ -271,6 +391,11 @@ auth.post('/register', async (c) => {
     const emailTaken = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
     if (emailTaken) throw new AppError('CONFLICT', 'An account with this email already exists');
 
+    await assertAcceptableNewPassword(db, body.password!, {
+      email,
+      fullName: body.full_name.trim()
+    });
+
     const passwordHash = await hashPassword(body.password!, undefined);
     await db.batch([
       db
@@ -286,6 +411,7 @@ auth.post('/register', async (c) => {
         .prepare(`INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = 'customer'`)
         .bind(userId)
     ]);
+    await recordPasswordHistory(db, userId, passwordHash);
     /* verification token AFTER the user row exists (FK) */
     const verifyToken = await createVerificationToken(db, userId, 'email_verify', 24 * 3_600_000, clientIp(c));
     if (isDev(c.env)) devOut.dev_verification_token = verifyToken;
@@ -411,6 +537,20 @@ auth.post('/login', async (c) => {
   const row = await findUserByIdentifier(db, identifier);
   const passwordOk = row ? await verifyPassword(body.password, row.password_hash) : false;
 
+  if (row && passwordOk && passwordNeedsRehash(row.password_hash)) {
+    /* Transparent upgrade of legacy/fewer-iteration hashes on login. */
+    try {
+      const upgraded = await hashPassword(body.password, undefined);
+      await db
+        .prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+        .bind(upgraded, new Date().toISOString(), row.id)
+        .run();
+      row.password_hash = upgraded;
+    } catch {
+      /* best-effort — login still succeeds with the old hash */
+    }
+  }
+
   if (!row || !passwordOk) {
     await recordLoginAttempt(db, identifier, row?.id ?? null, ip, false);
     await logSecurityEvent(db, {
@@ -466,6 +606,17 @@ auth.post('/login', async (c) => {
       'CUSTOMER_LOGIN_WRONG_PORTAL',
       'This is a visitor account — please use the Login button in the top navigation'
     );
+  }
+
+  /* MFA-enabled accounts must clear a TOTP/recovery challenge before
+     any session cookie is issued. */
+  if (row.mfa_enabled === 1) {
+    return issueMfaChallengeResponse(c, db, row.id, body.portal ?? null, {
+      identifier: identifier.toLowerCase(),
+      portal: body.portal ?? null,
+      method: 'password',
+      step: 'password_verified'
+    });
   }
 
   await recordLoginAttempt(db, identifier, row.id, ip, true);
@@ -543,20 +694,41 @@ auth.get('/me', requireAuth, async (c) => {
   if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
   const db = c.env.DB;
 
-  const [profile, roles, permissions, restricted, sessionCount] = await Promise.all([
+  const [profile, roles, permissions, restricted, sessionCount, mfaRow] = await Promise.all([
     publicUser(db, user.id),
     loadRoles(db, user.id),
     loadEffectivePermissions(db, user.id),
     loadModuleRestrictions(db, user.id),
-    activeSessionCount(db, user.id)
+    activeSessionCount(db, user.id),
+    db
+      .prepare('SELECT mfa_enabled, mfa_recovery_codes FROM users WHERE id = ?')
+      .bind(user.id)
+      .first<{ mfa_enabled: number; mfa_recovery_codes: string | null }>()
   ]);
 
+  let recoveryCodesRemaining = 0;
+  if (mfaRow?.mfa_recovery_codes) {
+    try {
+      const parsed = JSON.parse(mfaRow.mfa_recovery_codes);
+      if (Array.isArray(parsed)) recoveryCodesRemaining = parsed.length;
+    } catch {
+      recoveryCodesRemaining = 0;
+    }
+  }
+  const mfaEnabled = mfaRow?.mfa_enabled === 1;
+  const staff = roles.some((r) => r !== 'customer');
+  const mfaRequiredForStaff = String(c.env?.REQUIRE_STAFF_MFA ?? '').toLowerCase() === 'true' && staff;
+
   return ok(c, {
-    user: { ...profile, roles },
+    user: { ...profile, roles, mfa_enabled: mfaEnabled },
     permissions,
     restricted_modules: restricted,
     active_sessions: sessionCount,
-    is_staff: roles.some((r) => r !== 'customer')
+    is_staff: staff,
+    mfa_enabled: mfaEnabled,
+    mfa_recovery_codes_remaining: recoveryCodesRemaining,
+    mfa_required: mfaRequiredForStaff,
+    idle_timeout_seconds: Math.floor(idleTimeoutMsFromEnv(c.env) / 1000)
   });
 });
 
@@ -858,6 +1030,15 @@ auth.post('/otp/verify', async (c) => {
         'This is a visitor account — please use the Login button in the top navigation'
       );
     }
+    if (userRow.mfa_enabled === 1) {
+      return issueMfaChallengeResponse(c, db, userRow.id, body.portal ?? null, {
+        phone,
+        purpose: 'login',
+        portal: body.portal ?? null,
+        method: 'otp',
+        step: 'otp_verified'
+      });
+    }
     await db
       .prepare('UPDATE users SET phone_verified_at = COALESCE(phone_verified_at, ?), last_login_at = ? WHERE id = ?')
       .bind(now, now, userRow.id)
@@ -980,11 +1161,28 @@ auth.post('/reset-password', async (c) => {
     c,
     z.object({
       token: z.string().min(20).max(200),
-      new_password: z.string().min(8, 'Password must be at least 8 characters').max(200)
+      new_password: z.string().min(1, 'New password is required').max(200)
     })
   );
   const db = c.env.DB;
-  const consumed = await consumeVerificationToken(db, body.token.trim(), 'password_reset');
+
+  /* Validate the token WITHOUT consuming it first, so a policy /
+     reuse failure does not burn the user's single reset link. */
+  const tokenRow = await findVerificationToken(db, body.token.trim(), 'password_reset');
+  if (!tokenRow) throw new AppError('UNAUTHORIZED', 'Reset token is invalid or expired');
+
+  const userRow = await db
+    .prepare('SELECT id, email, phone, full_name, password_hash FROM users WHERE id = ?')
+    .bind(tokenRow.user_id)
+    .first<{ id: string; email: string | null; phone: string | null; full_name: string; password_hash: string }>();
+  if (!userRow) throw new AppError('UNAUTHORIZED', 'Reset token is invalid or expired');
+
+  await assertAcceptableNewPassword(db, body.new_password, passwordContextOf(userRow), {
+    userId: userRow.id,
+    currentHash: userRow.password_hash
+  });
+
+  const consumed = await markVerificationTokenConsumed(db, tokenRow.id);
   if (!consumed) throw new AppError('UNAUTHORIZED', 'Reset token is invalid or expired');
 
   const passwordHash = await hashPassword(body.new_password, undefined);
@@ -993,20 +1191,36 @@ auth.post('/reset-password', async (c) => {
     .prepare(
       `UPDATE users SET password_hash = ?, password_set_at = ?, must_change_password = 0, updated_at = ? WHERE id = ?`
     )
-    .bind(passwordHash, now, now, consumed.user_id)
+    .bind(passwordHash, now, now, userRow.id)
     .run();
-  const revoked = await revokeAllUserSessions(db, consumed.user_id);
+  await recordPasswordHistory(db, userRow.id, passwordHash);
+  const revoked = await revokeAllUserSessions(db, userRow.id);
 
   await logSecurityEvent(db, {
-    actorUserId: consumed.user_id,
+    actorUserId: userRow.id,
     action: 'auth.password_reset',
     entityType: 'user',
-    entityId: consumed.user_id,
+    entityId: userRow.id,
     ipAddress: clientIp(c),
     userAgent: c.req.header('user-agent'),
     requestId: c.get('requestId'),
     context: { revoked_sessions: revoked }
   });
+
+  /* Notify the account owner — never includes the password itself. */
+  if (userRow.email) {
+    try {
+      await sendEmail(db, c.env, {
+        to: userRow.email,
+        subject: 'Your eKagajSetu password was reset',
+        text: 'Your eKagajSetu password was reset and all active sessions were signed out. If this was not you, contact support immediately.',
+        html: '<p>Your eKagajSetu password was reset and all active sessions were signed out.</p><p>If this was not you, contact support immediately.</p>'
+      });
+    } catch {
+      /* notification delivery must not fail the reset */
+    }
+  }
+
   return ok(c, { reset: true, revoked_sessions: revoked });
 });
 
@@ -1017,24 +1231,45 @@ auth.post('/change-password', requireAuth, async (c) => {
     c,
     z.object({
       current_password: z.string().max(200).optional(),
-      new_password: z.string().min(8, 'Password must be at least 8 characters').max(200)
+      new_password: z.string().min(1, 'New password is required').max(200)
     })
   );
   const db = c.env.DB;
 
   const row = await db
-    .prepare('SELECT password_hash, password_set_at FROM users WHERE id = ?')
+    .prepare('SELECT password_hash, password_set_at, email, phone, full_name FROM users WHERE id = ?')
     .bind(user.id)
-    .first<{ password_hash: string; password_set_at: string | null }>();
+    .first<{
+      password_hash: string;
+      password_set_at: string | null;
+      email: string | null;
+      phone: string | null;
+      full_name: string;
+    }>();
   if (!row) throw new AppError('NOT_FOUND', 'User not found');
 
   if (row.password_set_at !== null) {
     /* password exists → the current one must be presented */
     if (!body.current_password || !(await verifyPassword(body.current_password, row.password_hash))) {
+      await logSecurityEvent(db, {
+        actorUserId: user.id,
+        action: 'auth.password_change.failed',
+        entityType: 'user',
+        entityId: user.id,
+        ipAddress: clientIp(c),
+        userAgent: c.req.header('user-agent'),
+        requestId: c.get('requestId'),
+        context: { reason: 'wrong_current_password' }
+      });
       throw new AppError('UNAUTHORIZED', 'Current password is incorrect');
     }
   }
   /* password_set_at IS NULL → OTP-only account setting its first password. */
+
+  await assertAcceptableNewPassword(db, body.new_password, passwordContextOf(row), {
+    userId: user.id,
+    currentHash: row.password_hash
+  });
 
   const passwordHash = await hashPassword(body.new_password, undefined);
   const now = new Date().toISOString();
@@ -1044,7 +1279,17 @@ auth.post('/change-password', requireAuth, async (c) => {
     )
     .bind(passwordHash, now, now, user.id)
     .run();
+  await recordPasswordHistory(db, user.id, passwordHash);
   const revoked = await revokeAllUserSessions(db, user.id, user.sessionId);
+
+  /* Rotate the session ID of the current device after a credential
+     change (prevents fixation / stolen-cookie reuse). */
+  const oldSessionId = user.sessionId;
+  const rotated = await createSession(db, user.id, c, c.env, {
+    mfaVerified: user.mfaVerified === true
+  });
+  if (oldSessionId) await revokeSession(db, oldSessionId);
+  user.sessionId = rotated.sessionId;
 
   await logSecurityEvent(db, {
     actorUserId: user.id,
@@ -1054,8 +1299,22 @@ auth.post('/change-password', requireAuth, async (c) => {
     ipAddress: clientIp(c),
     userAgent: c.req.header('user-agent'),
     requestId: c.get('requestId'),
-    context: { revoked_other_sessions: revoked }
+    context: { revoked_other_sessions: revoked, session_rotated: true }
   });
+
+  if (row.email) {
+    try {
+      await sendEmail(db, c.env, {
+        to: row.email,
+        subject: 'Your eKagajSetu password was changed',
+        text: 'Your eKagajSetu password was changed and all other sessions were signed out. If this was not you, reset your password immediately and contact support.',
+        html: '<p>Your eKagajSetu password was changed and all other sessions were signed out.</p><p>If this was not you, reset your password immediately and contact support.</p>'
+      });
+    } catch {
+      /* best-effort notification */
+    }
+  }
+
   return ok(c, { changed: true, revoked_other_sessions: revoked });
 });
 
@@ -1064,22 +1323,27 @@ auth.post('/change-password', requireAuth, async (c) => {
 auth.get('/sessions', requireAuth, async (c) => {
   const user = c.get('user');
   if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const nowIso = new Date().toISOString();
+  const idleCutoff = new Date(Date.now() - idleTimeoutMsFromEnv(c.env)).toISOString();
   const rows = (
     await c.env.DB
       .prepare(
-        `SELECT id, ip_address, user_agent, created_at, expires_at
+        `SELECT id, ip_address, user_agent, created_at, expires_at, last_activity_at, mfa_verified
            FROM user_sessions
           WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ?
+            AND (last_activity_at IS NULL OR last_activity_at > ?)
           ORDER BY created_at DESC`
       )
-      .bind(user.id, new Date().toISOString())
+      .bind(user.id, nowIso, idleCutoff)
       .all()
   ).results.map((row) => ({
     id: row.id,
     ip_address: row.ip_address,
     user_agent: row.user_agent,
     created_at: row.created_at,
+    last_activity_at: row.last_activity_at ?? null,
     expires_at: row.expires_at,
+    mfa_verified: row.mfa_verified === 1,
     current: row.id === user.sessionId
   }));
   return ok(c, rows);
@@ -1113,7 +1377,7 @@ auth.delete('/sessions/:id', requireAuth, async (c) => {
 const bootstrapSchema = z.object({
   setup_token: z.string().min(10).max(200),
   email: z.string().regex(EMAIL_PATTERN, 'A valid email address is required'),
-  password: z.string().min(10, 'Bootstrap password must be at least 10 characters').max(200),
+  password: z.string().min(1, 'Bootstrap password is required').max(200),
   full_name: z.string().min(1).max(200)
 });
 
@@ -1150,6 +1414,11 @@ auth.post('/bootstrap', async (c) => {
   const emailTaken = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
   if (emailTaken) throw new AppError('CONFLICT', 'A user with this email already exists');
 
+  await assertAcceptableNewPassword(db, body.password, {
+    email,
+    fullName: body.full_name.trim()
+  });
+
   const passwordHash = await hashPassword(body.password, undefined);
   const userId = uuid();
   const now = new Date().toISOString();
@@ -1166,6 +1435,7 @@ auth.post('/bootstrap', async (c) => {
       .prepare(`INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE slug = 'super_admin'`)
       .bind(userId)
   ]);
+  await recordPasswordHistory(db, userId, passwordHash);
 
   await issueSessionAndRespond(c, db, userId);
   const roles = await loadRoles(db, userId);
@@ -1217,9 +1487,10 @@ auth.get('/oauth/google/start', async (c) => {
 
 auth.get('/oauth/google/callback', async (c) => {
   const db = c.env.DB;
-  const cfg = assertConfigured(googleConfig(c.env, new URL(c.req.url).origin));
   const appBase = frontendBase(c);
   const fail = (reason: string) => c.redirect(`${appBase}/#/auth?oauth_error=${encodeURIComponent(reason)}`, 302);
+  const cfg = googleConfig(c.env, new URL(c.req.url).origin);
+  if (!cfg) return fail('Google sign-in is not configured on this server.');
 
   const err = c.req.query('error');
   if (err) {
@@ -1258,6 +1529,14 @@ auth.get('/oauth/google/callback', async (c) => {
     const byEmail = await db.prepare('SELECT id, status, email_verified_at FROM users WHERE email = ?').bind(profile.email.toLowerCase()).first<{ id: string; status: string; email_verified_at: string | null }>();
     if (byEmail) {
       if (byEmail.status !== 'active') return fail(`Account is ${byEmail.status}`);
+      /* Anti pre-hijacking: never auto-link a Google identity into an
+         existing password account whose email was never verified —
+         whoever registered that address first could otherwise keep a
+         password to the victim's account. The owner must prove control
+         of the existing account (password login + email verification). */
+      if (!byEmail.email_verified_at) {
+        return fail('An account with this email already exists. Please sign in with your password once to verify your email, then use Google sign-in.');
+      }
       userId = byEmail.id;
       // Link identity
       await db.prepare(
@@ -1337,9 +1616,307 @@ auth.post('/oauth/google/exchange', async (c) => {
   const db = c.env.DB;
   const userId = await consumeExchangeCode(db, body.code.trim());
   if (!userId) throw new AppError('UNAUTHORIZED', 'Sign-in session expired or invalid. Please try Google sign-in again.');
-  const userRow = await db.prepare('SELECT id, status FROM users WHERE id = ?').bind(userId).first<{ id: string; status: string }>();
+  const userRow = await db
+    .prepare('SELECT id, status, mfa_enabled FROM users WHERE id = ?')
+    .bind(userId)
+    .first<{ id: string; status: string; mfa_enabled: number }>();
   if (!userRow || userRow.status !== 'active') throw new AppError('FORBIDDEN', `Account is ${userRow?.status ?? 'not active'}`);
+  if (userRow.mfa_enabled === 1) {
+    return issueMfaChallengeResponse(c, db, userId, null, {
+      method: 'oauth_google',
+      step: 'oauth_exchanged'
+    });
+  }
   await issueSessionAndRespond(c, db, userId);
   return ok(c, { authenticated: true });
+});
+
+/* ── MFA (TOTP) management + login verification ──────────────── */
+
+auth.get('/mfa/status', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const row = await c.env.DB
+    .prepare('SELECT mfa_enabled, mfa_recovery_codes, mfa_enrolled_at FROM users WHERE id = ?')
+    .bind(user.id)
+    .first<{ mfa_enabled: number; mfa_recovery_codes: string | null; mfa_enrolled_at: string | null }>();
+  let remaining = 0;
+  if (row?.mfa_recovery_codes) {
+    try {
+      const parsed = JSON.parse(row.mfa_recovery_codes);
+      if (Array.isArray(parsed)) remaining = parsed.length;
+    } catch {
+      remaining = 0;
+    }
+  }
+  return ok(c, {
+    enabled: row?.mfa_enabled === 1,
+    enrolled_at: row?.mfa_enrolled_at ?? null,
+    recovery_codes_remaining: remaining,
+    required_for_staff: String(c.env?.REQUIRE_STAFF_MFA ?? '').toLowerCase() === 'true' && isStaffUser(user)
+  });
+});
+
+auth.post('/mfa/setup', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const db = c.env.DB;
+  const current = await db
+    .prepare('SELECT mfa_enabled, email FROM users WHERE id = ?')
+    .bind(user.id)
+    .first<{ mfa_enabled: number; email: string | null }>();
+  if (current?.mfa_enabled === 1) {
+    throw new AppError('CONFLICT', 'MFA is already enabled. Disable it first to re-enrol.');
+  }
+  const secret = generateTotpSecret();
+  await db
+    .prepare('UPDATE users SET mfa_secret = ?, mfa_enabled = 0, mfa_recovery_codes = NULL, mfa_last_step = NULL, updated_at = ? WHERE id = ?')
+    .bind(secret, new Date().toISOString(), user.id)
+    .run();
+  const account = current?.email || user.email || user.id;
+  return ok(c, {
+    secret,
+    otpauth_uri: totpProvisioningUri(secret, account),
+    issuer: 'eKagajSetu',
+    note: 'Scan the URI in an authenticator app, then submit a 6-digit code to /auth/mfa/enable.'
+  });
+});
+
+auth.post('/mfa/enable', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const body = await parseJsonBody(c, z.object({ code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit authenticator code') }));
+  const db = c.env.DB;
+  const row = await db
+    .prepare('SELECT mfa_enabled, mfa_secret, mfa_last_step FROM users WHERE id = ?')
+    .bind(user.id)
+    .first<{ mfa_enabled: number; mfa_secret: string | null; mfa_last_step: number | null }>();
+  if (!row) throw new AppError('NOT_FOUND', 'User not found');
+  if (row.mfa_enabled === 1) throw new AppError('CONFLICT', 'MFA is already enabled');
+  if (!row.mfa_secret) throw new AppError('VALIDATION_ERROR', 'Start MFA setup before enabling it');
+  const step = await verifyTotp(row.mfa_secret, body.code, { lastUsedStep: row.mfa_last_step });
+  if (step === null) {
+    await logSecurityEvent(db, {
+      actorUserId: user.id,
+      action: 'auth.mfa.enable_failed',
+      entityType: 'user',
+      entityId: user.id,
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId')
+    });
+    throw new AppError('MFA_INVALID', 'Invalid authenticator code');
+  }
+  const { plain, hashedJson } = await issueRecoveryCodes();
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `UPDATE users SET mfa_enabled = 1, mfa_recovery_codes = ?, mfa_last_step = ?, mfa_enrolled_at = ?, updated_at = ? WHERE id = ?`
+    )
+    .bind(hashedJson, step, now, now, user.id)
+    .run();
+  /* Current session counts as MFA-verified; every other pre-MFA session
+     is revoked so it cannot bypass the new factor. */
+  await db
+    .prepare('UPDATE user_sessions SET mfa_verified = 1 WHERE id = ?')
+    .bind(user.sessionId)
+    .run();
+  const revoked = await revokeAllUserSessions(db, user.id, user.sessionId);
+  await logSecurityEvent(db, {
+    actorUserId: user.id,
+    action: 'auth.mfa.enabled',
+    entityType: 'user',
+    entityId: user.id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { revoked_other_sessions: revoked }
+  });
+  return ok(c, {
+    enabled: true,
+    recovery_codes: plain,
+    revoked_other_sessions: revoked,
+    note: 'Store these single-use recovery codes securely — they are shown only once.'
+  });
+});
+
+auth.post('/mfa/disable', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  const body = await parseJsonBody(
+    c,
+    z.object({
+      password: z.string().max(200).optional(),
+      code: z.string().min(6).max(32).optional()
+    })
+  );
+  const db = c.env.DB;
+  const row = await db
+    .prepare(
+      `SELECT password_hash, password_set_at, mfa_enabled, mfa_secret, mfa_recovery_codes, mfa_last_step
+         FROM users WHERE id = ?`
+    )
+    .bind(user.id)
+    .first<MfaUserRow & { password_hash: string; password_set_at: string | null }>();
+  if (!row) throw new AppError('NOT_FOUND', 'User not found');
+  if (row.mfa_enabled !== 1) throw new AppError('CONFLICT', 'MFA is not enabled');
+  if (!body.code) throw new AppError('VALIDATION_ERROR', 'Enter a current authenticator or recovery code');
+  if (row.password_set_at !== null) {
+    if (!body.password || !(await verifyPassword(body.password, row.password_hash))) {
+      throw new AppError('UNAUTHORIZED', 'Current password is incorrect');
+    }
+  }
+  const outcome = await verifyMfaCode(row, body.code);
+  if (!outcome.ok) throw new AppError('MFA_INVALID', 'Invalid authenticator or recovery code');
+  await db
+    .prepare(
+      `UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_recovery_codes = NULL, mfa_last_step = NULL, mfa_enrolled_at = NULL, updated_at = ? WHERE id = ?`
+    )
+    .bind(new Date().toISOString(), user.id)
+    .run();
+  await logSecurityEvent(db, {
+    actorUserId: user.id,
+    action: 'auth.mfa.disabled',
+    entityType: 'user',
+    entityId: user.id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId')
+  });
+  return ok(c, { disabled: true });
+});
+
+/** Complete a login that required MFA. Consumes the single-use
+ *  challenge token and issues the real session cookie. */
+auth.post('/mfa/verify', async (c) => {
+  const body = await parseJsonBody(
+    c,
+    z.object({
+      mfa_token: z.string().min(20).max(400),
+      code: z.string().min(6).max(32)
+    })
+  );
+  const db = c.env.DB;
+  const challenge = await findMfaChallenge(db, body.mfa_token.trim());
+  if (!challenge) {
+    throw new AppError('MFA_INVALID', 'Verification session expired or invalid — please sign in again');
+  }
+  assertMfaChallengeUsable(challenge);
+
+  const row = await db
+    .prepare(
+      `SELECT id, email, full_name, status, account_type, must_change_password,
+              mfa_enabled, mfa_secret, mfa_recovery_codes, mfa_last_step
+         FROM users WHERE id = ?`
+    )
+    .bind(challenge.user_id)
+    .first<MfaUserRow>();
+  if (!row || row.status !== 'active' || row.mfa_enabled !== 1) {
+    throw new AppError('MFA_INVALID', 'Multi-factor authentication is not available for this account');
+  }
+
+  const outcome = await verifyMfaCode(row, body.code);
+  if (!outcome.ok) {
+    await incrementMfaChallengeAttempts(db, challenge.id);
+    await logSecurityEvent(db, {
+      actorUserId: row.id,
+      action: 'auth.mfa.failed',
+      entityType: 'user',
+      entityId: row.id,
+      ipAddress: clientIp(c),
+      userAgent: c.req.header('user-agent'),
+      requestId: c.get('requestId'),
+      context: { attempts: challenge.attempts + 1 }
+    });
+    const left = Math.max(0, 5 - (challenge.attempts + 1));
+    throw new AppError(
+      'MFA_INVALID',
+      left > 0 ? `Invalid verification code — ${left} attempt(s) left` : 'Too many invalid verification codes — please sign in again'
+    );
+  }
+
+  /* Portal gate must still hold for the original sign-in door. */
+  const roles = await loadRoles(db, row.id);
+  const staff = roles.some((r) => r !== 'customer');
+  if (challenge.portal === 'public' && staff) {
+    throw new AppError('STAFF_LOGIN_WRONG_PORTAL', 'This is a staff account — use the Office Admin button in the page footer');
+  }
+  if (challenge.portal === 'office' && !staff) {
+    throw new AppError('CUSTOMER_LOGIN_WRONG_PORTAL', 'This is a visitor account — please use the Login button in the top navigation');
+  }
+
+  await markMfaChallengeConsumed(db, challenge.id);
+  const now = new Date().toISOString();
+  const updateParts = ['last_login_at = ?', 'updated_at = ?'];
+  const bindParams: unknown[] = [now, now];
+  if (outcome.method === 'totp' && outcome.newLastStep != null) {
+    updateParts.push('mfa_last_step = ?');
+    bindParams.push(outcome.newLastStep);
+  }
+  if (outcome.method === 'recovery' && outcome.newRecoveryCodes !== undefined) {
+    updateParts.push('mfa_recovery_codes = ?');
+    bindParams.push(outcome.newRecoveryCodes);
+  }
+  bindParams.push(row.id);
+  await db.prepare(`UPDATE users SET ${updateParts.join(', ')} WHERE id = ?`).bind(...bindParams).run();
+
+  const session = await createSession(db, row.id, c, c.env, { mfaVerified: true });
+  const permissions = await loadEffectivePermissions(db, row.id);
+  const restricted = await loadModuleRestrictions(db, row.id);
+  c.set('user', {
+    id: row.id,
+    email: row.email,
+    full_name: row.full_name,
+    status: row.status,
+    sessionId: session.sessionId,
+    roles,
+    permissions,
+    restrictedModules: restricted,
+    accountType: row.account_type,
+    mustChangePassword: row.must_change_password === 1,
+    mfaVerified: true,
+    mfaEnabled: true,
+    authVia: 'cookie'
+  });
+
+  await logSecurityEvent(db, {
+    actorUserId: row.id,
+    action: 'auth.mfa.verified',
+    entityType: 'user',
+    entityId: row.id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { method: outcome.method ?? 'unknown' }
+  });
+  await logSecurityEvent(db, {
+    actorUserId: row.id,
+    action: 'auth.login.success',
+    entityType: 'user',
+    entityId: row.id,
+    ipAddress: clientIp(c),
+    userAgent: c.req.header('user-agent'),
+    requestId: c.get('requestId'),
+    context: { method: 'mfa', mfa_method: outcome.method ?? 'unknown' }
+  });
+
+  const user = await publicUser(db, row.id);
+  return ok(c, {
+    authenticated: true,
+    user: { ...user, roles, mfa_enabled: true },
+    permissions,
+    mfa_method: outcome.method ?? 'totp'
+  });
+});
+
+/** Genuine-activity heartbeat: refreshes the server idle clock. The
+ *  request itself is non-background (requireAuth touches last_activity_at). */
+auth.post('/activity', requireAuth, async (c) => {
+  const user = c.get('user');
+  if (!user) throw new AppError('UNAUTHORIZED', 'Authentication required');
+  return ok(c, {
+    active: true,
+    idle_timeout_seconds: Math.floor(idleTimeoutMsFromEnv(c.env) / 1000)
+  });
 });
 export default auth;

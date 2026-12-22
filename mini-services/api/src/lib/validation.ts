@@ -49,9 +49,17 @@ export function zodIssues(error: z.ZodError): ValidationIssue[] {
  * 422 VALIDATION_ERROR envelope on bad JSON or schema mismatch.
  */
 export async function parseJsonBody<T>(c: Context<AppEnv>, schema: z.ZodType<T>): Promise<T> {
+  let text: string;
+  try {
+    text = await c.req.text();
+  } catch {
+    throw new AppError('VALIDATION_ERROR', 'Request body must be valid JSON');
+  }
+  if (text.length > 4 * 1024 * 1024) {
+    throw new AppError('PAYLOAD_TOO_LARGE', 'JSON request body is too large (maximum 4 MB)');
+  }
   let raw: unknown;
   try {
-    const text = await c.req.text();
     /* Body-less POST (curl -X POST, some fetch wrappers) parses as an
        empty object — schemas with all-optional fields accept it. */
     raw = text.trim() === '' ? {} : JSON.parse(text);

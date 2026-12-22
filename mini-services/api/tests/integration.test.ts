@@ -77,9 +77,9 @@ function sessionFrom(res: Response): ClientSession {
 }
 async function registerAndLogin(name: string): Promise<ClientSession> {
   const email = `${name}@phase8.test`;
-  const reg = await call('POST', '/auth/register', { body: { full_name: name.replace(/\W/g, ' '), email, password: 'Ph8-Pass-' + name + '!1', account_type: 'individual' } });
+  const reg = await call('POST', '/auth/register', { body: { full_name: name.replace(/\W/g, ' '), email, password: 'Kp8-Bridge-Passphrase!1', account_type: 'individual' } });
   if (reg.status === 201) return sessionFrom(reg.res);
-  const login = await call('POST', '/auth/login', { body: { identifier: email, password: 'Ph8-Pass-' + name + '!1' } });
+  const login = await call('POST', '/auth/login', { body: { identifier: email, password: 'Kp8-Bridge-Passphrase!1' } });
   expect(login.status).toBe(200);
   return sessionFrom(login.res);
 }

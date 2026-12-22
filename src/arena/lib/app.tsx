@@ -147,6 +147,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /* ── language ── */
   const [lang, setLangState] = useState<Lang>(() => {
+    /* ?lang=ne / ?lang=en lets search engines and shared links request a
+       language directly (mirrors the hreflang alternates in metadata). */
+    try {
+      const q = new URLSearchParams(window.location.search).get("lang");
+      if (q === "ne" || q === "en") return q;
+    } catch {
+      /* ignore */
+    }
     const saved = typeof localStorage !== "undefined" ? localStorage.getItem("ks-lang") : null;
     return saved === "ne" ? "ne" : "en";
   });
@@ -169,6 +177,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+
+  /* Keep private hash-routed areas out of search indexes. The public
+     landing screen stays indexable; auth/dashboard/admin/account/mobile
+     views switch the robots meta tag to noindex,nofollow. */
+  useEffect(() => {
+    const head = route.parts[0] ?? "";
+    const isPrivate = ["admin", "app", "auth", "account", "mobile"].includes(head);
+    let meta = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (isPrivate) {
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute("name", "robots");
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute("content", "noindex, nofollow");
+    } else if (meta) {
+      meta.setAttribute("content", "index, follow");
+    }
+  }, [route.path, route.parts]);
   const navigate = useCallback((to: string) => {
     if (to.startsWith("#")) {
       const el = document.querySelector(to);

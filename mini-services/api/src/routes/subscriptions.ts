@@ -28,9 +28,12 @@ import { requireAuth, requireRole } from '../lib/auth';
 import { nextInvoiceNo, uuid } from '../lib/ids';
 import {
   addPeriod,
+  applyQuotaToPlanFeatures,
+  applyValidityToBadge,
   billingUsageSummary,
   checkServiceEntitlement,
   computePrice,
+  effectivePlanQuota,
   expireStaleSubscriptions,
   getActiveSubscription,
   planLimits,
@@ -51,6 +54,8 @@ const SUBSCRIPTION_STATUSES = ['pending_payment', 'active', 'expired', 'cancelle
 
 function mapPlan(row: PlanRow) {
   const { limits, unlimited } = planLimits(row);
+  const quotaInfo = effectivePlanQuota(row, limits, unlimited);
+  const features = applyQuotaToPlanFeatures(parseJson<Bi[]>(row.features_json, []), quotaInfo, row.slug);
   return {
     id: row.slug,
     name: parseBi(row.name_json),
@@ -60,7 +65,7 @@ function mapPlan(row: PlanRow) {
       monthly: row.price_monthly,
       yearly: row.price_yearly
     },
-    quota: row.quota_json ? parseJson<Record<string, string>>(row.quota_json, {}) : {},
+    quota: quotaInfo.quota,
     limits,
     unlimited_usage: unlimited,
     duration_days: row.duration_days,
@@ -68,8 +73,8 @@ function mapPlan(row: PlanRow) {
     trial_days: row.trial_days,
     tagline: parseBi(row.tagline_json ?? '{"en":"","ne":""}'),
     highlight: row.highlight,
-    badge: row.badge_json ? parseBi(row.badge_json) : null,
-    features: parseJson<Bi[]>(row.features_json, []),
+    badge: applyValidityToBadge(row.badge_json ? parseBi(row.badge_json) : null, row.slug, row.duration_days),
+    features,
     excluded: parseJson<Bi[]>(row.excluded_json, [])
   };
 }
@@ -111,6 +116,9 @@ subscriptions.get('/plans', async (c) => {
       .prepare(`SELECT * FROM subscription_plans WHERE is_active = 1 ORDER BY sort_order ASC, slug ASC`)
       .all<PlanRow>()
   ).results;
+  /* Admin pricing/limits edits must appear immediately on the public
+     portal — never let a browser or edge cache serve stale plans. */
+  c.header('Cache-Control', 'no-store');
   return ok(c, rows.map(mapPlan));
 });
 

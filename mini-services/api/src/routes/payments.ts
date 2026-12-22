@@ -59,7 +59,7 @@ import {
 } from '../lib/billing';
 import { logSecurityEvent } from '../lib/audit';
 import { notifyUser } from '../lib/notify';
-import { safeFileName, validateUpload } from '../lib/storage';
+import { safeFileName, validateUpload, verifyUploadContent } from '../lib/storage';
 
 const payments = new Hono<AppEnv>();
 
@@ -131,8 +131,8 @@ export async function activeQrSettings(db: D1Database): Promise<QrSettingsRow | 
 
 /** Phase 3 §5 — exact Pending-Verification copy (EN + NE). */
 export const MANUAL_PENDING_MESSAGE = {
-  en: 'Your payment is in the verification process. Please wait while our Admin verifies your transaction. If the verification takes longer than expected, please contact us at 9863194761.',
-  ne: 'तपाईंको भुक्तानी प्रमाणीकरण प्रक्रियामा छ। कृपया केही समय पर्खनुहोस्। प्रमाणीकरणमा ढिलाइ भएमा 9863194761 मा सम्पर्क गर्नुहोस्।'
+  en: 'Your payment is in the verification process. Please wait while our Admin verifies your transaction. If the verification takes longer than expected, Please Send your Transaction Id or Massge Whatsapp no. 9863194761.',
+  ne: 'तपाईंको भुक्तानी प्रमाणीकरण प्रक्रियामा छ। कृपया केही समय पर्खनुहोस्। प्रमाणीकरणमा ढिलाइ भएमा कृपया आफ्नो Transaction Id वा म्यासेज WhatsApp नम्बर 9863194761 मा पठाउनुहोस्।'
 };
 
 /* ── Helpers ─────────────────────────────────────────────────── */
@@ -1289,6 +1289,7 @@ payments.post('/manual/:id/submit', requireAuth, async (c) => {
     if (!PROOF_EXTS.has(ext)) {
       throw new AppError('UNSUPPORTED_MEDIA_TYPE', `Payment proof must be an image or PDF — allowed: ${[...PROOF_EXTS].join(', ')}`);
     }
+    await verifyUploadContent(proofFile, ext);
     proofKey = `payments/proofs/${txn.id}/${uuid()}-${safeFileName(proofFile.name)}`;
     await c.env.BUCKET.put(proofKey, await proofFile.arrayBuffer(), { httpMetadata: { contentType: mime } });
     proofName = proofFile.name;

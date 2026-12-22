@@ -93,6 +93,10 @@ interface RequestOptions {
      change-password with a wrong current password) rather than an
      expired session — otherwise a typo logs the user out. */
   skipUnauthorizedEvent?: boolean;
+  /* Marks automatic/background polling calls. The API does not refresh
+     the idle-timeout clock for these requests, and the UI never counts
+     their completion as genuine user activity. */
+  background?: boolean;
 }
 
 async function request<T>(
@@ -109,6 +113,7 @@ async function request<T>(
     if (csrf) headers["X-CSRF-Token"] = csrf;
   }
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.background) headers["X-Background"] = "1";
 
   try {
     const res = await fetch(buildUrl(path, opts.params), {
@@ -140,8 +145,20 @@ async function request<T>(
 
       // Response interceptor: session expired -> notify listeners
       // (unless the caller opted out — see RequestOptions)
-      if (res.status === 401 && code === "UNAUTHORIZED" && !opts.skipUnauthorizedEvent) {
-        window.dispatchEvent(new CustomEvent("ks:unauthorized"));
+      if (res.status === 401 && !opts.skipUnauthorizedEvent) {
+        if (code === "SESSION_IDLE_EXPIRED") {
+          /* Server-confirmed 3-minute idle expiry: AuthBridge shows the
+             exact required message and redirects to the login screen. */
+          window.dispatchEvent(
+            new CustomEvent("ks:session-expired", {
+              detail: {
+                message: message || "Your session expired due to 3 minutes of inactivity. Please log in again.",
+              },
+            }),
+          );
+        } else if (code === "UNAUTHORIZED" || code === "MFA_REQUIRED") {
+          window.dispatchEvent(new CustomEvent("ks:unauthorized"));
+        }
       }
       throw new ApiError(code, message, res.status, errBody?.error?.details);
     }
@@ -159,15 +176,18 @@ async function request<T>(
 }
 
 /* ── Public client ──────────────────────────────────────────── */
+type RequestOpts = Pick<RequestOptions, "skipUnauthorizedEvent" | "background">;
+
 export const api = {
-  get: <T>(path: string, params?: Record<string, QueryValue>) =>
-    request<T>("GET", path, { params }),
-  post: <T>(path: string, body?: unknown, opts?: Pick<RequestOptions, "skipUnauthorizedEvent">) =>
+  get: <T>(path: string, params?: Record<string, QueryValue>, opts?: RequestOpts) =>
+    request<T>("GET", path, { params, ...opts }),
+  post: <T>(path: string, body?: unknown, opts?: RequestOpts) =>
     request<T>("POST", path, { body, ...opts }),
-  patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, { body }),
-  put: <T>(path: string, body?: unknown) => request<T>("PUT", path, { body }),
-  del: <T>(path: string) => request<T>("DELETE", path),
-  upload: <T>(path: string, formData: FormData) => request<T>("POST", path, { formData }),
+  patch: <T>(path: string, body?: unknown, opts?: RequestOpts) => request<T>("PATCH", path, { body, ...opts }),
+  put: <T>(path: string, body?: unknown, opts?: RequestOpts) => request<T>("PUT", path, { body, ...opts }),
+  del: <T>(path: string, opts?: RequestOpts) => request<T>("DELETE", path, { ...opts }),
+  upload: <T>(path: string, formData: FormData, opts?: RequestOpts) =>
+    request<T>("POST", path, { formData, ...opts }),
 };
 
 /**

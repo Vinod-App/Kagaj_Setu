@@ -29,7 +29,7 @@ import { canAccessAllRecords, requireAuth, requirePermission } from '../lib/auth
 import { clientIp } from '../lib/ratelimit';
 import { logSecurityEvent } from '../lib/audit';
 import { uuid } from '../lib/ids';
-import { buildDocumentAttachmentKey, downloadFromBucket, validateUpload } from '../lib/storage';
+import { buildDocumentAttachmentKey, downloadFromBucket, validateUpload, verifyUploadContent } from '../lib/storage';
 import { notifyUser } from '../lib/notify';
 
 const support = new Hono<AppEnv>();
@@ -237,6 +237,7 @@ async function addReply(
     const files = form.getAll('files').filter((f): f is File => f instanceof File);
     for (const file of files) {
       const { ext, mime } = validateUpload(file);
+      await verifyUploadContent(file, ext);
       const key = buildDocumentAttachmentKey(`ticket-${ticket.id}`, file.name);
       const buffer = await file.arrayBuffer();
       await c.env.BUCKET.put(key, buffer, { httpMetadata: { contentType: mime } });

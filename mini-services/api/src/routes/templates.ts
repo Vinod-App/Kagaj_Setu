@@ -563,6 +563,8 @@ templates.post('/:id/master-docx', requireAuth, requireRole('admin'), async (c) 
   const { spec } = await loadCurrentSpec(db, template.id);
   const config = spec.masterDocx;
 
+  const { verifyUploadContent } = await import('../lib/storage');
+  await verifyUploadContent(file, 'docx');
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   /* validate the uploaded file against the bindings BEFORE storing */

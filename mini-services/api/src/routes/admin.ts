@@ -39,7 +39,12 @@ import {
   requireRole,
   revokeAllUserSessions
 } from '../lib/auth';
-import { hashPassword } from '../lib/crypto';
+import { hashPassword, verifyPassword } from '../lib/crypto';
+import {
+  assertPasswordPolicy,
+  isPasswordReused,
+  recordPasswordHistory
+} from '../lib/account-security';
 import { clientIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
 import { logSecurityEvent } from '../lib/audit';
@@ -545,7 +550,7 @@ admin.get('/staff', requirePermission('users.view'), async (c) => {
 const createStaffSchema = z.object({
   email: z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'A valid email address is required'),
   full_name: z.string().min(1).max(200),
-  password: z.string().min(10, 'Staff passwords must be at least 10 characters').max(200),
+  password: z.string().min(1, 'Password is required').max(200),
   phone: z.string().min(6).max(20).optional(),
   roles: z.array(z.string().min(2).max(40)).min(1, 'At least one staff role is required'),
   department: z.string().max(120).optional(),
@@ -579,6 +584,11 @@ admin.post('/staff', requirePermission('users.create'), requirePermission('roles
     throw new AppError('VALIDATION_ERROR', 'One or more role slugs do not exist');
   }
 
+  assertPasswordPolicy(body.password, {
+    email,
+    phone: body.phone ?? null,
+    fullName: body.full_name.trim()
+  });
   const passwordHash = await hashPassword(body.password, undefined);
   const userId = uuid();
   const now = new Date().toISOString();
@@ -606,6 +616,7 @@ admin.post('/staff', requirePermission('users.create'), requirePermission('roles
       )
   ];
   await db.batch(statements);
+  await recordPasswordHistory(db, userId, passwordHash);
 
   if (body.permissions.length > 0) {
     await db
@@ -802,8 +813,15 @@ admin.patch('/staff/:id', requirePermission('users.edit'), async (c) => {
     }
   }
 
-  /* Suspension/deletion revokes every active session immediately. */
-  if (body.status !== undefined && body.status !== 'active') {
+  /* Suspension/deletion revokes every active session immediately.
+     Role / permission / restriction changes also revoke sessions so
+     the new privileges take effect only after a fresh login. */
+  if (
+    (body.status !== undefined && body.status !== 'active') ||
+    body.roles !== undefined ||
+    body.permissions !== undefined ||
+    body.restricted_modules !== undefined
+  ) {
     await revokeAllUserSessions(db, id);
   }
 
@@ -832,7 +850,7 @@ admin.patch('/staff/:id', requirePermission('users.edit'), async (c) => {
 
 const resetAccessSchema = z.object({
   revoke_sessions: z.boolean().optional().default(true),
-  new_password: z.string().min(10).max(200).optional()
+  new_password: z.string().min(1, 'Password is required').max(200).optional()
 });
 
 admin.post('/staff/:id/reset-access', requirePermission('users.edit'), async (c) => {
@@ -842,9 +860,23 @@ admin.post('/staff/:id/reset-access', requirePermission('users.edit'), async (c)
   const body = await parseJsonBody(c, resetAccessSchema);
   const db = c.env.DB;
 
-  const target = await db.prepare('SELECT id FROM users WHERE id = ?').bind(id).first<{ id: string }>();
+  const target = await db
+    .prepare('SELECT id, email, phone, full_name, password_hash FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ id: string; email: string | null; phone: string | null; full_name: string; password_hash: string }>();
   if (!target) throw new AppError('NOT_FOUND', 'Staff member not found');
   await assertCanManageTarget(db, caller, id);
+
+  if (body.new_password) {
+    assertPasswordPolicy(body.new_password, {
+      email: target.email,
+      phone: target.phone,
+      fullName: target.full_name
+    });
+    if (await isPasswordReused(db, id, body.new_password, target.password_hash, verifyPassword)) {
+      throw new AppError('VALIDATION_ERROR', 'This password was used recently — please choose a different password');
+    }
+  }
 
   let revokedSessions = 0;
   if (body.revoke_sessions) {
@@ -854,10 +886,12 @@ admin.post('/staff/:id/reset-access', requirePermission('users.edit'), async (c)
   let tempPasswordIssued = false;
   if (body.new_password) {
     const passwordHash = await hashPassword(body.new_password, undefined);
+    const now = new Date().toISOString();
     await db
       .prepare(`UPDATE users SET password_hash = ?, password_set_at = ?, must_change_password = 1, updated_at = ? WHERE id = ?`)
-      .bind(passwordHash, new Date().toISOString(), new Date().toISOString(), id)
+      .bind(passwordHash, now, now, id)
       .run();
+    await recordPasswordHistory(db, id, passwordHash);
     tempPasswordIssued = true;
   }
 

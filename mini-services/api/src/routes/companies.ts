@@ -19,7 +19,7 @@ import { parseJson, parseJsonBody } from '../lib/validation';
 import { buildMeta, parsePagination } from '../lib/pagination';
 import { canAccessAllRecords, requireAuth } from '../lib/auth';
 import { logSecurityEvent } from '../lib/audit';
-import { buildCompanyDocumentKey, downloadFromBucket, validateUpload } from '../lib/storage';
+import { buildCompanyDocumentKey, downloadFromBucket, validateUpload, verifyUploadContent } from '../lib/storage';
 import { bsFiscalYear, todayBs } from '../lib/engine/nepali';
 import { uuid } from '../lib/ids';
 import type { Context } from 'hono';
@@ -1438,7 +1438,8 @@ companies.post('/:id/documents', async (c) => {
   const rawType = typeof body['doc_type'] === 'string' && body['doc_type'].trim() !== '' ? body['doc_type'].trim() : 'other';
   const docType = (COMPANY_DOC_CATEGORIES as readonly string[]).includes(rawType) ? rawType : 'other';
 
-  const { mime } = validateUpload({ name: file.name, type: file.type, size: file.size });
+  const { ext, mime } = validateUpload({ name: file.name, type: file.type, size: file.size });
+  await verifyUploadContent(file, ext);
   const key = buildCompanyDocumentKey(company.id, file.name);
   await c.env.BUCKET.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: mime } });
 

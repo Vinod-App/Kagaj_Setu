@@ -20,6 +20,11 @@ import Billing from "@/arena/screens/Billing";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/api/auth-store";
+import {
+  MIN_PASSWORD_LENGTH,
+  passwordStrength,
+  validatePasswordClient,
+} from "@/lib/password-policy";
 import Editor from "@/arena/screens/Editor";
 import { useMyDocuments, useDocumentFiles, useDeleteDocument, downloadDocFile, type DocumentRecord } from "@/lib/api/doc-hooks";
 import {
@@ -1606,7 +1611,9 @@ interface SessionRow {
   ip_address: string | null;
   user_agent: string | null;
   created_at: string;
+  last_activity_at?: string | null;
   expires_at: string;
+  mfa_verified?: boolean;
   current: boolean;
 }
 
@@ -1622,9 +1629,13 @@ function deviceLabel(ua: string | null): string {
 }
 
 function SettingsPage() {
-  const { p, lang, setLang, theme, setTheme, toast } = useApp();
+  const { p, lang, setLang, theme, setTheme, toast, setLoggedIn, navigate } = useApp();
   const user = useAuthStore((s) => s.user);
   const refreshAuth = useAuthStore((s) => s.refresh);
+  const mfaEnabled = useAuthStore((s) => s.mfaEnabled);
+  const mfaRequired = useAuthStore((s) => s.mfaRequired);
+  const mfaRecoveryRemaining = useAuthStore((s) => s.mfaRecoveryCodesRemaining);
+  const idleTimeoutSeconds = useAuthStore((s) => s.idleTimeoutSeconds);
 
   /* ── profile form ── */
   const [fullName, setFullName] = useState(user?.full_name ?? "");
@@ -1643,6 +1654,88 @@ function SettingsPage() {
   const [confirmPw, setConfirmPw] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
   const [pwErr, setPwErr] = useState<string | null>(null);
+  const newPwStrength = useMemo(() => passwordStrength(newPw), [newPw]);
+  const newPwCheck = useMemo(
+    () =>
+      validatePasswordClient(newPw, {
+        email: user?.email ?? null,
+        phone: user?.phone ?? null,
+        fullName: fullName.trim() || user?.full_name || null,
+      }),
+    [newPw, user?.email, user?.phone, fullName, user?.full_name],
+  );
+
+  /* ── MFA (TOTP) enrolment / disable ── */
+  const [mfaSetupData, setMfaSetupData] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaErr, setMfaErr] = useState<string | null>(null);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [mfaDisablePw, setMfaDisablePw] = useState("");
+  const [mfaDisableCode, setMfaDisableCode] = useState("");
+
+  const startMfaSetup = async () => {
+    setMfaErr(null);
+    setMfaBusy(true);
+    try {
+      const data = await useAuthStore.getState().mfaSetup();
+      setMfaSetupData({ secret: data.secret, otpauth_uri: data.otpauth_uri });
+      setMfaCode("");
+    } catch (e) {
+      setMfaErr(e instanceof Error ? e.message : p("MFA सेटअप सुरु गर्न असफल भयो।", "Could not start MFA setup."));
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const confirmMfaSetup = async () => {
+    if (!/^\d{6}$/.test(mfaCode.trim())) {
+      setMfaErr(p("६ अंकको Authenticator कोड लेख्नुहोस्।", "Enter the 6-digit authenticator code."));
+      return;
+    }
+    setMfaErr(null);
+    setMfaBusy(true);
+    try {
+      const res = await useAuthStore.getState().mfaEnable(mfaCode.trim());
+      setRecoveryCodes(res.recovery_codes);
+      setMfaSetupData(null);
+      setMfaCode("");
+      toast(p("दुई-चरणीय प्रमाणीकरण सक्रिय भयो।", "Two-factor authentication is now enabled."));
+    } catch (e) {
+      setMfaErr(e instanceof Error ? e.message : p("MFA सक्रिय गर्न असफल भयो।", "Could not enable MFA."));
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const disableMfa = async () => {
+    if (!mfaDisableCode.trim()) {
+      setMfaErr(p("हालको प्रमाणीकरण कोड लेख्नुहोस्।", "Enter a current authenticator or recovery code."));
+      return;
+    }
+    setMfaErr(null);
+    setMfaBusy(true);
+    try {
+      await useAuthStore.getState().mfaDisable(firstPasswordMode ? undefined : mfaDisablePw, mfaDisableCode.trim());
+      setMfaDisablePw("");
+      setMfaDisableCode("");
+      setRecoveryCodes(null);
+      toast(p("दुई-चरणीय प्रमाणीकरण बन्द भयो।", "Two-factor authentication was disabled."));
+    } catch (e) {
+      setMfaErr(e instanceof Error ? e.message : p("MFA बन्द गर्न असफल भयो।", "Could not disable MFA."));
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const logoutEverywhere = async () => {
+    try {
+      await useAuthStore.getState().logoutAll();
+    } finally {
+      setLoggedIn(false);
+      navigate("/auth");
+    }
+  };
 
   /* ── active sessions ── */
   const sessionsQ = useQuery({
@@ -1682,7 +1775,14 @@ function SettingsPage() {
 
   const changePassword = async () => {
     setPwErr(null);
-    if (newPw.length < 8) { setPwErr(p("नयाँ पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।", "New password must be at least 8 characters.")); return; }
+    if (newPw.length < MIN_PASSWORD_LENGTH) {
+      setPwErr(p(`नयाँ पासवर्ड कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षरको हुनुपर्छ।`, `New password must be at least ${MIN_PASSWORD_LENGTH} characters.`));
+      return;
+    }
+    if (!newPwCheck.valid) {
+      setPwErr(p(newPwCheck.errorsNe[0] ?? "पासवर्ड नीति पूरा भएन।", newPwCheck.errors[0] ?? "Password does not meet the security policy."));
+      return;
+    }
     if (newPw !== confirmPw) { setPwErr(p("नयाँ पासवर्ड र पुष्टि मिलेन।", "New password and confirmation do not match.")); return; }
     if (!firstPasswordMode && !currentPw) { setPwErr(p("हालको पासवर्ड आवश्यक छ।", "Your current password is required.")); return; }
     setPwBusy(true);
@@ -1789,11 +1889,30 @@ function SettingsPage() {
                   <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="current-password" />
                 </Field>
               )}
-              <Field label={p("नयाँ पासवर्ड", "New password")} required hint={p("कम्तीमा ८ अक्षर।", "At least 8 characters.")}>
-                <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="new-password" />
+              <Field label={p("नयाँ पासवर्ड", "New password")} required
+                hint={newPw.length > 0
+                  ? `${p(newPwStrength.labelNe, newPwStrength.labelEn)} · ${p(`कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षर`, `minimum ${MIN_PASSWORD_LENGTH} characters`)}`
+                  : p(`कम्तीमा ${MIN_PASSWORD_LENGTH} अक्षर — लामो वाक्यांश पनि राम्रो हुन्छ, पुरानै पासवर्ड दोहोर्याउनु हुँदैन।`, `At least ${MIN_PASSWORD_LENGTH} characters — a long passphrase works well; reuse is blocked.`)}>
+                <input type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} />
+                {newPw.length > 0 && (
+                  <>
+                    <div className="mt-2 flex gap-1">
+                      {[0, 1, 2, 3].map((i) => (
+                        <span key={i} className="h-1 flex-1 rounded-full transition-colors duration-300"
+                          style={{ background: i < newPwStrength.score ? ["var(--crimson)", "var(--warn)", "var(--brand)", "var(--success)"][Math.min(3, newPwStrength.score - 1)] : "color-mix(in srgb, var(--ks-muted) 22%, transparent)" }} />
+                      ))}
+                    </div>
+                    {!newPwCheck.valid && (
+                      <p className="mt-1.5 text-[11px] font-medium text-[var(--crimson-fg)]">{p(newPwCheck.errorsNe[0], newPwCheck.errors[0])}</p>
+                    )}
+                  </>
+                )}
               </Field>
               <Field label={p("नयाँ पासवर्ड पुष्टि", "Confirm new password")} required>
                 <input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className={inputCls} placeholder="••••••••" autoComplete="new-password" />
+                {confirmPw.length > 0 && confirmPw !== newPw && (
+                  <p className="mt-1.5 text-[11px] font-medium text-[var(--crimson-fg)]">{p("पासवर्ड र पुष्टि मिलेन।", "Passwords do not match yet.")}</p>
+                )}
               </Field>
               {pwErr && <p className={errCls}>{pwErr}</p>}
               <div className="flex items-center justify-between gap-3 pt-1">
@@ -1802,6 +1921,102 @@ function SettingsPage() {
                   {pwBusy ? p("परिवर्तन हुँदै…", "Updating…") : p("पासवर्ड परिवर्तन", "Update password")}
                 </Btn>
               </div>
+            </div>
+          </Card>
+        </Reveal>
+
+        {/* ── Two-factor authentication (TOTP) ── */}
+        <Reveal d={85}>
+          <Card className="p-5">
+            {sect("shield-check", "दुई-चरणीय प्रमाणीकरण (MFA)", "Two-factor authentication (MFA)")}
+            <div className="space-y-3.5">
+              {mfaRequired && !mfaEnabled && (
+                <p className="rounded-xl border border-dashed border-[color-mix(in_srgb,var(--warn)_40%,var(--line))] bg-[color-mix(in_srgb,var(--warn)_7%,transparent)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[var(--ink-soft)]">
+                  {p("संगठनको नीतिअनुसार कर्मचारी खाताका लागि MFA अनिवार्य छ। कृपया अहिले नै सेटअप गर्नुहोस्।",
+                    "Organisation policy requires MFA for staff accounts. Please set it up now.")}
+                </p>
+              )}
+
+              {recoveryCodes && (
+                <div className="rounded-xl border border-[color-mix(in_srgb,var(--success)_40%,var(--line))] bg-[color-mix(in_srgb,var(--success)_7%,transparent)] p-3.5">
+                  <p className="text-[12px] font-bold text-[var(--ink)]">
+                    {p("रिकभरी कोडहरू — यी केवल एक पटक देखाइन्छ। सुरक्षित ठाउँमा राख्नुहोस्।", "Recovery codes — shown only once. Store them somewhere safe.")}
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[12px] text-[var(--ink-soft)]">
+                    {recoveryCodes.map((code) => (
+                      <span key={code} className="rounded-md border border-[var(--line)] bg-[var(--panel-solid)] px-2 py-1 text-center">{code}</span>
+                    ))}
+                  </div>
+                  <Btn size="sm" variant="soft" className="mt-2.5" onClick={() => setRecoveryCodes(null)}>
+                    {p("मैले सुरक्षित राखें", "I have saved these")}
+                  </Btn>
+                </div>
+              )}
+
+              {!mfaEnabled && !recoveryCodes && !mfaSetupData && (
+                <>
+                  <p className="text-[12px] leading-relaxed text-[var(--ks-muted)]">
+                    {p("Authenticator एप (Google Authenticator, Authy, Ente Auth आदि) प्रयोग गरी लगइनमा थप सुरक्षा थप्नुहोस्।",
+                      "Add a second step to sign-in using an authenticator app (Google Authenticator, Authy, Ente Auth, etc.).")}
+                  </p>
+                  <Btn size="sm" variant="primary" icon="shield-check" onClick={() => void startMfaSetup()} disabled={mfaBusy}>
+                    {mfaBusy ? p("सेटअप हुँदै…", "Preparing…") : p("MFA सेटअप सुरु गर्नुहोस्", "Set up MFA")}
+                  </Btn>
+                </>
+              )}
+
+              {!mfaEnabled && mfaSetupData && (
+                <>
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3.5">
+                    <p className="text-[11.5px] font-semibold text-[var(--ink-soft)]">
+                      {p("१. यो गोप्य कुञ्जी Authenticator एपमा थप्नुहोस् (समय-आधारित, ६ अंक):", "1. Add this secret key to your authenticator app (time-based, 6 digits):")}
+                    </p>
+                    <code className="mt-2 block select-all break-all rounded-lg border border-[var(--line)] bg-[var(--panel-solid)] px-2.5 py-2 font-mono text-[12.5px] tracking-wider text-[var(--ink)]">
+                      {mfaSetupData.secret}
+                    </code>
+                    <a href={mfaSetupData.otpauth_uri}
+                      className="mt-2 inline-block break-all text-[10.5px] font-medium text-[var(--brand-fg)] hover:underline">
+                      {p("एपमा सिधै खोल्नुहोस् (otpauth लिंक)", "Open directly in an app (otpauth link)")}
+                    </a>
+                  </div>
+                  <Field label={p("२. एपमा देखिएको ६ अंकको कोड", "2. 6-digit code from the app")} required>
+                    <input value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code"
+                      maxLength={6} placeholder="123456" className={cn(inputCls, "font-mono tracking-[0.2em]")} />
+                  </Field>
+                  {mfaErr && <p className={errCls}>{mfaErr}</p>}
+                  <div className="flex items-center justify-between gap-3">
+                    <button type="button" onClick={() => { setMfaSetupData(null); setMfaCode(""); setMfaErr(null); }}
+                      className="text-[11.5px] font-semibold text-[var(--ks-muted)] hover:text-[var(--ink)]">
+                      {p("रद्द गर्नुहोस्", "Cancel")}
+                    </button>
+                    <Btn size="sm" variant="primary" icon="check" onClick={() => void confirmMfaSetup()} disabled={mfaBusy || mfaCode.trim().length !== 6}>
+                      {mfaBusy ? p("जाँचिँदै…", "Verifying…") : p("MFA सक्रिय गर्नुहोस्", "Enable MFA")}
+                    </Btn>
+                  </div>
+                </>
+              )}
+
+              {mfaEnabled && (
+                <>
+                  <p className="rounded-xl border border-[color-mix(in_srgb,var(--success)_35%,var(--line))] bg-[color-mix(in_srgb,var(--success)_6%,transparent)] px-3.5 py-2.5 text-[12px] font-medium text-[var(--ink-soft)]">
+                    {p(`MFA सक्रिय छ · बाँकी रिकभरी कोड: ${mfaRecoveryRemaining}`, `MFA is enabled · recovery codes remaining: ${mfaRecoveryRemaining}`)}
+                  </p>
+                  <Field label={p("बन्द गर्न — प्रमाणीकरण कोड वा रिकभरी कोड", "To disable — authenticator or recovery code")}>
+                    <input value={mfaDisableCode} onChange={(e) => setMfaDisableCode(e.target.value)} placeholder="123456" autoComplete="one-time-code"
+                      className={cn(inputCls, "font-mono tracking-[0.14em]")} />
+                  </Field>
+                  {!firstPasswordMode && (
+                    <Field label={p("हालको पासवर्ड", "Current password")}>
+                      <input type="password" value={mfaDisablePw} onChange={(e) => setMfaDisablePw(e.target.value)} placeholder="••••••••"
+                        autoComplete="current-password" className={inputCls} />
+                    </Field>
+                  )}
+                  {mfaErr && <p className={errCls}>{mfaErr}</p>}
+                  <Btn size="sm" variant="soft" icon="close" onClick={() => void disableMfa()} disabled={mfaBusy || !mfaDisableCode.trim() || (!firstPasswordMode && !mfaDisablePw)}>
+                    {mfaBusy ? p("बन्द हुँदै…", "Disabling…") : p("MFA बन्द गर्नुहोस्", "Disable MFA")}
+                  </Btn>
+                </>
+              )}
             </div>
           </Card>
         </Reveal>
@@ -1847,10 +2062,15 @@ function SettingsPage() {
         <Reveal d={130}>
           <Card className="p-5">
             {sect("shield-check", "सक्रिय सेसन", "Active sessions")}
-            <p className="mb-3 text-[11.5px] text-[var(--ks-muted)]">
-              {p("तपाईंको खातामा हाल सक्रिय लगइनहरू। अनावश्यक सेसन तुरुन्तै बन्द गर्न सक्नुहुन्छ।",
-                "Devices currently signed in to your account. Revoke any you don't recognise.")}
+            <p className="mb-3 text-[11.5px] leading-relaxed text-[var(--ks-muted)]">
+              {p(`तपाईंको खातामा हाल सक्रिय लगइनहरू। ${Math.round(idleTimeoutSeconds / 60) || 3} मिनेट निष्क्रिय रहेमा सुरक्षाका लागि स्वतः लगआउट हुन्छ। अनावश्यक सेसन तुरुन्तै बन्द गर्न सक्नुहुन्छ।`,
+                `Devices currently signed in to your account. Sessions sign out automatically after ${idleTimeoutSeconds} seconds (${Math.max(1, Math.round(idleTimeoutSeconds / 60))} min) of inactivity. Revoke any device you don't recognise.`)}
             </p>
+            <div className="mb-3">
+              <Btn size="sm" variant="soft" icon="lock" onClick={() => void logoutEverywhere()}>
+                {p("सबै यन्त्रबाट लगआउट गर्नुहोस्", "Log out of all devices")}
+              </Btn>
+            </div>
             <ul className="max-h-72 space-y-2 overflow-y-auto thin-scroll pr-1">
               {sessionsQ.isLoading && <li className="px-3 py-6 text-center text-[12.5px] text-[var(--ks-muted)]">{p("लोड हुँदै…", "Loading…")}</li>}
               {sessions.map((s) => (
@@ -1866,6 +2086,14 @@ function SettingsPage() {
                     </p>
                     <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--ks-muted)]">
                       {s.ip_address ?? "—"} · {new Date(s.created_at).toLocaleString(lang === "ne" ? "ne-NP" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10.5px] text-[var(--ks-muted)]">
+                      {p("अन्तिम सक्रियता", "Last active")}:{" "}
+                      {s.current
+                        ? p("अहिले", "now")
+                        : s.last_activity_at
+                          ? new Date(s.last_activity_at).toLocaleString(lang === "ne" ? "ne-NP" : "en-GB", { dateStyle: "medium", timeStyle: "short" })
+                          : "—"}
                     </p>
                   </div>
                   {!s.current && (

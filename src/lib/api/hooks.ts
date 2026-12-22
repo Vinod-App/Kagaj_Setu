@@ -77,6 +77,8 @@ interface ApiPlanRow {
   badge: Bi | null;
   price: { daily: number; weekly: number; monthly: number; yearly: number };
   quota: Record<string, string>;
+  limits?: Record<string, number> | null;
+  unlimited_usage?: boolean;
   features: Bi[];
   excluded: Bi[];
   highlight: 0 | 1;
@@ -125,8 +127,10 @@ function toPlan(r: ApiPlanRow): FrontendPlan {
     id: r.id,
     name: r.name,
     price: r.price,
-    quota: r.quota,
+    quota: r.quota ?? {},
     durationDays: r.duration_days ?? null,
+    limits: r.limits ?? {},
+    unlimitedUsage: !!r.unlimited_usage,
     tagline: r.tagline ?? bi("", ""),
     highlight: r.highlight === 1,
     badge: r.badge ?? undefined,
@@ -139,7 +143,7 @@ function toPlan(r: ApiPlanRow): FrontendPlan {
 export function useHealth(): UseQueryResult<ApiHealth> {
   return useQuery({
     queryKey: ["health"],
-    queryFn: async () => (await api.get<ApiHealth>("/health")).data,
+    queryFn: async () => (await api.get<ApiHealth>("/health", undefined, { background: true })).data,
     refetchInterval: 60 * 1000,
     staleTime: 30 * 1000,
     retry: 1,
@@ -205,7 +209,7 @@ export function usePlans() {
     queryKey: ["plans"],
     queryFn: async () => (await api.get<ApiPlanRow[]>("/subscriptions/plans")).data.map(toPlan),
     placeholderData: PLANS,
-    staleTime: STALE_TIME,
+    staleTime: 30 * 1000,
     retry: 1,
   });
   const plans = q.data ?? PLANS;

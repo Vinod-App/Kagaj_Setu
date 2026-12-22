@@ -30,8 +30,8 @@ import {
 import { ApiError } from "@/lib/api/client";
 
 const PENDING_MESSAGE = {
-  en: "Please wait while your payment is being verified. Our Admin is checking your transaction. If the verification takes longer than expected, please contact us at 9863194761.",
-  ne: "कृपया तपाईंको भुक्तानी प्रमाणीकरण भइरहेसम्म पर्खनुहोस्। प्रशासकले तपाईंको लेनदेन जाँच्दै हुनुहुन्छ। प्रमाणीकरणमा ढिलाइ भएमा 9863194761 मा सम्पर्क गर्नुहोस्।",
+  en: "Please wait while your payment is being verified. Our Admin is checking your transaction. If the verification takes longer than expected, Please Send your Transaction Id or Massge Whatsapp no. 9863194761.",
+  ne: "कृपया तपाईंको भुक्तानी प्रमाणीकरण भइरहेसम्म पर्खनुहोस्। प्रशासकले तपाईंको लेनदेन जाँच्दै हुनुहुन्छ। प्रमाणीकरणमा ढिलाइ भएमा कृपया आफ्नो Transaction Id वा म्यासेज WhatsApp नम्बर 9863194761 मा पठाउनुहोस्।",
 };
 
 export interface QrPayPanelProps {

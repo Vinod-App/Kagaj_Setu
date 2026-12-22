@@ -57,16 +57,46 @@ interface MeResponse {
   restricted_modules: string[];
   active_sessions: number;
   is_staff: boolean;
+  mfa_enabled?: boolean;
+  mfa_recovery_codes_remaining?: number;
+  mfa_required?: boolean;
+  idle_timeout_seconds?: number;
 }
 
-interface SessionRow {
+export interface SessionRow {
   id: string;
   ip_address: string | null;
   user_agent: string | null;
   created_at: string;
+  last_activity_at?: string | null;
   expires_at: string;
+  mfa_verified?: boolean;
   current: boolean;
 }
+
+export interface LoginResult {
+  user: AuthUser | null;
+  mfaRequired: boolean;
+  mfaToken?: string;
+}
+
+export interface MfaSetupResult {
+  secret: string;
+  otpauth_uri: string;
+  issuer?: string;
+  note?: string;
+}
+
+export interface MfaStatus {
+  enabled: boolean;
+  enrolled_at: string | null;
+  recovery_codes_remaining: number;
+  required_for_staff: boolean;
+}
+
+export const IDLE_TIMEOUT_SECONDS = 180;
+export const IDLE_TIMEOUT_MESSAGE =
+  "Your session expired due to 3 minutes of inactivity. Please log in again.";
 
 export interface OtpRequestResult {
   purpose: "login" | "registration";
@@ -80,6 +110,10 @@ interface AuthState {
   permissions: string[];
   restrictedModules: string[];
   status: AuthStatus;
+  mfaEnabled: boolean;
+  mfaRequired: boolean;
+  mfaRecoveryCodesRemaining: number;
+  idleTimeoutSeconds: number;
 
   /* helpers */
   isStaff: () => boolean;
@@ -91,7 +125,8 @@ interface AuthState {
    *  Login button, visitors only; staff accounts are refused there) or
    *  "office" (footer Office Admin button, staff only). Omitted keeps
    *  legacy ungated behaviour for scripts/tests. */
-  login: (identifier: string, password: string, portal?: "public" | "office") => Promise<AuthUser>;
+  login: (identifier: string, password: string, portal?: "public" | "office") => Promise<LoginResult>;
+  verifyMfa: (mfaToken: string, code: string) => Promise<AuthUser>;
   register: (input: {
     email: string;
     password: string;
@@ -104,7 +139,13 @@ interface AuthState {
     phone: string,
     code: string,
     portal?: "public" | "office",
-  ) => Promise<{ authenticated: boolean; user?: AuthUser; registration_token?: string }>;
+  ) => Promise<{
+    authenticated: boolean;
+    user?: AuthUser;
+    registration_token?: string;
+    mfaRequired?: boolean;
+    mfaToken?: string;
+  }>;
   completePhoneRegistration: (input: {
     phone: string;
     registration_token: string;
@@ -112,7 +153,7 @@ interface AuthState {
     account_type?: AccountTypeSlug;
   }) => Promise<AuthUser>;
   verifyEmail: (token: string) => Promise<void>;
-  exchangeOAuth: (code: string) => Promise<AuthUser>;
+  exchangeOAuth: (code: string) => Promise<LoginResult>;
   resendVerification: () => Promise<{ sent: boolean; dev_verification_token?: string }>;
   forgotPassword: (identifier: string) => Promise<{ message: string; dev_reset_token?: string }>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
@@ -125,10 +166,47 @@ interface AuthState {
   }) => Promise<AuthUser>;
   sessions: () => Promise<SessionRow[]>;
   revokeSession: (id: string) => Promise<void>;
+  /* MFA (TOTP) management */
+  mfaStatus: () => Promise<MfaStatus>;
+  mfaSetup: () => Promise<MfaSetupResult>;
+  mfaEnable: (code: string) => Promise<{ recovery_codes: string[] }>;
+  mfaDisable: (password: string | undefined, code: string) => Promise<void>;
+  /* idle-timeout heartbeat (genuine activity only) */
+  activityPing: () => Promise<void>;
+  /* local-only session clear (idle expiry / cross-tab logout) */
+  clearSessionLocal: () => void;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   refresh: () => Promise<boolean>;
   restore: () => Promise<boolean>;
+}
+
+const AUTH_NOTICE_KEY = "ks-auth-notice";
+
+/** Store a one-shot notice (e.g. the exact idle-expiry message) shown on
+ *  the login screen. Session-scoped, never a credential. */
+export function setAuthNotice(message: string): void {
+  try {
+    sessionStorage.setItem(AUTH_NOTICE_KEY, message);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function peekAuthNotice(): string {
+  try {
+    return sessionStorage.getItem(AUTH_NOTICE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function clearAuthNotice(): void {
+  try {
+    sessionStorage.removeItem(AUTH_NOTICE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 const SESSION_HINT_KEY = "ks-session-hint";
@@ -156,6 +234,10 @@ async function hydrateMe(): Promise<MeResponse> {
 }
 
 function applyMe(set: (partial: Partial<AuthState>) => void, me: MeResponse): MeResponse {
+  const idleSeconds =
+    typeof me.idle_timeout_seconds === "number" && me.idle_timeout_seconds >= 5
+      ? me.idle_timeout_seconds
+      : IDLE_TIMEOUT_SECONDS;
   set({
     user: me.user,
     /* the live /auth/me payload nests the role list on the user object
@@ -164,10 +246,25 @@ function applyMe(set: (partial: Partial<AuthState>) => void, me: MeResponse): Me
     permissions: me.permissions,
     restrictedModules: me.restricted_modules,
     status: "authenticated",
+    mfaEnabled: me.mfa_enabled === true,
+    mfaRequired: me.mfa_required === true,
+    mfaRecoveryCodesRemaining: me.mfa_recovery_codes_remaining ?? 0,
+    idleTimeoutSeconds: idleSeconds,
   });
   setSessionHint(true);
   return me;
 }
+
+const CLEARED_SESSION = {
+  user: null,
+  roles: [] as string[],
+  permissions: [] as string[],
+  restrictedModules: [] as string[],
+  status: "unauthenticated" as AuthStatus,
+  mfaEnabled: false,
+  mfaRequired: false,
+  mfaRecoveryCodesRemaining: 0,
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -175,6 +272,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   permissions: [],
   restrictedModules: [],
   status: "idle",
+  mfaEnabled: false,
+  mfaRequired: false,
+  mfaRecoveryCodesRemaining: 0,
+  idleTimeoutSeconds: IDLE_TIMEOUT_SECONDS,
 
   isStaff: () => get().roles.some((r) => r !== "customer"),
   hasRole: (role) => get().roles.includes(role),
@@ -183,12 +284,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (identifier, password, portal) => {
     set({ status: "loading" });
     try {
-      await api.post("/auth/login", { identifier: identifier.trim(), password, portal });
+      const { data } = await api.post<{
+        authenticated?: boolean;
+        mfa_required?: boolean;
+        mfa_token?: string;
+        expires_in?: number;
+      }>("/auth/login", { identifier: identifier.trim(), password, portal });
+      if (data?.mfa_required && data.mfa_token) {
+        set({ ...CLEARED_SESSION, status: "unauthenticated" });
+        setSessionHint(false);
+        return { user: null, mfaRequired: true, mfaToken: data.mfa_token };
+      }
+      const me = await hydrateMe();
+      applyMe(set, me);
+      return { user: me.user, mfaRequired: false };
+    } catch (e) {
+      set({ ...CLEARED_SESSION });
+      setSessionHint(false);
+      throw e;
+    }
+  },
+
+  verifyMfa: async (mfaToken, code) => {
+    set({ status: "loading" });
+    try {
+      await api.post("/auth/mfa/verify", { mfa_token: mfaToken.trim(), code: code.trim() });
       const me = await hydrateMe();
       applyMe(set, me);
       return me.user;
     } catch (e) {
-      set({ status: "unauthenticated", user: null, roles: [], permissions: [], restrictedModules: [] });
+      set({ ...CLEARED_SESSION });
       setSessionHint(false);
       throw e;
     }
@@ -211,7 +336,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       applyMe(set, me);
       return { user: me.user, dev_verification_token: data.dev_verification_token };
     } catch (e) {
-      set({ status: "unauthenticated", user: null, roles: [], permissions: [], restrictedModules: [] });
+      set({ ...CLEARED_SESSION });
       setSessionHint(false);
       throw e;
     }
@@ -227,7 +352,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       authenticated: boolean;
       user?: AuthUser;
       registration_token?: string;
+      mfa_required?: boolean;
+      mfa_token?: string;
     }>("/auth/otp/verify", { phone, code, portal });
+    if (data.mfa_required && data.mfa_token) {
+      set({ ...CLEARED_SESSION });
+      setSessionHint(false);
+      return { authenticated: false, mfaRequired: true, mfaToken: data.mfa_token };
+    }
     if (data.authenticated) {
       const me = await hydrateMe();
       applyMe(set, me);
@@ -249,7 +381,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       applyMe(set, me);
       return me.user;
     } catch (e) {
-      set({ status: "unauthenticated", user: null, roles: [], permissions: [], restrictedModules: [] });
+      set({ ...CLEARED_SESSION });
       setSessionHint(false);
       throw e;
     }
@@ -258,12 +390,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   exchangeOAuth: async (code) => {
     set({ status: "loading" });
     try {
-      await api.post("/auth/oauth/google/exchange", { code: code.trim() });
+      const { data } = await api.post<{
+        authenticated?: boolean;
+        mfa_required?: boolean;
+        mfa_token?: string;
+      }>("/auth/oauth/google/exchange", { code: code.trim() });
+      if (data?.mfa_required && data.mfa_token) {
+        set({ ...CLEARED_SESSION, status: "unauthenticated" });
+        setSessionHint(false);
+        return { user: null, mfaRequired: true, mfaToken: data.mfa_token };
+      }
       const me = await hydrateMe();
       applyMe(set, me);
-      return me.user;
+      return { user: me.user, mfaRequired: false };
     } catch (e) {
-      set({ status: "unauthenticated", user: null, roles: [], permissions: [], restrictedModules: [] });
+      set({ ...CLEARED_SESSION });
       setSessionHint(false);
       throw e;
     }
@@ -316,11 +457,46 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await api.del(`/auth/sessions/${id}`);
   },
 
+  mfaStatus: async () => {
+    const { data } = await api.get<MfaStatus>("/auth/mfa/status", undefined, { background: true });
+    return data;
+  },
+
+  mfaSetup: async () => {
+    const { data } = await api.post<MfaSetupResult>("/auth/mfa/setup");
+    return data;
+  },
+
+  mfaEnable: async (code) => {
+    const { data } = await api.post<{ enabled: boolean; recovery_codes: string[] }>("/auth/mfa/enable", {
+      code: code.trim(),
+    });
+    await get().refresh();
+    return { recovery_codes: data.recovery_codes ?? [] };
+  },
+
+  mfaDisable: async (password, code) => {
+    await api.post("/auth/mfa/disable", {
+      ...(password ? { password } : {}),
+      code: code.trim(),
+    }, { skipUnauthorizedEvent: true });
+    await get().refresh();
+  },
+
+  activityPing: async () => {
+    await api.post("/auth/activity", undefined, { skipUnauthorizedEvent: true });
+  },
+
+  clearSessionLocal: () => {
+    setSessionHint(false);
+    set({ ...CLEARED_SESSION, status: "unauthenticated" });
+  },
+
   logout: async () => {
     setSessionHint(false);
-    set({ user: null, roles: [], permissions: [], restrictedModules: [], status: "unauthenticated" });
+    set({ ...CLEARED_SESSION });
     try {
-      await api.post("/auth/logout");
+      await api.post("/auth/logout", undefined, { skipUnauthorizedEvent: true });
     } catch {
       /* best-effort — cookie already cleared server-side or expired */
     }
@@ -328,9 +504,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logoutAll: async () => {
     setSessionHint(false);
-    set({ user: null, roles: [], permissions: [], restrictedModules: [], status: "unauthenticated" });
+    set({ ...CLEARED_SESSION });
     try {
-      await api.post("/auth/logout-all");
+      await api.post("/auth/logout-all", undefined, { skipUnauthorizedEvent: true });
     } catch {
       /* best-effort */
     }
@@ -344,7 +520,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (e) {
       if (e instanceof ApiError && e.status === 0) return false;
       setSessionHint(false);
-      set({ user: null, roles: [], permissions: [], restrictedModules: [], status: "unauthenticated" });
+      set({ ...CLEARED_SESSION });
       return false;
     }
   },
@@ -352,12 +528,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   restore: async () => {
     set({ status: "loading" });
     try {
-      const me = await hydrateMe();
+      /* /auth/me is a background-safe call: it never refreshes the idle
+         clock server-side. */
+      const { data: me } = await api.get<MeResponse>("/auth/me", undefined, { background: true });
       applyMe(set, me);
       return true;
     } catch (e) {
       setSessionHint(false);
-      set({ user: null, roles: [], permissions: [], restrictedModules: [], status: "unauthenticated" });
+      set({ ...CLEARED_SESSION });
       if (e instanceof ApiError && e.status === 0) {
         // Network unreachable — keep idle so the UI can retry later.
         set({ status: "idle" });

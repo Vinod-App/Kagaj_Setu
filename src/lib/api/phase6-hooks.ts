@@ -524,6 +524,7 @@ export interface AdminCoupon {
   per_user_limit: number;
   min_amount_npr: number;
   applies: string[];
+  applies_json?: string[];
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;

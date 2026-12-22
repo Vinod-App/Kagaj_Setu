@@ -17,6 +17,7 @@ import { useApp } from "@/arena/lib/app";
 import { PAYMENTS, bi } from "@/arena/lib/data";
 import { Badge, Btn, Card, Icon, Meter, Modal, Reveal, Ring, Table, inputCls } from "@/arena/components/ui";
 import { usePlans } from "@/lib/api/hooks";
+import { planQuotaBi, planValidityBi } from "@/lib/plan-display";
 import {
   useBillingOverview,
   useBillingInvoices,
@@ -160,9 +161,10 @@ export default function Billing() {
   const uniLimit = unifiedActive ? (uni?.period_limit ?? 0) : 0;
   const uniExhausted = unifiedActive && !!uni?.exhausted;
   const uniPct = unifiedActive && uniLimit > 0 ? Math.min(100, Math.round((uniUsed / uniLimit) * 100)) : 0;
-  const uniReset = uniIsDaily
-    ? p("रिन्यु गर्दा नयाँ ५ कागजात", "a fresh 5 documents on renewal")
-    : p("रिन्यु गर्दा नयाँ १५० कागजात", "a fresh 150 documents on renewal");
+  const uniReset = p(
+    `रिन्यु गर्दा नयाँ ${uniLimit.toLocaleString("en-IN")} कागजात`,
+    `a fresh ${uniLimit.toLocaleString("en-IN")} documents on renewal`
+  );
 
   const quotaPct = unifiedActive ? uniPct : unlimited ? 100 : monthlyLimit > 0 ? Math.min(100, Math.round((usedMonth / monthlyLimit) * 100)) : 0;
   const quotaRight = unifiedActive ? `${uniUsed} / ${uniLimit}` : unlimited ? "∞" : `${usedMonth} / ${monthlyLimit}`;
@@ -594,7 +596,9 @@ export default function Billing() {
               const canRenewCurrent = isCurrent && pl.id !== "free" && subState === "active";
               const canResumeCurrent = isCurrent && pl.id !== "free" && (subState === "pending_payment" || subState === "past_due");
               const isSelected = !isCurrent && plan === pl.id;
-              const quotaLabel = pl.quota.daily ?? pl.quota.monthly ?? "";
+              const qCopy = planQuotaBi(pl);
+              const vCopy = planValidityBi(pl);
+              const quotaLabel = `${p(qCopy.ne, qCopy.en)} · ${p(vCopy.ne, vCopy.en)}`;
               const feats = (pl.features ?? []).slice(0, 4);
               return (
                 <div key={pl.id}
@@ -911,7 +915,9 @@ export default function Billing() {
           <div className="space-y-2.5">
             {plans.map((pl) => {
               const on = plan === pl.id;
-              const quotaLabel = pl.quota.daily ?? pl.quota.monthly ?? "";
+              const qCopy = planQuotaBi(pl);
+              const vCopy = planValidityBi(pl);
+              const quotaLabel = `${p(qCopy.ne, qCopy.en)} · ${p(vCopy.ne, vCopy.en)}`;
               return (
                 <button key={pl.id} onClick={() => setPlan(pl.id)}
                   className={cn("w-full rounded-2xl border p-4 text-left transition-all duration-300",
