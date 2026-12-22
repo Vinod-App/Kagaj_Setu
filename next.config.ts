@@ -10,14 +10,20 @@ const isProd = process.env.NODE_ENV === "production";
    - style-src needs 'unsafe-inline' because components set CSS custom
      properties and inline style attributes.
    - The API is served same-origin under /api/v1 via the worker service
-     binding, so connect-src can stay self-only. */
+     binding, so connect-src stays self-only for network calls.
+   - connect-src must ALSO allow blob: — the live preview renders the
+     master PDF/DOCX from an object URL (pdf.js uses XHR and the DOCX
+     viewer uses fetch on blob: URLs). Without blob: the browser blocks
+     the read and the preview fails with "Unexpected server response
+     (0) while retrieving PDF" / "NetworkError when attempting to
+     fetch resource." */
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self'",
+  "connect-src 'self' blob:",
   "worker-src 'self' blob:",
   "frame-src 'self' blob:",
   "object-src 'none'",
