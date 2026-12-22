@@ -52,6 +52,11 @@ jobs:
         run: bunx opennextjs-cloudflare build
         env:
           NEXT_PUBLIC_API_PORT: ""
+          # Optional Search Console / Bing HTML-meta verification tokens.
+          # Configure as GitHub repository VARIABLES (not secrets — they
+          # are public meta tags) and re-run this workflow.
+          NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          NEXT_PUBLIC_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
       # NOTE: do NOT use cloudflare/wrangler-action here — plain
       # `wrangler deploy` auto-detects OpenNext and spawns a nested
       # deploy that loses CLOUDFLARE_API_TOKEN (fails non-interactive).

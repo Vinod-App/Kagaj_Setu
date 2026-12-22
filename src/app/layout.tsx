@@ -103,6 +103,18 @@ export const metadata: Metadata = {
     shortcut: "/favicon.svg",
     apple: "/apple-touch-icon.png",
   },
+  /* Search Console / Bing verification — set GitHub repository
+     variables GOOGLE_SITE_VERIFICATION / BING_SITE_VERIFICATION
+     (mapped in deploy-web.yml) and re-run the deploy workflow.
+     Empty values render no meta tag. See docs/SEARCH_CONSOLE.md. */
+  verification: {
+    google: (process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? "").trim() || undefined,
+    other: {
+      ...((process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ?? "").trim()
+        ? { "msvalidate.01": (process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ?? "").trim() }
+        : {}),
+    },
+  },
 };
 
 export const viewport: Viewport = {
