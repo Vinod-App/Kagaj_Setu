@@ -94,9 +94,9 @@ export interface MfaStatus {
   required_for_staff: boolean;
 }
 
-export const IDLE_TIMEOUT_SECONDS = 180;
+export const IDLE_TIMEOUT_SECONDS = 300;
 export const IDLE_TIMEOUT_MESSAGE =
-  "Your session expired due to 3 minutes of inactivity. Please log in again.";
+  "Your session expired due to 5 minutes of inactivity. Please log in again.";
 
 export interface OtpRequestResult {
   purpose: "login" | "registration";

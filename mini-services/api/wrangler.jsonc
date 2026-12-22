@@ -25,7 +25,7 @@
     "CORS_ORIGINS": "https://ekagajsetu.com,https://www.ekagajsetu.com,https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
     "PBKDF2_ITERATIONS": "210000",
     "SESSION_TTL_HOURS": "168",
-    "SESSION_IDLE_TIMEOUT_SECONDS": "180",
+    "SESSION_IDLE_TIMEOUT_SECONDS": "300",
     "LOG_LEVEL": "info",
     // Phase 2 auth tuning (see .env.example for semantics)
     "OTP_TTL_SECONDS": "300",

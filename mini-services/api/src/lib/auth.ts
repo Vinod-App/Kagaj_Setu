@@ -30,13 +30,14 @@ export const SESSION_COOKIE = 'ks_session';
 export const CSRF_COOKIE = 'ks_csrf';
 
 /* ── Idle timeout (Phase 3) ────────────────────────────────────────
-   180 seconds of genuine inactivity expires the session server-side.
-   This is deliberately separate from the absolute SESSION_TTL_HOURS
-   lifetime: activity can never extend a session past its absolute
-   expiry, and background polling never refreshes the idle clock. */
-export const IDLE_TIMEOUT_SECONDS = 180;
+   5 minutes (300 seconds) of genuine inactivity expires the session
+   server-side. This is deliberately separate from the absolute
+   SESSION_TTL_HOURS lifetime: activity can never extend a session past
+   its absolute expiry, and background polling never refreshes the idle
+   clock. */
+export const IDLE_TIMEOUT_SECONDS = 300;
 export const IDLE_TIMEOUT_MESSAGE =
-  'Your session expired due to 3 minutes of inactivity. Please log in again.';
+  'Your session expired due to 5 minutes of inactivity. Please log in again.';
 
 export function idleTimeoutMsFromEnv(env: Pick<Env, 'SESSION_IDLE_TIMEOUT_SECONDS'> | undefined): number {
   const n = Number(env?.SESSION_IDLE_TIMEOUT_SECONDS ?? IDLE_TIMEOUT_SECONDS);

@@ -22,7 +22,7 @@ import {
   useInitiateDocumentPayment, useVerifyPayment, saveDocumentData,
 } from "@/lib/api/doc-hooks";
 import {
-  resolveDocument, validateFormData, isFieldVisible, deriveFormData, todayBs,
+  resolveDocument, validateFormData, isFieldVisible, deriveFormData, masterBindingsReady, todayBs,
   BS_MONTHS_NE, BS_MONTHS_EN, BS_CALENDAR, parseBs, formatBsFull, formatAdFull, bsToAd,
   formatIndianNumber, numberToNepaliWords, toNepaliDigits,
   type FieldDef, type FormData, type RenderCompany, type TemplateSpec, type RenderedDocument,
@@ -1425,43 +1425,7 @@ export default function Wizard() {
   const masterSeq = useRef(0);
 
   /* every binding's value must be present before the official preview can render */
-  const masterReady = useMemo(() => {
-    if (!spec?.masterDocx) return false;
-    for (const b of spec.masterDocx.bindings) {
-      const v = data[b.fromField];
-      if (b.repeatMode === "founderList" || b.repeatMode === "tableRows" || b.repeatMode === "listBlock") {
-        if (!Array.isArray(v) || v.length === 0) return false;
-        if (b.repeatMode === "tableRows") {
-          /* every required cell-template column must be present per row */
-          const requiredCols = new Set<string>();
-          for (const ct of b.cellTemplates ?? []) {
-            if (ct.optional) continue;
-            for (const m of ct.template.matchAll(/\{([a-zA-Z0-9_]+)(?:\|[a-zA-Z]+)?\}/g)) {
-              if (m[1] !== "i" && m[1] !== "value") requiredCols.add(m[1]);
-            }
-          }
-          const rows = v as Record<string, unknown>[];
-          if (!rows.every((row) => [...requiredCols].every((c) => String(row?.[c] ?? "").trim() !== ""))) return false;
-        } else if (b.repeatMode === "listBlock") {
-          /* listBlock: rows (directors) need the name column, plain strings need text */
-          const col = b.founderNameColumn;
-          if (col) {
-            if (!v.every((row) => String((row as Record<string, unknown>)?.[col] ?? "").trim() !== "")) return false;
-          } else if (!v.every((s) => typeof s === "string" && s.trim() !== "")) return false;
-        } else {
-          const col = b.founderNameColumn ?? "name_ne";
-          if (!v.every((row) => String((row as Record<string, unknown>)?.[col] ?? "").trim() !== "")) return false;
-        }
-      } else if (b.optional) {
-        continue; /* optional binding — empty keeps the original text */
-      } else {
-        /* numeric defaults (2500, 1000, 25…) are numbers — accept both */
-        const sv = typeof v === "number" ? String(v) : v;
-        if (typeof sv !== "string" || sv.trim() === "") return false;
-      }
-    }
-    return true;
-  }, [spec, data]);
+  const masterReady = useMemo(() => masterBindingsReady(spec?.masterDocx, data), [spec, data]);
 
   useEffect(() => {
     if (!isMaster || !docId) return;

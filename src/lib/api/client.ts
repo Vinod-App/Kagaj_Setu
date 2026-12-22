@@ -147,12 +147,12 @@ async function request<T>(
       // (unless the caller opted out — see RequestOptions)
       if (res.status === 401 && !opts.skipUnauthorizedEvent) {
         if (code === "SESSION_IDLE_EXPIRED") {
-          /* Server-confirmed 3-minute idle expiry: AuthBridge shows the
-             exact required message and redirects to the login screen. */
+          /* Server-confirmed idle expiry: AuthBridge shows the exact
+             required message and redirects to the login screen. */
           window.dispatchEvent(
             new CustomEvent("ks:session-expired", {
               detail: {
-                message: message || "Your session expired due to 3 minutes of inactivity. Please log in again.",
+                message: message || "Your session expired due to 5 minutes of inactivity. Please log in again.",
               },
             }),
           );

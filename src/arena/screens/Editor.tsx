@@ -26,7 +26,7 @@ import {
 } from "@/lib/api/doc-hooks";
 import { useTemplate } from "@/lib/api/doc-hooks";
 import { DynField, soleFounderRow, type Lang } from "@/arena/screens/Wizard";
-import { isFieldVisible, type BlockStyle, type RenderedDocument, type ResolvedBlock, type FormData } from "@/lib/doc-engine";
+import { isFieldVisible, deriveFormData, masterBindingsReady, type BlockStyle, type RenderedDocument, type ResolvedBlock, type FormData } from "@/lib/doc-engine";
 
 /* blocks whose text the editor can edit */
 type EditableBlock = Extract<ResolvedBlock, { text?: string } | { html?: string } | { items?: string[] }>;
@@ -172,20 +172,10 @@ export default function Editor() {
   const masterDocxUrlRef = useRef<string | null>(null);
   const masterSeq = useRef(0);
 
-  const masterReady = useMemo(() => {
-    if (!spec?.masterDocx) return false;
-    for (const b of spec.masterDocx.bindings) {
-      const v = formData[b.fromField];
-      if (b.repeatMode === "founderList") {
-        if (!Array.isArray(v) || v.length === 0) return false;
-        const col = b.founderNameColumn ?? "name_ne";
-        if (!v.every((row) => String((row as Record<string, unknown>)?.[col] ?? "").trim() !== "")) return false;
-      } else if (typeof v !== "string" || v.trim() === "") {
-        return false;
-      }
-    }
-    return true;
-  }, [spec, formData]);
+  const masterReady = useMemo(
+    () => (spec ? masterBindingsReady(spec.masterDocx, deriveFormData(spec, formData)) : false),
+    [spec, formData],
+  );
 
   useEffect(() => {
     if (!isMaster || !docId || !masterReady) return;

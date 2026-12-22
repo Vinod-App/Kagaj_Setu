@@ -13,7 +13,11 @@
                subscription period · every service card
 
    All values are EDITABLE SEED VALUES — admins own them from here
-   on through the Pricing & Plans manager.
+   on through the Pricing & Plans manager. After the first install
+   the seed therefore NEVER overwrites an existing plan row: a re-run
+   (restored backup without the marker, bumped seed version) only
+   inserts missing plans, so admin-edited prices, quotas and validity
+   survive every boot and deploy.
 
    Idempotency: marker-guarded by system_settings
    'three_plans_seed_version'. Existing ACTIVE subscriptions are
@@ -165,7 +169,9 @@ export async function runThreePlansSeed(db: D1Database): Promise<ThreePlansSeedR
   const now = new Date().toISOString();
 
   /* 1 ── FREE plan rewrite (the row always exists from the base
-     seed; its values become the admin-owned Free configuration) */
+     seed; its values become the admin-owned Free configuration).
+     Only touched while the row is still pristine: once an admin has
+     saved it (updated_at moved past created_at) the console owns it. */
   const freeRes = await db
     .prepare(
       `UPDATE subscription_plans SET
@@ -176,7 +182,7 @@ export async function runThreePlansSeed(db: D1Database): Promise<ThreePlansSeedR
           duration_days = NULL, unlimited_usage = 0,
           limits_json = ?, renewal_grace_days = 0, trial_days = 0,
           updated_at = ?
-        WHERE slug = 'free'`
+        WHERE slug = 'free' AND (updated_at IS NULL OR updated_at = created_at)`
     )
     .bind(
       JSON.stringify(FREE_PLAN.name),
@@ -190,35 +196,17 @@ export async function runThreePlansSeed(db: D1Database): Promise<ThreePlansSeedR
     .run();
   report.freeUpdated = freeRes.meta.changes;
 
-  /* 2 ── DAILY + MONTHLY upsert (natural key: slug) */
+  /* 2 ── DAILY + MONTHLY insert-if-missing (natural key: slug).
+     Existing rows keep whatever the Pricing & Plans manager saved. */
   for (const plan of [DAILY_PLAN, MONTHLY_PLAN]) {
-    await db
+    const res = await db
       .prepare(
         `INSERT INTO subscription_plans
            (id, slug, name_json, tagline_json, badge_json, price_daily, price_weekly, price_monthly, price_yearly,
             quota_json, features_json, excluded_json, highlight, sort_order, is_active, duration_days,
             unlimited_usage, limits_json, renewal_grace_days, auto_renew_default, trial_days, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)
-         ON CONFLICT(slug) DO UPDATE SET
-           name_json = excluded.name_json,
-           tagline_json = excluded.tagline_json,
-           badge_json = excluded.badge_json,
-           price_daily = excluded.price_daily,
-           price_weekly = excluded.price_weekly,
-           price_monthly = excluded.price_monthly,
-           price_yearly = excluded.price_yearly,
-           quota_json = excluded.quota_json,
-           features_json = excluded.features_json,
-           excluded_json = excluded.excluded_json,
-           highlight = excluded.highlight,
-           sort_order = excluded.sort_order,
-           is_active = excluded.is_active,
-           duration_days = excluded.duration_days,
-           unlimited_usage = excluded.unlimited_usage,
-           limits_json = excluded.limits_json,
-           renewal_grace_days = excluded.renewal_grace_days,
-           trial_days = excluded.trial_days,
-           updated_at = excluded.created_at`
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(slug) DO NOTHING`
       )
       .bind(
         uuid(),
@@ -242,11 +230,13 @@ export async function runThreePlansSeed(db: D1Database): Promise<ThreePlansSeedR
         0,
         0,
         0,
+        now,
         now
       )
       .run();
-    if (plan.slug === 'daily') report.dailyUpserted = true;
-    if (plan.slug === 'monthly') report.monthlyUpserted = true;
+    const inserted = res.meta.changes > 0;
+    if (plan.slug === 'daily') report.dailyUpserted = inserted;
+    if (plan.slug === 'monthly') report.monthlyUpserted = inserted;
   }
 
   /* 3 ── Hide every other plan (weekly / yearly / legacy tiers).

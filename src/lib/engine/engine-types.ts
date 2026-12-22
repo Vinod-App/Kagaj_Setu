@@ -479,6 +479,54 @@ export function deriveFormData(spec: TemplateSpec, data: FormData): FormData {
   return out;
 }
 
+/** Whether every master-DOCX binding has a printable value in the form
+ *  data. Mirrors the server renderer (master-docx.ts):
+ *  - founderList / tableRows need a non-empty repeating-table value and
+ *    tableRows additionally requires every non-optional cell-template
+ *    column per row (the server throws on incomplete rows);
+ *  - listBlock accepts a repeating-table value, a plain array OR a
+ *    newline-separated string (derived lists such as `decision_list`);
+ *  - plain bindings need a non-empty value unless marked optional.
+ *  Used by the wizard/editor to decide when the official preview can
+ *  render instead of the “fill the required details” placeholder. */
+export function masterBindingsReady(masterDocx: MasterDocxConfig | undefined, data: FormData): boolean {
+  if (!masterDocx) return false;
+  const isRepeating = (v: unknown): v is Record<string, unknown>[] =>
+    Array.isArray(v) && v.every((r) => typeof r === "object" && r !== null && !Array.isArray(r));
+  const hasText = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
+  for (const b of masterDocx.bindings) {
+    const v = data[b.fromField];
+    if (b.repeatMode === "listBlock") {
+      const entries = isRepeating(v)
+        ? v
+        : Array.isArray(v)
+          ? v.filter((entry) => hasText(entry))
+          : typeof v === "string"
+            ? v.split(/\n+/).filter((line) => line.trim() !== "")
+            : [];
+      if (entries.length === 0) return false;
+      continue;
+    }
+    if (b.repeatMode === "tableRows" || b.repeatMode === "founderList") {
+      if (!isRepeating(v) || v.length === 0) return false;
+      if (b.repeatMode === "tableRows") {
+        const requiredCols = new Set<string>();
+        for (const ct of b.cellTemplates ?? []) {
+          if (ct.optional) continue;
+          for (const m of ct.template.matchAll(/\{([a-zA-Z0-9_]+)(?:\|[a-zA-Z]+)?\}/g)) {
+            if (m[1] !== "i" && m[1] !== "value") requiredCols.add(m[1]);
+          }
+        }
+        if (!v.every((row) => [...requiredCols].every((c) => String(row?.[c] ?? "").trim() !== ""))) return false;
+      }
+      continue;
+    }
+    if (b.optional) continue;
+    if (!hasText(v)) return false;
+  }
+  return true;
+}
+
 export function validateFormData(spec: TemplateSpec, dataInput: FormData): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const data = deriveFormData(spec, dataInput);

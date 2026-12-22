@@ -5,12 +5,12 @@
    preserved app shell state + client-side idle watchdog.
 
    Security model (Phase 3):
-   • The SERVER enforces the 180-second idle timeout on every request
-     and revokes the session row in D1 (SESSION_IDLE_EXPIRED).
+   • The SERVER enforces the 5-minute (300 s) idle timeout on every
+     request and revokes the session row in D1 (SESSION_IDLE_EXPIRED).
    • This bridge adds a matching client timer so the user is visibly
-     signed out at 3 minutes even before another API call is made,
+     signed out at 5 minutes even before another API call is made,
      redirects to the login screen, and shows the exact message:
-       “Your session expired due to 3 minutes of inactivity.
+       “Your session expired due to 5 minutes of inactivity.
          Please log in again.”
    • Only GENUINE user input (pointer, key, touch, scroll, wheel)
      resets the timer and sends a throttled heartbeat to

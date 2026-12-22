@@ -209,7 +209,10 @@ export function usePlans() {
     queryKey: ["plans"],
     queryFn: async () => (await api.get<ApiPlanRow[]>("/subscriptions/plans")).data.map(toPlan),
     placeholderData: PLANS,
-    staleTime: 30 * 1000,
+    /* Prices, quotas and validity are admin-edited at any time: always
+       refetch on mount/focus so the public portal never shows a stale
+       plan configuration from the in-memory cache. */
+    staleTime: 0,
     retry: 1,
   });
   const plans = q.data ?? PLANS;

@@ -5,7 +5,7 @@
    and verifies, with no mocks of the security controls themselves:
 
      • security headers, production CORS, cookie flags
-     • exact 180-second idle timeout + immediate DB revocation
+     • exact 5-minute idle timeout + immediate DB revocation
      • background polling does not refresh the idle clock
      • session rotation after login
      • strong password policy, reuse history, reset single-use flow
@@ -28,6 +28,7 @@ import { D1Local } from '../src/adapters/d1-local';
 import { R2Local } from '../src/adapters/r2-local';
 import { runMigrations } from '../src/db/migrate';
 import { runSeed } from '../src/db/seed';
+import { runThreePlansSeed } from '../src/db/seed-three-plans';
 import { runPhase4Seed } from '../src/db/seed-phase4';
 import { runPhase6Seed } from '../src/db/seed-phase6';
 import { hashPassword, verifyPassword, passwordNeedsRehash, sha256Hex } from '../src/lib/crypto';
@@ -345,8 +346,55 @@ describe('runtime security schema guard', () => {
   });
 });
 
-/* ── 2. Exact 180-second idle timeout ────────────────────────────── */
-describe('180-second idle timeout (server enforced)', () => {
+/* ── 1c. Plan seed preserves admin configuration ─────────────────── */
+describe('plan seed preserves admin configuration', () => {
+  test('re-running the three-plan seed never overwrites edited validity / copy', async () => {
+    await runThreePlansSeed(db);
+    const dailyBefore = await db
+      .prepare("SELECT duration_days FROM subscription_plans WHERE slug = 'daily'")
+      .first<{ duration_days: number | null }>();
+    const freeBefore = await db
+      .prepare("SELECT tagline_json FROM subscription_plans WHERE slug = 'free'")
+      .first<{ tagline_json: string }>();
+
+    /* admin saves from the Pricing & Plans manager */
+    const now = new Date().toISOString();
+    await db
+      .prepare("UPDATE subscription_plans SET duration_days = 9, updated_at = ? WHERE slug = 'daily'")
+      .bind(now)
+      .run();
+    await db
+      .prepare("UPDATE subscription_plans SET tagline_json = ?, updated_at = ? WHERE slug = 'free'")
+      .bind('{"en":"Edited","ne":"सम्पादित"}', now)
+      .run();
+
+    /* marker removed → the seed would run again on the next boot */
+    await db.prepare("DELETE FROM system_settings WHERE key = 'three_plans_seed_version'").run();
+    await runThreePlansSeed(db);
+
+    const dailyAfter = await db
+      .prepare("SELECT duration_days FROM subscription_plans WHERE slug = 'daily'")
+      .first<{ duration_days: number | null }>();
+    const freeAfter = await db
+      .prepare("SELECT tagline_json FROM subscription_plans WHERE slug = 'free'")
+      .first<{ tagline_json: string }>();
+    expect(dailyAfter?.duration_days).toBe(9);
+    expect(freeAfter?.tagline_json).toBe('{"en":"Edited","ne":"सम्पादित"}');
+
+    /* restore for any later test in this file */
+    await db
+      .prepare("UPDATE subscription_plans SET duration_days = ? WHERE slug = 'daily'")
+      .bind(dailyBefore?.duration_days ?? null)
+      .run();
+    await db
+      .prepare("UPDATE subscription_plans SET tagline_json = ? WHERE slug = 'free'")
+      .bind(freeBefore?.tagline_json ?? '{}')
+      .run();
+  });
+});
+
+/* ── 2. Exact 5-minute idle timeout ──────────────────────────────── */
+describe('5-minute idle timeout (server enforced)', () => {
   const setLastActivity = (userId: string, msAgo: number) =>
     db
       .prepare('UPDATE user_sessions SET last_activity_at = ? WHERE user_id = ? AND revoked_at IS NULL')
@@ -358,18 +406,18 @@ describe('180-second idle timeout (server enforced)', () => {
       .bind(userId)
       .first<{ id: string; last_activity_at: string | null; revoked_at: string | null }>();
 
-  test('session expired at 180s, rejected everywhere, revoked in DB with exact message', async () => {
+  test('session expired at 300s, rejected everywhere, revoked in DB with exact message', async () => {
     const u = await newUser('idle');
     expect(IDLE_TIMEOUT_MESSAGE).toBe(
-      'Your session expired due to 3 minutes of inactivity. Please log in again.'
+      'Your session expired due to 5 minutes of inactivity. Please log in again.'
     );
 
-    /* 179 seconds: still valid */
-    await setLastActivity(u.userId, 179_000);
+    /* 299 seconds: still valid */
+    await setLastActivity(u.userId, 299_000);
     expect((await call('GET', '/auth/me', { session: u.session })).status).toBe(200);
 
-    /* exactly 180 seconds: expired */
-    await setLastActivity(u.userId, 180_000);
+    /* exactly 300 seconds: expired */
+    await setLastActivity(u.userId, 300_000);
     const expired = await call('GET', '/auth/me', { session: u.session });
     expect(expired.status).toBe(401);
     expect(expired.json.error.code).toBe('SESSION_IDLE_EXPIRED');
@@ -421,7 +469,7 @@ describe('180-second idle timeout (server enforced)', () => {
     const ping = await call('POST', '/auth/activity', { session: u.session });
     expect(ping.status).toBe(200);
     expect(ping.json.data.active).toBe(true);
-    expect(ping.json.data.idle_timeout_seconds).toBe(180);
+    expect(ping.json.data.idle_timeout_seconds).toBe(300);
     const after = (await readSession(u.userId))?.last_activity_at ?? '';
     expect(Date.parse(after)).toBeGreaterThan(Date.parse(before));
   });

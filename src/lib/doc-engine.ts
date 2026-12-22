@@ -22,6 +22,7 @@ export {
 /* Types + validation + field visibility */
 export {
   FIELD_TYPES, isFieldVisible, validateFormData, isRepeatingValue, deriveFormData,
+  masterBindingsReady,
   type Bi, type FieldType, type FieldOption, type FieldDef, type PrintFormat,
   type Block, type BlockStyle, type PageSettings, type HeaderSettings,
   type FooterSettings, type NumberingSettings, type PricingSettings,
