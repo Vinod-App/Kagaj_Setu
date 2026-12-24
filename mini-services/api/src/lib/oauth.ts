@@ -14,7 +14,7 @@ export interface GoogleConfig {
   redirectUri: string;
 }
 
-export function googleConfig(env: Pick<Env, 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_REDIRECT_URI' | 'PUBLIC_BASE_URL' | 'APP_BASE_URL' | 'FRONTEND_URL'>, requestOrigin?: string): GoogleConfig | null {
+export function googleConfig(env: Pick<Env, 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_REDIRECT_URI' | 'PUBLIC_BASE_URL' | 'APP_BASE_URL' | 'FRONTEND_URL' | 'CORS_ORIGINS'>, requestOrigin?: string): GoogleConfig | null {
   const clientId = (env.GOOGLE_CLIENT_ID ?? '').trim();
   const clientSecret = (env.GOOGLE_CLIENT_SECRET ?? '').trim();
   /* The API is reached same-origin through the web Worker (service
@@ -23,9 +23,18 @@ export function googleConfig(env: Pick<Env, 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_
      fixed redirect URI is configured we derive the callback from that
      origin — both origins must be registered as authorised redirect
      URIs on the Google OAuth client. A fixed GOOGLE_REDIRECT_URI still
-     takes precedence (used by local dev and tests). */
+     takes precedence (used by local dev and tests). Configured bases
+     are honoured only when allowlisted (CORS_ORIGINS or the request
+     origin) — never derived from Origin/Referer headers, which on the
+     callback belong to Google's pages. */
   const origin = (requestOrigin ?? '').trim().replace(/\/$/, '');
-  const base = (env.PUBLIC_BASE_URL ?? env.APP_BASE_URL ?? env.FRONTEND_URL ?? origin ?? '').trim().replace(/\/$/, '');
+  const allowed = new Set<string>(origin ? [origin] : []);
+  for (const part of (env.CORS_ORIGINS ?? '').split(',')) {
+    const o = part.trim().replace(/\/$/, '');
+    if (/^https?:\/\//i.test(o)) allowed.add(o);
+  }
+  const envBase = (env.PUBLIC_BASE_URL ?? env.APP_BASE_URL ?? env.FRONTEND_URL ?? '').trim().replace(/\/$/, '');
+  const base = envBase && allowed.has(envBase) ? envBase : origin;
   const redirectUri = (env.GOOGLE_REDIRECT_URI ?? '').trim() || (base ? `${base}/api/v1/auth/oauth/google/callback` : '');
   if (!clientId || !clientSecret || !redirectUri) return null;
   return { clientId, clientSecret, redirectUri };

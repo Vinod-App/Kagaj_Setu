@@ -97,18 +97,22 @@ import { consumeExchangeCode, consumeOAuthState, createExchangeCode, createOAuth
 
 
 function frontendBase(c: Context<AppEnv>): string {
-  const envBase = ((c.env.APP_BASE_URL ?? c.env.FRONTEND_URL) ?? '').trim().replace(/\/$/, '');
-  if (envBase) return envBase;
-  // Browser navigation (OAuth start) carries Origin/Referer from the frontend origin.
-  const origin = (c.req.header('origin') ?? '').trim();
-  if (origin && /^https?:\/\//i.test(origin)) return origin.replace(/\/$/, '');
-  const ref = (c.req.header('referer') ?? '').trim();
-  if (ref) {
-    try { const u = new URL(ref); if (/^https?:$/i.test(u.protocol)) return u.origin; } catch { /* ignore */ }
-  }
   const reqOrigin = new URL(c.req.url).origin.replace(/\/$/, '');
-  // Local dev: API runs on :3001 while frontend runs on :3000.
+  // Local dev: API runs on :3001 while frontend runs on :3000 (loopback only).
   if (reqOrigin === 'http://localhost:3001' || reqOrigin === 'http://127.0.0.1:3001') return 'http://localhost:3000';
+  /* Explicit allowlist only: the configured CORS_ORIGINS frontend origins
+     plus the request origin itself (same-origin deployments preserve the
+     browser-facing URL through the web→API Worker proxy). NEVER derive
+     this from Origin/Referer headers — on the OAuth callback those
+     describe Google's pages (accounts/myaccount.google.com), which sent
+     successful sign-ins to Google Account home instead of the app. */
+  const allowed = new Set<string>([reqOrigin]);
+  for (const part of (c.env.CORS_ORIGINS ?? '').split(',')) {
+    const o = part.trim().replace(/\/$/, '');
+    if (/^https?:\/\//i.test(o)) allowed.add(o);
+  }
+  const envBase = ((c.env.APP_BASE_URL ?? c.env.FRONTEND_URL) ?? '').trim().replace(/\/$/, '');
+  if (envBase && allowed.has(envBase)) return envBase;
   return reqOrigin;
 }
 const auth = new Hono<AppEnv>();
