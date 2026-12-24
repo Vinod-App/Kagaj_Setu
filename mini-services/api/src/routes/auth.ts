@@ -91,6 +91,7 @@ import type { PublicUser } from '../lib/auth';
 import { checkRateLimit, clientIp, rateLimitD1PerIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
 import { logSecurityEvent } from '../lib/audit';
+import { logError, logLine } from '../lib/logger';
 import { sendSms, sendEmail, passwordResetEmail } from '../lib/messaging';
 import { consumeExchangeCode, consumeOAuthState, createExchangeCode, createOAuthState, createPkce, exchangeGoogleCode, googleAuthUrl, googleConfig, sanitizeNext } from '../lib/oauth';
 
@@ -1488,7 +1489,10 @@ auth.get('/oauth/google/start', async (c) => {
 auth.get('/oauth/google/callback', async (c) => {
   const db = c.env.DB;
   const appBase = frontendBase(c);
-  const fail = (reason: string) => c.redirect(`${appBase}/#/auth?oauth_error=${encodeURIComponent(reason)}`, 302);
+  const fail = (reason: string) => {
+    logLine('warn', { message: 'oauth_callback_fail', requestId: c.get('requestId'), reason: reason.slice(0, 300) }, c.env.LOG_LEVEL);
+    return c.redirect(`${appBase}/#/auth?oauth_error=${encodeURIComponent(reason)}`, 302);
+  };
   const cfg = googleConfig(c.env, new URL(c.req.url).origin);
   if (!cfg) return fail('Google sign-in is not configured on this server.');
 
@@ -1512,6 +1516,10 @@ auth.get('/oauth/google/callback', async (c) => {
     return fail(msg);
   }
 
+  /* Any unexpected throw below (DB/runtime) must bounce back to the
+     login screen with a readable message — never a raw 500 JSON page
+     on a top-level OAuth navigation. */
+  try {
   const now = new Date().toISOString();
   const provider = 'google';
   const subject = profile.sub;
@@ -1606,8 +1614,13 @@ auth.get('/oauth/google/callback', async (c) => {
   // one-time exchange code instead — it exchanges it same-origin for
   // a session cookie on the frontend host (see completeGoogleLogin).
   const exchangeCode = await createExchangeCode(db, c, userId);
+  logLine('info', { message: 'oauth_callback_success', requestId: c.get('requestId'), existing_oauth: Boolean(existingOauth) }, c.env.LOG_LEVEL);
   const q = new URLSearchParams({ oauth: 'exchange', code: exchangeCode, next: hashPath });
   return c.redirect(`${appBase}/#/auth?${q.toString()}`, 302);
+  } catch (e) {
+    logError({ message: 'oauth_callback_failed', requestId: c.get('requestId'), error: e });
+    return fail('Google sign-in failed due to a server error. Please try again.');
+  }
 });
 
 /* Exchange a one-time OAuth code for a session (frontend same-origin). */
