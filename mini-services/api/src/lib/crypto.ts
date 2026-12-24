@@ -8,7 +8,9 @@ const encoder = new TextEncoder();
 const PBKDF2_KEY_LENGTH_BITS = 256;
 const SALT_BYTES = 16;
 
-export const DEFAULT_PBKDF2_ITERATIONS = 210_000;
+/* Cloudflare Workers Web Crypto enforces a hard maximum of 100,000
+   PBKDF2 iterations (values above it throw NotSupportedError). */
+export const DEFAULT_PBKDF2_ITERATIONS = 100_000;
 
 /* ── base64 helpers (binary-safe, no Node Buffer) ── */
 

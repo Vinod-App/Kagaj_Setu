@@ -25,7 +25,9 @@ import { uuid } from './ids';
 import { clientIp } from './ratelimit';
 
 export const DEFAULT_SESSION_TTL_HOURS = 168;
-export const DEFAULT_PBKDF2_ITERATIONS = 210_000;
+/* Cloudflare Workers Web Crypto enforces a hard maximum of 100,000
+   PBKDF2 iterations (values above it throw NotSupportedError). */
+export const DEFAULT_PBKDF2_ITERATIONS = 100_000;
 export const SESSION_COOKIE = 'ks_session';
 export const CSRF_COOKIE = 'ks_csrf';
 

@@ -16,7 +16,7 @@ import { simulatorSignature } from '../src/lib/gateways';
 describe('password hashing (PBKDF2-SHA256)', () => {
   test('hash → verify round-trip', async () => {
     const stored = await hashPassword('S3cret-पासवर्ड!');
-    expect(stored.startsWith('pbkdf2:210000:')).toBe(true);
+    expect(stored.startsWith('pbkdf2:100000:')).toBe(true);
     expect(await verifyPassword('S3cret-पासवर्ड!', stored)).toBe(true);
     expect(await verifyPassword('wrong', stored)).toBe(false);
   });

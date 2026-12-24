@@ -555,7 +555,7 @@ describe('password policy, change, reuse history and reset', () => {
       .prepare('SELECT password_hash FROM users WHERE id = ?')
       .bind(userId)
       .first<{ password_hash: string }>();
-    expect(row?.password_hash.startsWith('pbkdf2:210000:')).toBe(true);
+    expect(row?.password_hash.startsWith('pbkdf2:100000:')).toBe(true);
     expect(row?.password_hash).not.toContain(STRONG_PW);
     expect(passwordNeedsRehash(row!.password_hash)).toBe(false);
     expect(await verifyPassword(STRONG_PW, row!.password_hash)).toBe(true);
