@@ -38,9 +38,16 @@ const CONTACT_FIXES: Array<[string, string]> = [
   ['support@kagajsetu.np', 'support@ekagajsetu.com'],
   ['support@kagazsetu.np', 'support@ekagajsetu.com'],
   ['support@ekagajsetu.np', 'support@ekagajsetu.com'],
+  ['support@ekagazsetu.com', 'support@ekagajsetu.com'],
+  ['Budhanagar, Ward 10, Kathmandu, Nepal (Opp. Alpha Beta Mall)', 'Budhanagar Ward no-10, Kathmandu, Nepal'],
+  ['बुद्धनगर-१०, काठमाडौँ, नेपाल (Opp. Alpha Beta Mall)', 'बुढानगर वडा नं. १०, काठमाडौँ, नेपाल'],
   ['+977-1-5912044', '+977-9863194761'],
   ['+९७७-१-५९१२०४४', '+९७७-९८६३१९४७६१']
 ];
+
+/* Canonical footer address, stored in the same (en, ne) key order the
+   UI and admin form expect. */
+const FOOTER_ADDRESS = { en: 'Budhanagar Ward no-10, Kathmandu, Nepal', ne: 'बुढानगर वडा नं. १०, काठमाडौँ, नेपाल' };
 
 function fixContactText(value: string | null): string | null {
   if (value === null) return null;
@@ -158,7 +165,32 @@ export async function runFooterPagesSeed(db: D1Database, now = new Date().toISOS
       .prepare('SELECT value_json FROM system_settings WHERE key = ?')
       .bind(key)
       .first<{ value_json: string }>();
-    const next = fixContactText(row?.value_json ?? null);
+    const original = row?.value_json ?? null;
+    let next = fixContactText(original);
+    if (key === 'footer_address') {
+      /* Normalise the address to the bilingual canonical value (and
+         repair language keys that older seeds stored swapped). Only
+         touches rows that mention the Budhanagar address. */
+      const candidate = next ?? original;
+      if (candidate && /Budhanagar|बुढानगर|बुद्धनगर/.test(candidate)) {
+        let en = FOOTER_ADDRESS.en;
+        let ne = FOOTER_ADDRESS.ne;
+        try {
+          const parsed = JSON.parse(candidate) as { en?: string; ne?: string };
+          if (typeof parsed.en === 'string' && typeof parsed.ne === 'string') {
+            en = parsed.en;
+            ne = parsed.ne;
+          }
+        } catch {
+          /* keep canonical defaults */
+        }
+        if (/[\u0900-\u097F]/.test(en) && !/[\u0900-\u097F]/.test(ne)) [en, ne] = [ne, en];
+        if (!/Nepal/i.test(en)) en = `${en}, Nepal`;
+        if (!/नेपाल/.test(ne)) ne = `${ne}, नेपाल`;
+        const canonical = JSON.stringify({ en, ne });
+        if (canonical !== original) next = canonical;
+      }
+    }
     if (next === null) continue;
     await db
       .prepare('UPDATE system_settings SET value_json = ?, updated_at = ? WHERE key = ?')
