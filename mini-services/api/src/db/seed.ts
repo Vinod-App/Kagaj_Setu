@@ -464,13 +464,13 @@ export async function runSeed(
         `INSERT OR IGNORE INTO system_settings (key, value_json, type, description, updated_at)
          VALUES ('support_email', ?, 'string', 'Support email address', ?)`
       )
-      .bind(JSON.stringify('support@ekagajsetu.np'), now),
+      .bind(JSON.stringify('support@ekagajsetu.com'), now),
     db
       .prepare(
         `INSERT OR IGNORE INTO system_settings (key, value_json, type, description, updated_at)
          VALUES ('support_phone', ?, 'string', 'Support phone number', ?)`
       )
-      .bind(JSON.stringify('+977-1-5912044'), now),
+      .bind(JSON.stringify('+977-9863194761'), now),
     db
       .prepare(
         `INSERT INTO system_settings (key, value_json, type, description, updated_at)

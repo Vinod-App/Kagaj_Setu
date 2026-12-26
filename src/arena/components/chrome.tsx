@@ -256,12 +256,12 @@ export function Footer() {
       "eKagajSetu is the digital bridge between citizens and Nepal's government paperwork — OCR, IRD, courts and ward offices, in minutes."));
   const address = settings.footer_address
     ? lang === "ne" ? settings.footer_address.ne : settings.footer_address.en
-    : p("पुतलीसडक, काठमाडौँ", "Putalisadak, Kathmandu");
+    : p("बुढानगर वडा नं. १०, काठमाडौँ", "Budhanagar Ward no-10, Kathmandu");
   const legalNote = settings.footer_legal_note
     ? lang === "ne" ? settings.footer_legal_note.ne : settings.footer_legal_note.en
     : "";
-  const supportEmail = brand(settings.support_email ?? "support@ekagajsetu.np");
-  const supportPhone = settings.support_phone ?? "+977-1-5912044";
+  const supportEmail = brand(settings.support_email ?? "support@ekagajsetu.com");
+  const supportPhone = settings.support_phone ?? "+977-9863194761";
 
   const companyLinks: [string, string][] = companyItems.length > 0
     ? companyItems.map((n) => [lang === "ne" ? n.label.ne : n.label.en, n.href])

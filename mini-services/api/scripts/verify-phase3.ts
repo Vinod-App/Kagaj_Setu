@@ -354,8 +354,8 @@ async function main() {
 
   r = await call('PATCH', '/api/v1/cms/settings', { ...A, body: { footer_address: { en: 'Test Address 42', ne: 'परीक्षण ठेगाना ४२' } } });
   check('11b. admin updates footer settings', r.status === 200 && r.json.data?.footer_address?.en === 'Test Address 42', `status=${r.status}`);
-  r = await call('PATCH', '/api/v1/cms/settings', { ...A, body: { footer_address: { en: 'Putalisadak, Kathmandu', ne: 'पुतलीसडक, काठमाडौँ' } } });
-  check('11c. footer settings restored', r.status === 200 && r.json.data?.footer_address?.en === 'Putalisadak, Kathmandu', `status=${r.status}`);
+  r = await call('PATCH', '/api/v1/cms/settings', { ...A, body: { footer_address: { en: 'Budhanagar Ward no-10, Kathmandu', ne: 'बुढानगर वडा नं. १०, काठमाडौँ' } } });
+  check('11c. footer settings restored', r.status === 200 && r.json.data?.footer_address?.en === 'Budhanagar Ward no-10, Kathmandu', `status=${r.status}`);
 
   /* ── 12. Contact + newsletter ─────────────────────────────── */
   r = await call('POST', '/api/v1/cms/contact', {

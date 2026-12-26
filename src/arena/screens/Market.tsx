@@ -814,7 +814,7 @@ export function FaqCta() {
         <div className="mx-auto w-[min(1440px,calc(100%-2rem))]">
           <div className="grid gap-8 lg:grid-cols-[.8fr_1.2fr]">
             <div>
-              <SectionHead eyebrow="FAQ" title={t("sec.faq")} sub={p("थप प्रश्न? support@ekagajsetu.np मा लेख्नुहोस् वा १६६०-०१-XXXXX मा कल गर्नुहोस्।", "More questions? Write to support@ekagajsetu.np or call 1660-01-XXXXX.")} />
+              <SectionHead eyebrow="FAQ" title={t("sec.faq")} sub={p("थप प्रश्न? support@ekagajsetu.com मा लेख्नुहोस् वा +९७७-९८६३१९४७६१ मा कल गर्नुहोस्।", "More questions? Write to support@ekagajsetu.com or call +977-9863194761.")} />
               <Reveal d={100}>
                 <div className="mt-7 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-5 backdrop-blur">
                   <p className="font-display text-[13.5px] font-bold text-[var(--ink)]">{p("मानिसहरूलाई जवाफ चाहिएको", "People also asked")}</p>

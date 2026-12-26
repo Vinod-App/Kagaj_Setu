@@ -598,7 +598,7 @@ function ProfileScreen({ theme }: { theme: "light" | "dark" }) {
           <Row ic="lock" t={p("सुरक्षा", "Security")} s={p("बायोमेट्रिक + दुई चरण सक्रिय", "Biometric + 2FA enabled")} tone="var(--success-fg)" right={<Badge tone="ok">ON</Badge>} />
           <Row ic="notebook" t={p("मेरो हस्ताक्षर", "My signature")} s={p("२ हस्ताक्षर सुरक्षित", "2 signatures saved")} right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
           <Row ic="file-stack" t={p("डाटा निर्यात", "Export my data")} s={p("JSON / PDF — ९० दिनको अभिलेख", "JSON / PDF · 90-day archive")} right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
-          <Row ic="handshake" t={p("सहायता", "Support")} s="support@ekagajsetu.np · 1660-01-XXXXX" tone="var(--brand-fg)" right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
+          <Row ic="handshake" t={p("सहायता", "Support")} s="support@ekagajsetu.com · +977-9863194761" tone="var(--brand-fg)" right={<Icon n="chevron" className="h-4 w-4 -rotate-90" />} />
         </div>
 
         <div className="mt-auto rounded-2xl border p-3.5" style={{ borderColor: "color-mix(in srgb, var(--crimson) 30%, var(--line))", background: "color-mix(in srgb, var(--crimson) 7%, transparent)" }}>

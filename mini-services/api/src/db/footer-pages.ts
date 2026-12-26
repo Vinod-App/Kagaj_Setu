@@ -47,17 +47,17 @@ export const FOOTER_TOPIC_PAGES: TopicPage[] = [
     title: bi('About us', 'हाम्रो बारे'),
     seoTitle: 'About eKagajSetu — Nepal Government & Legal Document Platform',
     seoDescription:
-      'eKagajSetu is a Nepal-based bilingual document automation platform by B. and L. Corporate House Pvt. Ltd., Putalisadak, Kathmandu.',
+      'eKagajSetu is a Nepal-based bilingual document automation platform by B. and L. Corporate House Pvt. Ltd., Budhanagar Ward no-10, Kathmandu.',
     schemaType: 'AboutPage',
     sections: [
       {
         key: 'who-we-are',
         title: bi('Who we are', 'हामी को हौं'),
         body: bi(
-          `eKagajSetu (कागज सेतु) is a Nepal-based document automation platform operated by B. and L. Corporate House Pvt. Ltd. from Putalisadak, Kathmandu. We help citizens, companies, advocates, auditors, company secretaries and ward offices prepare official government and legal paperwork in the correct Nepali statutory format.
+          `eKagajSetu (कागज सेतु) is a Nepal-based document automation platform operated by B. and L. Corporate House Pvt. Ltd. from Budhanagar Ward no-10, Kathmandu. We help citizens, companies, advocates, auditors, company secretaries and ward offices prepare official government and legal paperwork in the correct Nepali statutory format.
 
 Our name means "the paper bridge" — a digital bridge between people and the paperwork Nepal's offices ask for.`,
-          `eKagajSetu (कागज सेतु) बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. द्वारा पुतलीसडक, काठमाडौँबाट सञ्चालित नेपाली डकुमेन्ट अटोमेसन मञ्च हो। हामी नागरिक, कम्पनी, अधिवक्ता, लेखापरीक्षक, कम्पनी सचिव र वडा कार्यालयलाई सही नेपाली कानुनी ढाँचामा सरकारी तथा कानुनी कागजात तयार पार्न सघाउँछौँ।
+          `eKagajSetu (कागज सेतु) बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. द्वारा बुढानगर वडा नं. १०, काठमाडौँबाट सञ्चालित नेपाली डकुमेन्ट अटोमेसन मञ्च हो। हामी नागरिक, कम्पनी, अधिवक्ता, लेखापरीक्षक, कम्पनी सचिव र वडा कार्यालयलाई सही नेपाली कानुनी ढाँचामा सरकारी तथा कानुनी कागजात तयार पार्न सघाउँछौँ।
 
 हाम्रो नामको अर्थ "कागजको सेतु" — नागरिक र नेपालका कार्यालयले माग्ने कागजातबीचको डिजिटल पुल हो।`
         )
@@ -109,15 +109,15 @@ We are committed to Nepali-language correctness, transparent pricing, data resid
         title: bi('Contact', 'सम्पर्क'),
         body: bi(
           `B. and L. Corporate House Pvt. Ltd.
-Putalisadak, Kathmandu, Nepal
-Email: support@kagajsetu.np
-Phone: +977-1-5912044
+Budhanagar Ward no-10, Kathmandu, Nepal
+Email: support@ekagajsetu.com
+Phone: +977-9863194761
 
 For product help, legal-policy questions, press or partnership enquiries, write to us and mention the subject in your email — we reply within one working day.`,
           `बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि.
-पुतलीसडक, काठमाडौँ, नेपाल
-इमेल: support@kagajsetu.np
-फोन: +९७७-१-५९१२०४४
+बुढानगर वडा नं. १०, काठमाडौँ, नेपाल
+इमेल: support@ekagajsetu.com
+फोन: +९७७-९८६३१९४७६१
 
 उत्पादन सहयोग, कानुनी नीति, प्रेस वा साझेदारीसम्बन्धी जिज्ञासाका लागि इमेल गर्दा विषय उल्लेख गर्नुहोस् — हामी एक कार्य दिनभित्र जवाफ दिन्छौं।`
         )
@@ -184,10 +184,10 @@ We hire on merit regardless of gender, caste, ethnicity, religion, disability, p
         key: 'apply',
         title: bi('How to apply', 'आवेदन कसरी दिने'),
         body: bi(
-          `Email support@kagajsetu.np with the subject line "Careers" and include: the role or area you are interested in, your CV, a short note on relevant work or portfolio links, your current location, and availability.
+          `Email support@ekagajsetu.com with the subject line "Careers" and include: the role or area you are interested in, your CV, a short note on relevant work or portfolio links, your current location, and availability.
 
 eKagajSetu never charges any fee at any stage of recruitment. If anyone asks you for money in our name, please report it to us immediately.`,
-          `support@kagajsetu.np मा "Careers" विषय राखेर इमेल गर्नुहोस्: इच्छुक पद वा क्षेत्र, तपाईंको बायोडाटा, सम्बन्धित काम वा पोर्टफोलियो लिंकको छोटो टिप्पणी, हालको स्थान र उपलब्धता।
+          `support@ekagajsetu.com मा "Careers" विषय राखेर इमेल गर्नुहोस्: इच्छुक पद वा क्षेत्र, तपाईंको बायोडाटा, सम्बन्धित काम वा पोर्टफोलियो लिंकको छोटो टिप्पणी, हालको स्थान र उपलब्धता।
 
 eKagajSetu भर्तीको कुनै पनि चरणमा कुनै शुल्क लिँदैन। कसैले हाम्रो नाममा पैसा मागेमा तुरुन्तै हामीलाई खबर गर्नुहोस्।`
         )
@@ -266,12 +266,12 @@ Partners must not use the platform for forged, misleading or unlawful documents,
         key: 'join',
         title: bi('Join the programme', 'कार्यक्रममा सहभागी हुनुहोस्'),
         body: bi(
-          `Write to support@kagajsetu.np with the subject "Partner Advocates" and tell us: your name, firm, licence/registration number, practice areas, city and approximate monthly document volume. Our partnerships lead will schedule a short call, demonstrate the workflow and send a written partner terms sheet.
+          `Write to support@ekagajsetu.com with the subject "Partner Advocates" and tell us: your name, firm, licence/registration number, practice areas, city and approximate monthly document volume. Our partnerships lead will schedule a short call, demonstrate the workflow and send a written partner terms sheet.
 
-You can also call +977-1-5912044 during office hours (Sunday–Friday, 10:00–18:00 NPT).`,
-          `support@kagajsetu.np मा "Partner Advocates" विषय राखेर इमेल गर्नुहोस् र बताउनुहोस्: नाम, फर्म, इजाजत/दर्ता नम्बर, अभ्यास क्षेत्र, सहर र करिब मासिक कागजात संख्या। हाम्रो साझेदारी टिमले छोटो फोन/भिडियो कल मिलाएर कार्यप्रवाह देखाउनेछ र लिखित सर्तपत्र पठाउनेछ।
+You can also call +977-9863194761 during office hours (Sunday–Friday, 10:00–18:00 NPT).`,
+          `support@ekagajsetu.com मा "Partner Advocates" विषय राखेर इमेल गर्नुहोस् र बताउनुहोस्: नाम, फर्म, इजाजत/दर्ता नम्बर, अभ्यास क्षेत्र, सहर र करिब मासिक कागजात संख्या। हाम्रो साझेदारी टिमले छोटो फोन/भिडियो कल मिलाएर कार्यप्रवाह देखाउनेछ र लिखित सर्तपत्र पठाउनेछ।
 
-कार्यालय समय (आइतबार–शुक्रबार, १०:००–१८:०० बजे) मा +९७७-१-५९१२०४४ मा पनि सम्पर्क गर्न सक्नुहुन्छ।`
+कार्यालय समय (आइतबार–शुक्रबार, १०:००–१८:०० बजे) मा +९७७-९८६३१९४७६१ मा पनि सम्पर्क गर्न सक्नुहुन्छ।`
         )
       }
     ]
@@ -292,10 +292,10 @@ You can also call +977-1-5912044 during office hours (Sunday–Friday, 10:00–1
         body: bi(
           `Short: eKagajSetu (कागज सेतु) is a Nepal-based bilingual document automation platform that helps citizens, businesses and professionals prepare government and legal documents in correct Nepali statutory formats.
 
-Long: Operated by B. and L. Corporate House Pvt. Ltd. in Putalisadak, Kathmandu, eKagajSetu turns guided forms and saved company details into ready-to-file company, tax, court and ward documents — complete with Bikram Sambat dates, Devanagari numerals and PDF/DOCX export. Documents are stored on servers located in Nepal, and the interface works in both Nepali and English.`,
+Long: Operated by B. and L. Corporate House Pvt. Ltd. in Budhanagar Ward no-10, Kathmandu, eKagajSetu turns guided forms and saved company details into ready-to-file company, tax, court and ward documents — complete with Bikram Sambat dates, Devanagari numerals and PDF/DOCX export. Documents are stored on servers located in Nepal, and the interface works in both Nepali and English.`,
           `छोटो: eKagajSetu (कागज सेतु) नेपालमा आधारित द्विभाषिक डकुमेन्ट अटोमेसन मञ्च हो, जसले नागरिक, व्यवसायी र पेसाकर्मीलाई सही नेपाली कानुनी ढाँचामा सरकारी तथा कानुनी कागजात तयार पार्न सघाउँछ।
 
-विस्तृत: पुतलीसडक, काठमाडौँस्थित बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. द्वारा सञ्चालित eKagajSetu ले निर्देशित फारम र सुरक्षित कम्पनी विवरणबाट कम्पनी, कर, अदालत र वडासम्बन्धी कागजात पेश गर्न तयार रूपमा बनाउँछ — विसं मिति, देवनागरी अङ्क र PDF/DOCX निर्यातसहित। कागजात नेपालभित्रै रहेका सर्भरमा भण्डारण हुन्छन् र इन्टरफेस नेपाली तथा अंग्रेजी दुवैमा उपलब्ध छ।`
+विस्तृत: बुढानगर वडा नं. १०, काठमाडौँस्थित बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. द्वारा सञ्चालित eKagajSetu ले निर्देशित फारम र सुरक्षित कम्पनी विवरणबाट कम्पनी, कर, अदालत र वडासम्बन्धी कागजात पेश गर्न तयार रूपमा बनाउँछ — विसं मिति, देवनागरी अङ्क र PDF/DOCX निर्यातसहित। कागजात नेपालभित्रै रहेका सर्भरमा भण्डारण हुन्छन् र इन्टरफेस नेपाली तथा अंग्रेजी दुवैमा उपलब्ध छ।`
         )
       },
       {
@@ -303,14 +303,14 @@ Long: Operated by B. and L. Corporate House Pvt. Ltd. in Putalisadak, Kathmandu,
         title: bi('Key facts', 'मुख्य तथ्यहरू'),
         body: bi(
           `• Product: eKagajSetu (कागज सेतु) — bilingual Nepali/English document automation SaaS.
-• Operator: B. and L. Corporate House Pvt. Ltd., Putalisadak, Kathmandu, Nepal.
+• Operator: B. and L. Corporate House Pvt. Ltd., Budhanagar Ward no-10, Kathmandu, Nepal.
 • Coverage: company registration and amendments, certified copies, AGM/board minutes, tax and VAT packs, court plaints, contracts, bank and ward applications, and other official Nepali documents.
 • Output: A4 live preview, PDF and DOCX export with Bikram Sambat dates and Devanagari numerals.
 • Data residency: primary customer data and documents are hosted on servers located in Nepal.
 • Access: web portal, with a mobile-friendly interface; sign in with email/password or Google.
 • Pricing: a free daily plan plus paid Daily, Monthly and pay-per-document options shown in the app in NPR.`,
           `• उत्पादन: eKagajSetu (कागज सेतु) — नेपाली/अंग्रेजी द्विभाषिक डकुमेन्ट अटोमेसन SaaS।
-• सञ्चालक: बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि., पुतलीसडक, काठमाडौँ, नेपाल।
+• सञ्चालक: बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि., बुढानगर वडा नं. १०, काठमाडौँ, नेपाल।
 • क्षेत्र: कम्पनी दर्ता र संशोधन, प्रतिलिपि, साधारण सभा/सञ्चालक समितिको निर्णय, कर र भ्याट प्याक, अदालती फारिसी, सम्झौता, बैंक तथा वडा निवेदन र अन्य सरकारी नेपाली कागजात।
 • नतिजा: विसं मिति र देवनागरी अङ्कसहित A4 प्रत्यक्ष प्रिभ्यू, PDF र DOCX निर्यात।
 • डाटा स्थान: प्राथमिक ग्राहक डाटा र कागजात नेपालभित्र रहेका सर्भरमा राखिन्छन्।
@@ -334,14 +334,14 @@ eKagajSetu सम्बन्धी सम्पादकीय सामग्�
         key: 'media-contact',
         title: bi('Media contact', 'सञ्चार माध्यम सम्पर्क'),
         body: bi(
-          `Email: support@kagajsetu.np — please use the subject "Press".
-Phone: +977-1-5912044
-Address: Putalisadak, Kathmandu, Nepal
+          `Email: support@ekagajsetu.com — please use the subject "Press".
+Phone: +977-9863194761
+Address: Budhanagar Ward no-10, Kathmandu, Nepal
 
 Tell us your outlet, deadline and what you need (interview, data point, logo file or screenshot) and we will respond as quickly as possible — usually within two working days.`,
-          `इमेल: support@kagajsetu.np — कृपया विषयमा "Press" लेख्नुहोस्।
-फोन: +९७७-१-५९१२०४४
-ठेगाना: पुतलीसडक, काठमाडौँ, नेपाल
+          `इमेल: support@ekagajsetu.com — कृपया विषयमा "Press" लेख्नुहोस्।
+फोन: +९७७-९८६३१९४७६१
+ठेगाना: बुढानगर वडा नं. १०, काठमाडौँ, नेपाल
 
 आफ्नो सञ्चारमाध्यम, समयसीमा र आवश्यक कुरा (अन्तर्वार्ता, तथ्याङ्क, लोगो फाइल वा स्क्रिनसट) उल्लेख गरी लेख्नुहोस् — हामी सकेसम्म छिटो, सामान्यतया दुई कार्य दिनभित्र जवाफ दिनेछौं।`
         )
@@ -362,10 +362,10 @@ Tell us your outlet, deadline and what you need (interview, data point, logo fil
         key: 'acceptance',
         title: bi('Acceptance of these terms', 'यी सर्तहरूको स्वीकृति'),
         body: bi(
-          `These Terms of Service ("Terms") govern your access to and use of eKagajSetu's website, applications, document templates and related services (the "Service"), operated by B. and L. Corporate House Pvt. Ltd., Putalisadak, Kathmandu, Nepal.
+          `These Terms of Service ("Terms") govern your access to and use of eKagajSetu's website, applications, document templates and related services (the "Service"), operated by B. and L. Corporate House Pvt. Ltd., Budhanagar Ward no-10, Kathmandu, Nepal.
 
 By creating an account or using the Service, you agree to these Terms and our Privacy Policy. If you use the Service on behalf of a company, firm or other organisation, you confirm that you are authorised to accept these Terms for it. If you do not agree, please do not use the Service.`,
-          `यी सेवाका सर्तहरू ("सर्तहरू") ले eKagajSetu को वेबसाइट, अनुप्रयोग, कागजात टेम्प्लेट र सम्बन्धित सेवाहरू ("सेवा") को पहुँच र प्रयोगलाई नियमन गर्छन्। सेवा बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि., पुतलीसडक, काठमाडौँ, नेपालद्वारा सञ्चालित छ।
+          `यी सेवाका सर्तहरू ("सर्तहरू") ले eKagajSetu को वेबसाइट, अनुप्रयोग, कागजात टेम्प्लेट र सम्बन्धित सेवाहरू ("सेवा") को पहुँच र प्रयोगलाई नियमन गर्छन्। सेवा बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि., बुढानगर वडा नं. १०, काठमाडौँ, नेपालद्वारा सञ्चालित छ।
 
 खाता खोली वा सेवा प्रयोग गरेपछि तपाईं यी सर्तहरू र हाम्रो गोपनीयता नीतिमा सहमत हुनुहुन्छ। कम्पनी, फर्म वा अन्य संस्थाको तर्फबाट प्रयोग गर्दै हुनुहुन्छ भने तपाईंसँग त्यसको तर्फबाट सर्तहरू स्वीकार गर्ने अधिकार छ भन्ने पुष्टि हुन्छ। सहमत नभएमा सेवा प्रयोग नगर्नुहोस्।`
         )
@@ -386,10 +386,10 @@ eKagajSetu सरकारी कार्यालय, अदालत, का�
         key: 'accounts',
         title: bi('Accounts and security', 'खाता र सुरक्षा'),
         body: bi(
-          `You must provide accurate registration details and keep them updated. You are responsible for maintaining the confidentiality of your password, OTP codes and device access, and for all activity that occurs under your account. Notify us immediately at support@kagajsetu.np if you suspect unauthorised access.
+          `You must provide accurate registration details and keep them updated. You are responsible for maintaining the confidentiality of your password, OTP codes and device access, and for all activity that occurs under your account. Notify us immediately at support@ekagajsetu.com if you suspect unauthorised access.
 
 You must be at least 18 years old to create an account. We may refuse, suspend or close accounts that contain false information or are used in breach of these Terms.`,
-          `दर्ता गर्दा सही विवरण दिनुपर्छ र परिवर्तन भएमा अद्यावधिक गर्नुपर्छ। तपाईंको पासवर्ड, OTP कोड र यन्त्रको पहुँच गोप्य राख्ने र खाताबाट हुने सबै गतिविधिको जिम्मेवारी तपाईंकै हो। अनधिकृत पहुँचको शङ्का लागेमा तुरुन्तै support@kagajsetu.np मा जानकारी दिनुहोस्।
+          `दर्ता गर्दा सही विवरण दिनुपर्छ र परिवर्तन भएमा अद्यावधिक गर्नुपर्छ। तपाईंको पासवर्ड, OTP कोड र यन्त्रको पहुँच गोप्य राख्ने र खाताबाट हुने सबै गतिविधिको जिम्मेवारी तपाईंकै हो। अनधिकृत पहुँचको शङ्का लागेमा तुरुन्तै support@ekagajsetu.com मा जानकारी दिनुहोस्।
 
 खाता खोल्न कम्तीमा १८ वर्ष उमेर पूरा भएको हुनुपर्छ। झुटा विवरण भएका वा यी सर्तहरूको उल्लङ्घनमा प्रयोग हुने खाता अस्वीकार, निलम्बन वा बन्द गर्न सक्छौं।`
         )
@@ -472,12 +472,12 @@ To the maximum extent permitted by law, our total aggregate liability for any cl
 
 We may update these Terms from time to time and will post the revised version on this page with its effective date. Material changes will be notified by email or a prominent site notice before they take effect. Continued use after the effective date means you accept the updated Terms.
 
-These Terms are governed by the laws of Nepal. Any dispute shall first be attempted to be resolved amicably; failing that, the courts of Kathmandu shall have exclusive jurisdiction. Questions about these Terms: support@kagajsetu.np.`,
+These Terms are governed by the laws of Nepal. Any dispute shall first be attempted to be resolved amicably; failing that, the courts of Kathmandu shall have exclusive jurisdiction. Questions about these Terms: support@ekagajsetu.com.`,
           `तपाईं कुनै पनि समयमा सेवा प्रयोग रोक्न र गोपनीयता नीतिमा उल्लेख गरिएअनुसार खाता मेटाउन अनुरोध गर्न सक्नुहुन्छ। तपाईंले यी सर्त उल्लङ्घन गर्नुभएमा, कानुनले माग गरेमा वा सेवा जारी राख्न अव्यावहारिक भएमा हामी पहुँच निलम्बन वा अन्त्य गर्न सक्छौं; सम्भव भएमा हामी पहिले सूचना दिनेछौं र कागजात निर्यात गर्न मौका दिनेछौं।
 
 हामी यी सर्त समय-समयमा अद्यावधिक गर्न सक्छौं र संशोधित संस्करण यही पृष्ठमा प्रभावी मितिसहित राख्नेछौं। महत्त्वपूर्ण परिवर्तन लागू हुनुअघि इमेल वा साइटमा स्पष्ट सूचनाद्वारा जानकारी दिनेछौं। प्रभावी मितिपछि सेवा प्रयोग जारी राख्नुभयो भने अद्यावधिक सर्त स्वीकार गरेको मानिन्छ।
 
-यी सर्तहरू नेपालको कानुनबाट शासित हुन्छन्। कुनै विवाद पहिले सद्भावपूर्ण ढङ्गले समाधान गर्ने प्रयास गरिनेछ; सकिएन भने काठमाडौँका अदालतको अनन्य क्षेत्राधिकार हुनेछ। सर्तसम्बन्धी जिज्ञासा: support@kagajsetu.np।`
+यी सर्तहरू नेपालको कानुनबाट शासित हुन्छन्। कुनै विवाद पहिले सद्भावपूर्ण ढङ्गले समाधान गर्ने प्रयास गरिनेछ; सकिएन भने काठमाडौँका अदालतको अनन्य क्षेत्राधिकार हुनेछ। सर्तसम्बन्धी जिज्ञासा: support@ekagajsetu.com।`
         )
       }
     ]
@@ -496,12 +496,12 @@ These Terms are governed by the laws of Nepal. Any dispute shall first be attemp
         key: 'overview',
         title: bi('Overview and who we are', 'सिंहावलोकन र हामी को हौं'),
         body: bi(
-          `This Privacy Policy explains how B. and L. Corporate House Pvt. Ltd. ("eKagajSetu", "we", "us"), Putalisadak, Kathmandu, Nepal, handles personal information when you use our website, applications and document services.
+          `This Privacy Policy explains how B. and L. Corporate House Pvt. Ltd. ("eKagajSetu", "we", "us"), Budhanagar Ward no-10, Kathmandu, Nepal, handles personal information when you use our website, applications and document services.
 
-We are the controller of the personal data described here. If you have any question or request about privacy, contact us at support@kagajsetu.np with the subject "Privacy".`,
-          `यो गोपनीयता नीतिले तपाईं हाम्रो वेबसाइट, अनुप्रयोग र कागजात सेवा प्रयोग गर्दा बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. ("eKagajSetu", "हामी"), पुतलीसडक, काठमाडौँ, नेपालले व्यक्तिगत जानकारीलाई कसरी व्यवस्थापन गर्छ भन्ने स्पष्ट पार्छ।
+We are the controller of the personal data described here. If you have any question or request about privacy, contact us at support@ekagajsetu.com with the subject "Privacy".`,
+          `यो गोपनीयता नीतिले तपाईं हाम्रो वेबसाइट, अनुप्रयोग र कागजात सेवा प्रयोग गर्दा बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. ("eKagajSetu", "हामी"), बुढानगर वडा नं. १०, काठमाडौँ, नेपालले व्यक्तिगत जानकारीलाई कसरी व्यवस्थापन गर्छ भन्ने स्पष्ट पार्छ।
 
-यहाँ वर्णित व्यक्तिगत डाटाको नियन्त्रक हामी हौं। गोपनीयतासम्बन्धी कुनै प्रश्न वा अनुरोध भएमा support@kagajsetu.np मा "Privacy" विषय राखेर सम्पर्क गर्नुहोस्।`
+यहाँ वर्णित व्यक्तिगत डाटाको नियन्त्रक हामी हौं। गोपनीयतासम्बन्धी कुनै प्रश्न वा अनुरोध भएमा support@ekagajsetu.com मा "Privacy" विषय राखेर सम्पर्क गर्नुहोस्।`
         )
       },
       {
@@ -572,10 +572,10 @@ We use encryption in transit (HTTPS/TLS), salted password hashing, role-based ac
         body: bi(
           `Subject to applicable Nepali law, you may ask us to: confirm what personal data we hold about you; correct inaccurate or incomplete data; provide a copy or export of your data and generated documents; delete your account and personal data; withdraw consent for optional communications or processing; or restrict certain processing while a request is reviewed.
 
-To exercise any right, email support@kagajsetu.np with the subject "Privacy Request" from your registered email address. We may need to verify your identity before acting. We aim to respond within 30 days. You may also raise a complaint with the relevant Nepali authority where the law provides for it.`,
+To exercise any right, email support@ekagajsetu.com with the subject "Privacy Request" from your registered email address. We may need to verify your identity before acting. We aim to respond within 30 days. You may also raise a complaint with the relevant Nepali authority where the law provides for it.`,
           `लागू नेपाली कानुनको अधीनमा रही तपाईं हामीलाई निम्न अनुरोध गर्न सक्नुहुन्छ: तपाईंबारे राखिएको व्यक्तिगत डाटाको पुष्टि गर्न; गलत वा अपूर्ण डाटा सच्याउन; डाटा र तयार भएका कागजातको प्रतिलिपि वा निर्यात उपलब्ध गराउन; खाता र व्यक्तिगत डाटा मेटाउन; वैकल्पिक सञ्चार वा प्रशोधनको सहमति फिर्ता लिन; वा अनुरोध समीक्षाको क्रममा केही प्रशोधन सीमित गर्न।
 
-कुनै पनि अधिकार प्रयोग गर्न दर्ता भएको इमेलबाट support@kagajsetu.np मा "Privacy Request" विषय राखेर लेख्नुहोस्। कारबाही गर्नुअघि हामीले तपाईंको पहिचान पुष्टि गर्न आवश्यक पर्न सक्छ। ३० दिनभित्र जवाफ दिने लक्ष्य राखेका छौं। कानुनले व्यवस्था गरेको अवस्थामा सम्बन्धित नेपाली निकायमा उजुरी पनि गर्न सक्नुहुन्छ।`
+कुनै पनि अधिकार प्रयोग गर्न दर्ता भएको इमेलबाट support@ekagajsetu.com मा "Privacy Request" विषय राखेर लेख्नुहोस्। कारबाही गर्नुअघि हामीले तपाईंको पहिचान पुष्टि गर्न आवश्यक पर्न सक्छ। ३० दिनभित्र जवाफ दिने लक्ष्य राखेका छौं। कानुनले व्यवस्था गरेको अवस्थामा सम्बन्धित नेपाली निकायमा उजुरी पनि गर्न सक्नुहुन्छ।`
         )
       },
       {
@@ -684,14 +684,14 @@ Approved refunds are made at our reasonable discretion where the above condition
         key: 'how-to-request',
         title: bi('How to request a refund', 'रकम फिर्ताको अनुरोध कसरी गर्ने'),
         body: bi(
-          `Email support@kagajsetu.np within 7 days of the charge with the subject "Refund Request" and include:
+          `Email support@ekagajsetu.com within 7 days of the charge with the subject "Refund Request" and include:
 • the email address registered on your eKagajSetu account;
 • the date and amount of the payment and the payment method (eSewa, Khalti QR, Connect IPS, IME Pay, mobile/bank transfer);
 • the transaction, invoice or receipt reference number;
 • a short description of the problem and, if relevant, a screenshot of the error.
 
 Please do not send your password, OTP, wallet PIN or full card number. We may ask for additional information to verify the payment.`,
-          `शुल्क लागेको ७ दिनभित्र support@kagajsetu.np मा "Refund Request" विषय राखेर इमेल गर्नुहोस् र समावेश गर्नुहोस्:
+          `शुल्क लागेको ७ दिनभित्र support@ekagajsetu.com मा "Refund Request" विषय राखेर इमेल गर्नुहोस् र समावेश गर्नुहोस्:
 • eKagajSetu खातामा दर्ता भएको इमेल ठेगाना;
 • भुक्तानीको मिति, रकम र माध्यम (eSewa, Khalti QR, Connect IPS, IME Pay, मोबाइल/बैंक ट्रान्सफर);
 • कारोबार, इनभ्वाइस वा रसिद सन्दर्भ नम्बर;
@@ -820,8 +820,8 @@ If a data breach affecting your personal data occurs, we will investigate prompt
         key: 'contact',
         title: bi('Questions about data residency', 'डाटा स्थानसम्बन्धी जिज्ञासा'),
         body: bi(
-          `For questions about where your data is stored, to request a copy of our data-handling practices, or to raise a concern, contact our privacy contact at support@kagajsetu.np with the subject "Data Residency" or write to us at Putalisadak, Kathmandu, Nepal.`,
-          `तपाईंको डाटा कहाँ भण्डारण हुन्छ भन्ने जिज्ञासा, डाटा व्यवस्थापन अभ्यासको प्रतिलिपि अनुरोध वा गुनासोका लागि support@kagajsetu.np मा "Data Residency" विषय राखेर सम्पर्क गर्नुहोस् वा पुतलीसडक, काठमाडौँ, नेपालमा लेख्नुहोस्।`
+          `For questions about where your data is stored, to request a copy of our data-handling practices, or to raise a concern, contact our privacy contact at support@ekagajsetu.com with the subject "Data Residency" or write to us at Budhanagar Ward no-10, Kathmandu, Nepal.`,
+          `तपाईंको डाटा कहाँ भण्डारण हुन्छ भन्ने जिज्ञासा, डाटा व्यवस्थापन अभ्यासको प्रतिलिपि अनुरोध वा गुनासोका लागि support@ekagajsetu.com मा "Data Residency" विषय राखेर सम्पर्क गर्नुहोस् वा बुढानगर वडा नं. १०, काठमाडौँ, नेपालमा लेख्नुहोस्।`
         )
       }
     ]
@@ -833,7 +833,7 @@ If a data breach affecting your personal data occurs, we will investigate prompt
     title: bi('Support', 'सहायता'),
     seoTitle: 'Support — Contact eKagajSetu Help Desk',
     seoDescription:
-      'Get help with eKagajSetu accounts, payments, document generation and submission guidance. Email support@kagajsetu.np or call +977-1-5912044.',
+      'Get help with eKagajSetu accounts, payments, document generation and submission guidance. Email support@ekagajsetu.com or call +977-9863194761.',
     schemaType: 'ContactPage',
     sections: [
       {
@@ -841,16 +841,16 @@ If a data breach affecting your personal data occurs, we will investigate prompt
         title: bi('How to reach us', 'हामीसम्म कसरी पुग्ने'),
         body: bi(
           `Our support desk is here to help with any question about eKagajSetu.
-• Email: support@kagajsetu.np
-• Phone: +977-1-5912044 (Sunday–Friday, 10:00–18:00 NPT, except public holidays)
-• Office: Putalisadak, Kathmandu, Nepal
+• Email: support@ekagajsetu.com
+• Phone: +977-9863194761 (Sunday–Friday, 10:00–18:00 NPT, except public holidays)
+• Office: Budhanagar Ward no-10, Kathmandu, Nepal
 • Contact form: use the contact card in the FAQ section of our home page
 
 You can also check the FAQ on our home page for quick answers about accounts, pricing, data storage and how documents are prepared.`,
           `eKagajSetu सम्बन्धी कुनै पनि प्रश्नका लागि हाम्रो सहयोग डेस्क उपलब्ध छ।
-• इमेल: support@kagajsetu.np
-• फोन: +९७७-१-५९१२०४४ (आइतबार–शुक्रबार, १०:००–१८:०० बजे, सार्वजनिक बिदाबाहेक)
-• कार्यालय: पुतलीसडक, काठमाडौँ, नेपाल
+• इमेल: support@ekagajsetu.com
+• फोन: +९७७-९८६३१९४७६१ (आइतबार–शुक्रबार, १०:००–१८:०० बजे, सार्वजनिक बिदाबाहेक)
+• कार्यालय: बुढानगर वडा नं. १०, काठमाडौँ, नेपाल
 • सम्पर्क फारम: हाम्रो गृहपृष्ठको जिज्ञासा खण्डमा रहेको सम्पर्क कार्ड प्रयोग गर्नुहोस्
 
 खाता, मूल्य, डाटा भण्डारण र कागजात कसरी तयार हुन्छ भन्ने छिटो उत्तरका लागि गृहपृष्ठको जिज्ञासा खण्ड पनि हेर्नुहोस्।`
@@ -928,10 +928,10 @@ Never send your password, OTP code, wallet PIN or full card number — our team 
         key: 'grievance',
         title: bi('Escalation and grievances', 'उच्च निकाय र गुनासो'),
         body: bi(
-          `If your issue is not resolved to your satisfaction, reply to our email thread or write to support@kagajsetu.np with the subject "Grievance" and include your earlier ticket details. A senior team member will review the matter and aim to respond within 10 working days.
+          `If your issue is not resolved to your satisfaction, reply to our email thread or write to support@ekagajsetu.com with the subject "Grievance" and include your earlier ticket details. A senior team member will review the matter and aim to respond within 10 working days.
 
 Nothing in this support process limits your legal rights under the laws of Nepal.`,
-          `तपाईंको समस्या सन्तोषजनक रूपमा समाधान नभएमा हाम्रो इमेल थ्रेडमा जवाफ दिनुहोस् वा support@kagajsetu.np मा "Grievance" विषय र पहिलेको टिकट विवरणसहित लेख्नुहोस्। वरिष्ठ टिम सदस्यले समीक्षा गरी १० कार्य दिनभित्र जवाफ दिने लक्ष्य राख्नेछ।
+          `तपाईंको समस्या सन्तोषजनक रूपमा समाधान नभएमा हाम्रो इमेल थ्रेडमा जवाफ दिनुहोस् वा support@ekagajsetu.com मा "Grievance" विषय र पहिलेको टिकट विवरणसहित लेख्नुहोस्। वरिष्ठ टिम सदस्यले समीक्षा गरी १० कार्य दिनभित्र जवाफ दिने लक्ष्य राख्नेछ।
 
 यो सहयोग प्रक्रियाले नेपालको कानुनअनुसार तपाईंका कानुनी अधिकारलाई सीमित गर्दैन।`
         )
