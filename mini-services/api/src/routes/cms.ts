@@ -47,6 +47,7 @@ import { requireAuth, requirePermission, loadUserByToken, hasPermission } from '
 import { rateLimitPerIp, clientIp } from '../lib/ratelimit';
 import { uuid } from '../lib/ids';
 import { safeFileName, verifyUploadContent } from '../lib/storage';
+import { FOOTER_TOPIC_PAGES, getFooterTopicPage, type TopicPage } from '../db/footer-pages';
 
 const cms = new Hono<AppEnv>();
 
@@ -125,6 +126,57 @@ async function isAdmin(c: Context<AppEnv>): Promise<boolean> {
   return user !== null && user.status === 'active' && hasPermission(user, 'cms.view');
 }
 
+/* ── Built-in footer topic pages (fallback) ──────────────────────
+   Even before/without the footer-pages seed, the Company and
+   Legal & Support pages linked from the footer resolve from the
+   canonical content module. Once seeded into cms_pages/cms_sections,
+   the DB rows take precedence (and stay admin-editable). */
+function builtinPagePayload(p: TopicPage) {
+  return {
+    page: {
+      id: `builtin:${p.slug}`,
+      slug: p.slug,
+      title: p.title,
+      status: 'published',
+      seo_title: p.seoTitle,
+      seo_description: p.seoDescription,
+      og_image: null,
+      canonical_url: null,
+      schema_type: p.schemaType,
+      published_at: null,
+      created_at: null,
+      updated_at: null
+    },
+    sections: p.sections.map((s, i) => ({
+      id: `builtin:${p.slug}:${s.key}`,
+      section_key: s.key,
+      title: s.title,
+      body: s.body,
+      data: null,
+      sort_order: i,
+      is_active: true
+    }))
+  };
+}
+
+function builtinPageSummary(p: TopicPage) {
+  return {
+    id: `builtin:${p.slug}`,
+    slug: p.slug,
+    title: p.title,
+    status: 'published',
+    seo_title: p.seoTitle,
+    seo_description: p.seoDescription,
+    og_image: null,
+    canonical_url: null,
+    schema_type: p.schemaType,
+    published_at: null,
+    created_at: new Date(0).toISOString(),
+    updated_at: null,
+    section_count: p.sections.length
+  };
+}
+
 async function loadPage(db: D1Database, slug: string): Promise<PageRow> {
   const page = await db.prepare('SELECT * FROM cms_pages WHERE slug = ?').bind(slug).first<PageRow>();
   if (!page) throw new AppError('NOT_FOUND', `CMS page '${slug}' not found`);
@@ -136,24 +188,45 @@ async function loadPage(db: D1Database, slug: string): Promise<PageRow> {
 /* GET /pages — published for the public, everything for admins */
 cms.get('/pages', async (c) => {
   const admin = await isAdmin(c);
-  const rows = (
+  const allRows = (
     await c.env.DB
       .prepare(
         `SELECT p.*, (SELECT COUNT(*) FROM cms_sections s WHERE s.page_id = p.id AND s.is_active = 1) AS section_count
            FROM cms_pages p
-          ${admin ? '' : "WHERE p.status = 'published'"}
           ORDER BY p.created_at ASC, p.slug ASC`
       )
       .all<PageRow & { section_count: number }>()
   ).results;
-  return ok(c, rows.map((row) => ({ ...mapPage(row), section_count: row.section_count })));
+  const existingSlugs = new Set(allRows.map((r) => r.slug));
+  const visibleRows = admin ? allRows : allRows.filter((r) => r.status === 'published');
+  const list: Array<ReturnType<typeof mapPage> & { section_count: number }> = visibleRows.map((row) => ({
+    ...mapPage(row),
+    section_count: row.section_count
+  }));
+  if (!admin) {
+    for (const p of FOOTER_TOPIC_PAGES) {
+      if (!existingSlugs.has(p.slug)) list.push(builtinPageSummary(p));
+    }
+  }
+  return ok(c, list);
 });
 
 /* GET /pages/:slug — page + sections. Draft/archived pages require
    ?preview=1 AND an admin session (CMS "Preview changes" flow). */
 cms.get('/pages/:slug', async (c) => {
   const slug = c.req.param('slug');
-  const page = await loadPage(c.env.DB, slug);
+  let page: PageRow | null = null;
+  try {
+    page = await loadPage(c.env.DB, slug);
+  } catch (error) {
+    if (!(error instanceof AppError) || error.code !== 'NOT_FOUND') throw error;
+  }
+
+  if (!page) {
+    const topic = getFooterTopicPage(slug);
+    if (topic) return ok(c, builtinPagePayload(topic));
+    throw new AppError('NOT_FOUND', `CMS page '${slug}' not found`);
+  }
 
   if (page.status !== 'published') {
     const previewing = c.req.query('preview') === '1';

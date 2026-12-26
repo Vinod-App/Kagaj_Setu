@@ -691,7 +691,7 @@ const NAV_HEADER = [
 
 const NAV_FOOTER_COMPANY = [
   { label: bi('About us', 'हाम्रो बारे'), href: '/page/about' },
-  { label: bi('Blog', 'ब्लग'), href: '#blog' },
+  { label: bi('Blog', 'ब्लग'), href: '/page/blog' },
   { label: bi('Careers', 'करियर'), href: '/page/careers' },
   { label: bi('Partner advocates', 'साझेदार अधिवक्ता'), href: '/page/partners' },
   { label: bi('Press kit', 'प्रेस किट'), href: '/page/press' }
@@ -702,7 +702,7 @@ const NAV_FOOTER_LEGAL = [
   { label: bi('Privacy policy', 'गोपनीयता नीति'), href: '/page/privacy' },
   { label: bi('Refund policy', 'रकम फिर्ता नीति'), href: '/page/refund' },
   { label: bi('Data residency (Nepal)', 'डाटा नेपालमै'), href: '/page/data' },
-  { label: bi('Support', 'सहायता'), href: '#faq' }
+  { label: bi('Support', 'सहायता'), href: '/page/support' }
 ];
 
 /* ── 6. Testimonials (mirrors the approved portal content) ──── */

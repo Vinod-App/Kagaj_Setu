@@ -50,6 +50,7 @@ import { runAuditorChangeSeed } from './src/db/seed-auditor-change';
 import { runGeneralMinuteSeed } from './src/db/seed-general-minute';
 import { runInitialInfoCardSeed } from './src/db/seed-initial-info';
 import { runEmpowermentCardSeed } from './src/db/seed-empowerment-contract';
+import { runFooterPagesSeed } from './src/db/seed-footer-pages';
 import { logLine, logError } from './src/lib/logger';
 import type { Env } from './src/types';
 
@@ -407,6 +408,21 @@ async function main(): Promise<void> {
     logLine(empowermentCardReport.created ? 'info' : 'debug', { message: 'empowerment card seed', ...empowermentCardReport }, logLevel);
   } catch (error) {
     logLine('error', { message: 'empowerment card seed failed', error: String(error) }, logLevel);
+  }
+
+  /* 2w ── Footer topic pages ("Company" + "Legal & Support"):
+     bilingual CMS pages at /page/about … /page/support, plus legacy
+     footer anchors re-pointed to the dedicated pages (idempotent,
+     admin edits preserved). */
+  try {
+    const footerPagesReport = await runFooterPagesSeed(db);
+    logLine(
+      footerPagesReport.pages > 0 || footerPagesReport.sections > 0 || footerPagesReport.navUpdated > 0 ? 'info' : 'debug',
+      { message: 'footer topic pages seed', ...footerPagesReport },
+      logLevel
+    );
+  } catch (error) {
+    logLine('error', { message: 'footer topic pages seed failed', error: String(error) }, logLevel);
   }
 
   if (CLI_ARGS.has('--seed-only')) {

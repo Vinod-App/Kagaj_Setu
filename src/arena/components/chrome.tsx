@@ -265,12 +265,12 @@ export function Footer() {
 
   const companyLinks: [string, string][] = companyItems.length > 0
     ? companyItems.map((n) => [lang === "ne" ? n.label.ne : n.label.en, n.href])
-    : ([["About us", "/page/about"], [t("nav.blog"), "#blog"], ["Careers", "/page/careers"],
+    : ([["About us", "/page/about"], [t("nav.blog"), "/page/blog"], ["Careers", "/page/careers"],
       ["Partner advocates", "/page/partners"], ["Press kit", "/page/press"]] as [string, string][]).map(([l, to]) => [p(l === "About us" ? "हाम्रो बारे" : l === "Careers" ? "करियर" : l === "Partner advocates" ? "साझेदार अधिवक्ता" : l === "Press kit" ? "प्रेस किट" : "ब्लग", l), to]);
   const legalLinks: [string, string][] = legalItems.length > 0
     ? legalItems.map((n) => [lang === "ne" ? n.label.ne : n.label.en, n.href])
     : ([["Terms of service", "/page/terms"], ["Privacy policy", "/page/privacy"],
-      ["Refund policy", "/page/refund"], ["Data residency (Nepal)", "/page/data"], [t("nav.support"), "#faq"]] as [string, string][]).map(([l, to]) => [p(l === "Terms of service" ? "सेवाका सर्तहरू" : l === "Privacy policy" ? "गोपनीयता नीति" : l === "Refund policy" ? "रकम फिर्ता नीति" : l === "Data residency (Nepal)" ? "डाटा नेपालमै" : "सहायता", l), to]);
+      ["Refund policy", "/page/refund"], ["Data residency (Nepal)", "/page/data"], [t("nav.support"), "/page/support"]] as [string, string][]).map(([l, to]) => [p(l === "Terms of service" ? "सेवाका सर्तहरू" : l === "Privacy policy" ? "गोपनीयता नीति" : l === "Refund policy" ? "रकम फिर्ता नीति" : l === "Data residency (Nepal)" ? "डाटा नेपालमै" : "सहायता", l), to]);
 
   const cols = [
     {

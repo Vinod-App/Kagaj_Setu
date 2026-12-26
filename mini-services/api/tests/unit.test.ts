@@ -11,6 +11,7 @@ import { validateUpload, safeFileName, MAX_UPLOAD_BYTES } from '../src/lib/stora
 import { adToBs, bsToAd, todayBs, formatBsFull, toNepaliDigits, BS_YEAR_MIN, BS_YEAR_MAX } from '../src/lib/engine/nepali';
 import { priceForPeriod, addPeriod, couponDiscount, planLimits, DEFAULT_FREE_LIMITS } from '../src/lib/billing';
 import { simulatorSignature } from '../src/lib/gateways';
+import { FOOTER_TOPIC_PAGES, getFooterTopicPage } from '../src/db/footer-pages';
 
 /* ── crypto ─────────────────────────────────────────────────── */
 describe('password hashing (PBKDF2-SHA256)', () => {
@@ -186,5 +187,32 @@ describe('simulator webhook signature (HMAC-SHA256)', () => {
     expect(await simulatorSignature(env, 'txn-2', 'success', 1500)).not.toBe(a);
     expect(await simulatorSignature(env, 'txn-1', 'failed', 1500)).not.toBe(a);
     expect(await simulatorSignature(env, 'txn-1', 'success', 1501)).not.toBe(a);
+  });
+});
+
+/* ── footer topic pages (Company + Legal & Support) ─────────── */
+describe('footer topic pages content', () => {
+  const expected = ['about', 'careers', 'partners', 'press', 'terms', 'privacy', 'refund', 'data', 'support'];
+  test('all nine footer topic slugs are defined', () => {
+    expect(FOOTER_TOPIC_PAGES.map((p) => p.slug)).toEqual(expected);
+    for (const slug of expected) expect(getFooterTopicPage(slug)?.slug).toBe(slug);
+    expect(getFooterTopicPage('blog')).toBeUndefined();
+  });
+  test('every page and section is bilingual and non-empty', () => {
+    for (const p of FOOTER_TOPIC_PAGES) {
+      expect(p.title.en.trim().length).toBeGreaterThan(0);
+      expect(p.title.ne.trim().length).toBeGreaterThan(0);
+      expect(p.seoTitle.length).toBeGreaterThan(10);
+      expect(p.seoDescription.length).toBeGreaterThan(30);
+      expect(p.sections.length).toBeGreaterThanOrEqual(4);
+      const keys = new Set(p.sections.map((s) => s.key));
+      expect(keys.size).toBe(p.sections.length);
+      for (const s of p.sections) {
+        for (const side of [s.title.en, s.title.ne, s.body.en, s.body.ne]) {
+          expect(side.trim().length).toBeGreaterThan(0);
+        }
+        expect(s.body.en).not.toBe(s.body.ne);
+      }
+    }
   });
 });

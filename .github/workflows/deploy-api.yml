@@ -97,6 +97,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: a56523a01272061819cb287ed38caa07
 
+      - name: Publish footer topic pages (remote seed)
+        # Publishes the Company / Legal & Support pages (/page/about …
+        # /page/support) into production D1 and re-points the legacy
+        # #blog / #faq footer anchors at the dedicated pages. Idempotent:
+        # existing rows and admin edits are preserved (INSERT OR IGNORE).
+        continue-on-error: true
+        run: npx --yes tsx scripts/seed-remote.ts --only=footer-pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a56523a01272061819cb287ed38caa07
+
       - name: Post-deploy health check (API + security schema)
         run: |
           BODY=""

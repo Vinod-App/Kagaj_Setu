@@ -42,6 +42,7 @@ import { runAuditorChangeSeed } from '../src/db/seed-auditor-change';
 import { runGeneralMinuteSeed } from '../src/db/seed-general-minute';
 import { runInitialInfoCardSeed } from '../src/db/seed-initial-info';
 import { runEmpowermentCardSeed } from '../src/db/seed-empowerment-contract';
+import { runFooterPagesSeed } from '../src/db/seed-footer-pages';
 import { registerDocxPdfRenderer } from '../src/lib/engine/docxpdf-registry';
 import { sofficeDocxToPdf } from '../src/lib/engine/soffice';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -260,6 +261,7 @@ async function main(): Promise<void> {
     if (only) {
       console.log('── remote seeds (selected: ' + [...only].join(', ') + ') ──');
       if (only.has('share-transfer')) await step('runShareTransferSeed:', () => runShareTransferSeed(db, bucket));
+      if (only.has('footer-pages')) await step('runFooterPagesSeed:', () => runFooterPagesSeed(db));
       console.log('── remote seed complete ──');
       return;
     }
@@ -289,6 +291,7 @@ async function main(): Promise<void> {
     await step('runGeneralMinuteSeed:', () => runGeneralMinuteSeed(db, bucket));
     await step('runInitialInfoCardSeed:', () => runInitialInfoCardSeed(db));
     await step('runEmpowermentCardSeed:', () => runEmpowermentCardSeed(db));
+    await step('runFooterPagesSeed:', () => runFooterPagesSeed(db));
     console.log('── remote seed complete ──');
   } finally {
     await proxy.dispose();
