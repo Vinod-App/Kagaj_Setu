@@ -117,15 +117,29 @@ export type { ServicePaywallRequest };
 
 const AppCtx = createContext<Ctx | null>(null);
 
-function parseHash(): Route {
-  const raw = window.location.hash.replace(/^#/, "") || "/";
+function parseRouteString(raw: string, search = ""): Route {
   const [path, qs] = raw.split("?");
   const clean = path === "" ? "/" : path;
   return {
     path: clean,
     parts: clean.split("/").filter(Boolean),
-    query: new URLSearchParams(qs || ""),
+    query: new URLSearchParams(qs || search),
   };
+}
+
+function parseHash(): Route {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (hash) return parseRouteString(hash);
+  /* Clean path aliases for indexable public URLs served by the Next
+     routes /service/[slug] and /page/[slug] (listed in sitemap.xml).
+     Internal navigation stays hash-routed, so an incoming path is only
+     used when the URL has no hash. */
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  const search = window.location.search.replace(/^\?/, "");
+  if (pathname.startsWith("/service/") || pathname.startsWith("/page/")) {
+    return parseRouteString(pathname, search);
+  }
+  return parseRouteString("/", search);
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

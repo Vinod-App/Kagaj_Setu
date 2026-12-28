@@ -42,14 +42,15 @@
     "COOKIE_SAMESITE": "Lax",
     // Google OAuth (public config). Secret is set separately:
     //   wrangler secret put GOOGLE_CLIENT_SECRET
-    // GOOGLE_REDIRECT_URI and APP_BASE_URL are intentionally unset:
-    // the API derives them from the request origin (the web Worker
-    // forwards the original browser request), so both
-    // https://ekagajsetu.com and the workers.dev host work. Register
-    // BOTH callback URLs on the Google OAuth client:
+    // Production domain is https://ekagajsetu.com (live on Cloudflare).
+    // Pin the callback + frontend base to that domain so Google sign-in
+    // always uses the registered apex callback, even when the Worker is
+    // opened through its workers.dev hostname. The matching URI MUST be
+    // registered on the Google OAuth client:
     //   https://ekagajsetu.com/api/v1/auth/oauth/google/callback
-    //   https://kagaj-setu.online-ear2022.workers.dev/api/v1/auth/oauth/google/callback
-    "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com"
+    "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com",
+    "GOOGLE_REDIRECT_URI": "https://ekagajsetu.com/api/v1/auth/oauth/google/callback",
+    "APP_BASE_URL": "https://ekagajsetu.com"
     // BOOTSTRAP_TOKEN is a SECRET, not a var:
     //   wrangler secret put BOOTSTRAP_TOKEN
   },

@@ -28,7 +28,7 @@
   "vars": {
     "ENVIRONMENT": "production",
     "API_VERSION": "v1",
-    "CORS_ORIGINS": "https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
+    "CORS_ORIGINS": "https://ekagajsetu.com,https://www.ekagajsetu.com,https://kagaj-setu.online-ear2022.workers.dev,https://kagazsetu-web.online-ear2022.workers.dev,https://kagazsetu-api.online-ear2022.workers.dev,https://app.kagazsetu.np,https://www.kagazsetu.np,https://kagazsetu.np",
     "PBKDF2_ITERATIONS": "100000",
     "SESSION_TTL_HOURS": "168",
     "LOG_LEVEL": "info",
@@ -39,10 +39,10 @@
     "PASSWORD_RESET_TTL_MINUTES": "60",
     "MAX_SESSIONS_PER_USER": "10",
     "COOKIE_SECURE": "true",
-    "COOKIE_SAMESITE": "None",
+    "COOKIE_SAMESITE": "Lax",
     "GOOGLE_CLIENT_ID": "411608071617-g6jlj8ttbl3382mkf67fbv4lhi9b4qkd.apps.googleusercontent.com",
-    "GOOGLE_REDIRECT_URI": "https://kagazsetu-api.online-ear2022.workers.dev/api/v1/auth/oauth/google/callback",
-    "APP_BASE_URL": "https://kagaj-setu.online-ear2022.workers.dev"
+    "GOOGLE_REDIRECT_URI": "https://ekagajsetu.com/api/v1/auth/oauth/google/callback",
+    "APP_BASE_URL": "https://ekagajsetu.com"
   },
   "d1_databases": [
     {

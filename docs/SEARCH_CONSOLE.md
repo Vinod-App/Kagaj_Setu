@@ -67,15 +67,20 @@ and redeploy (served at `https://ekagajsetu.com/google<hash>.html`).
 
 1. In Search Console → **Sitemaps** → enter `sitemap.xml` →
    `https://ekagajsetu.com/sitemap.xml` → **Submit**.
-2. Expected sitemap entries:
-   - `https://ekagajsetu.com/` (en-NP)
-   - `https://ekagajsetu.com/?lang=ne` (ne-NP, hreflang alternates)
+2. Expected sitemap entries (each also listed with `?lang=ne` and
+   `hreflang` alternates for `en-NP` / `ne-NP`):
+   - `https://ekagajsetu.com/` (home)
+   - `https://ekagajsetu.com/service/<slug>` for every active service
+     (e.g. `/service/company-registration`, `/service/share-transfer`)
+   - `https://ekagajsetu.com/page/<slug>` for every published CMS page
+     (`about`, `blog`, `careers`, `partners`, `press`, `terms`, `privacy`,
+     `refund`, `data`, `support`, `citizen-charter`, `faq`)
 3. Use **URL Inspection** → `https://ekagajsetu.com/` → **Request indexing**.
-4. Check **Pages** report after a few days; confirm only `/` (and
-   `/?lang=ne`) are indexed. Private hash routes (`/#/admin`, `/#/app`,
-   `/#/auth`) set `noindex, nofollow` client-side and are not in the sitemap;
-   `robots.txt` also disallows `/admin/`, `/dashboard/`, `/api/`, `/account/`,
-   `/app/`, `/auth/`.
+4. Check **Pages** report after a few days; confirm the public service and
+   topic pages are indexed. Private areas (`/admin/`, `/app/`, `/auth/`,
+   `/account/`, `/mobile/`) are excluded from the sitemap and set
+   `noindex, nofollow`; `robots.txt` also disallows `/admin/`,
+   `/dashboard/`, `/api/`, `/account/`, `/app/`, `/auth/`.
 5. Optional: add the same domain in **Bing Webmaster Tools** (import from
    Google Search Console is supported) and submit the sitemap.
 
