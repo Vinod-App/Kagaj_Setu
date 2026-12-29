@@ -5,7 +5,7 @@
    and verifies, with no mocks of the security controls themselves:
 
      • security headers, production CORS, cookie flags
-     • exact 5-minute idle timeout + immediate DB revocation
+     • exact 30-minute idle timeout + immediate DB revocation
      • background polling does not refresh the idle clock
      • session rotation after login
      • strong password policy, reuse history, reset single-use flow
@@ -393,8 +393,8 @@ describe('plan seed preserves admin configuration', () => {
   });
 });
 
-/* ── 2. Exact 5-minute idle timeout ──────────────────────────────── */
-describe('5-minute idle timeout (server enforced)', () => {
+/* ── 2. Exact 30-minute idle timeout ─────────────────────────────── */
+describe('30-minute idle timeout (server enforced)', () => {
   const setLastActivity = (userId: string, msAgo: number) =>
     db
       .prepare('UPDATE user_sessions SET last_activity_at = ? WHERE user_id = ? AND revoked_at IS NULL')
@@ -406,18 +406,18 @@ describe('5-minute idle timeout (server enforced)', () => {
       .bind(userId)
       .first<{ id: string; last_activity_at: string | null; revoked_at: string | null }>();
 
-  test('session expired at 300s, rejected everywhere, revoked in DB with exact message', async () => {
+  test('session expired at 1800s, rejected everywhere, revoked in DB with exact message', async () => {
     const u = await newUser('idle');
     expect(IDLE_TIMEOUT_MESSAGE).toBe(
-      'Your session expired due to 5 minutes of inactivity. Please log in again.'
+      'Your session expired due to 30 minutes of inactivity. Please log in again.'
     );
 
-    /* 299 seconds: still valid */
-    await setLastActivity(u.userId, 299_000);
+    /* 1799 seconds: still valid */
+    await setLastActivity(u.userId, 1_799_000);
     expect((await call('GET', '/auth/me', { session: u.session })).status).toBe(200);
 
-    /* exactly 300 seconds: expired */
-    await setLastActivity(u.userId, 300_000);
+    /* exactly 1800 seconds: expired */
+    await setLastActivity(u.userId, 1_800_000);
     const expired = await call('GET', '/auth/me', { session: u.session });
     expect(expired.status).toBe(401);
     expect(expired.json.error.code).toBe('SESSION_IDLE_EXPIRED');
@@ -469,7 +469,7 @@ describe('5-minute idle timeout (server enforced)', () => {
     const ping = await call('POST', '/auth/activity', { session: u.session });
     expect(ping.status).toBe(200);
     expect(ping.json.data.active).toBe(true);
-    expect(ping.json.data.idle_timeout_seconds).toBe(300);
+    expect(ping.json.data.idle_timeout_seconds).toBe(1800);
     const after = (await readSession(u.userId))?.last_activity_at ?? '';
     expect(Date.parse(after)).toBeGreaterThan(Date.parse(before));
   });

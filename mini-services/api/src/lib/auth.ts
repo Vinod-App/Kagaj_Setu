@@ -32,14 +32,14 @@ export const SESSION_COOKIE = 'ks_session';
 export const CSRF_COOKIE = 'ks_csrf';
 
 /* ── Idle timeout (Phase 3) ────────────────────────────────────────
-   5 minutes (300 seconds) of genuine inactivity expires the session
+   30 minutes (1800 seconds) of genuine inactivity expires the session
    server-side. This is deliberately separate from the absolute
    SESSION_TTL_HOURS lifetime: activity can never extend a session past
    its absolute expiry, and background polling never refreshes the idle
    clock. */
-export const IDLE_TIMEOUT_SECONDS = 300;
+export const IDLE_TIMEOUT_SECONDS = 1800;
 export const IDLE_TIMEOUT_MESSAGE =
-  'Your session expired due to 5 minutes of inactivity. Please log in again.';
+  'Your session expired due to 30 minutes of inactivity. Please log in again.';
 
 export function idleTimeoutMsFromEnv(env: Pick<Env, 'SESSION_IDLE_TIMEOUT_SECONDS'> | undefined): number {
   const n = Number(env?.SESSION_IDLE_TIMEOUT_SECONDS ?? IDLE_TIMEOUT_SECONDS);
@@ -215,7 +215,7 @@ export function isBackgroundPollingRequest(method: string, pathname: string): bo
 
 /**
  * Resolve a raw session token (cookie or Bearer) to an AuthUser, enforcing
- * BOTH the absolute lifetime and the 180-second idle timeout. Expired idle
+ * BOTH the absolute lifetime and the 1800-second (30-minute) idle timeout. Expired idle
  * sessions are revoked in D1 immediately. Genuine activity refreshes
  * last_activity_at (unless touch === false).
  */

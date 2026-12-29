@@ -152,7 +152,7 @@ async function request<T>(
           window.dispatchEvent(
             new CustomEvent("ks:session-expired", {
               detail: {
-                message: message || "Your session expired due to 5 minutes of inactivity. Please log in again.",
+                message: message || "Your session expired due to 30 minutes of inactivity. Please log in again.",
               },
             }),
           );
