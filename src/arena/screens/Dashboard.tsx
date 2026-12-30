@@ -819,74 +819,7 @@ function Overview({ go }: { go: (id: string) => void }) {
 }
 
 /* ── Bespoke document helpers (Public↔Private conversions, Foreign branch) ── */
-const BESPOKE_CARD_LABELS: Record<BespokeServiceSlug, { ne: string; en: string }> = {
-  "public-to-private": { ne: "पब्लिकबाट प्राइभेट कम्पनीमा परिणत कार्ड", en: "Public to Private Conversion Card" },
-  "private-to-public": { ne: "प्राइभेटबाट पब्लिक कम्पनीमा परिणत कार्ड", en: "Private to Public Conversion Card" },
-  "foreign-company-branch-liaison": {
-    ne: "विदेशी कम्पनीको शाखा / सम्पर्क कार्यालय दर्ता कार्ड",
-    en: "Foreign Company Branch Liaison card",
-  },
-};
-
-function localizedDocumentTitle(d: DocumentRecord, lang: string): string {
-  const slug = d.service?.slug;
-  if (isBespokeServiceSlug(slug)) {
-    const meta = BESPOKE_SERVICE_META[slug];
-    const base = lang === "ne" ? meta.titleNe : meta.titleEn;
-    const prefix = `${meta.defaultTitle} — `;
-    const suffix = d.title.startsWith(prefix) ? d.title.slice(prefix.length).trim() : "";
-    return suffix ? `${base} — ${suffix}` : base;
-  }
-  return lang === "ne" ? (d.template?.title?.ne ?? d.title) : (d.template?.title?.en ?? d.title);
-}
-
-function documentSubtitle(d: DocumentRecord): string {
-  if (d.doc_number) return d.doc_number;
-  if (isBespokeServiceSlug(d.service?.slug)) {
-    return `${BESPOKE_SERVICE_META[d.service.slug].defaultTitle} · v${d.current_version_no}`;
-  }
-  return `${d.template?.code ?? "doc"} · v${d.current_version_no}`;
-}
-
-/* Shared compact action-button styles for the My Documents table. */
-const DOC_ACTION_BTN =
-  "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-fg)]";
-const DOC_DANGER_BTN =
-  "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] transition-colors hover:border-[color-mix(in_srgb,var(--crimson)_55%,var(--line))] hover:text-[var(--crimson-fg)]";
-const DOC_DISABLED_BTN =
-  "inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] opacity-45";
-
-/* The generic Editor has no template/spec for bespoke-generated documents —
-   send those to their dedicated form wizard instead. */
-function EditorRoute() {
-  const { route, navigate } = useApp();
-  const docId = route.parts[2] ?? null;
-  const docQ = useDocument(docId);
-  const slug = docQ.data?.service?.slug ?? null;
-  const bespoke = isBespokeServiceSlug(slug);
-  useEffect(() => {
-    if (docQ.data && bespoke && slug) {
-      navigate(`/app/wizard?svc=${slug}&doc=${docQ.data.id}`);
-    }
-  }, [docQ.data, bespoke, slug, navigate]);
-  if (docQ.isLoading || (docQ.data && bespoke)) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center text-[12.5px] text-[var(--ks-muted)]">
-        …
-      </div>
-    );
-  }
-  return <Editor />;
-}
-
-/* ── Light sub-pages ────────────────────────────────────────── */
-function DocumentsPage() {
-  const { p, lang, toast, navigate } = useApp();
-  const [tab, setTab] = useState<string>("all");
-  const [q, setQ] = useState("");
-  const docsQ = useMyDocuments();
-  const docs = docsQ.data ?? [];
-  /* Latest generated doc per bespoke service becomes that service's row below */
+/* Latest generated doc per bespoke service becomes that service's row below */
   const bespokeRows = useMemo(
     () =>
       BESPOKE_SERVICE_SLUGS.map((slug) => {
@@ -948,7 +881,7 @@ function DocumentsPage() {
       </div>
       <Card className="overflow-hidden p-0">
         <Table head={[p("कागजात", "Document"), p("कम्पनी", "Company"), p("स्थिति", "Status"), p("मिति", "Date"), p("कार्य", "Actions")]}>
-          {bespokeRows.map(({ slug, meta, doc: bdoc }) =>
+          {bespokeRows.map(({ slug, doc: bdoc }) =>
             bdoc ? (
               <tr
                 key={slug}
@@ -994,70 +927,8 @@ function DocumentsPage() {
                   </div>
                 </td>
               </tr>
-            ) : (
-              <tr
-                key={slug}
-                onClick={() => navigate(`/app/wizard?svc=${slug}`)}
-                className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]"
-              >
-                <td className="px-4 py-3.5">
-                  <p className="text-[12.5px] font-bold text-[var(--ink)]">
-                    {p(BESPOKE_CARD_LABELS[slug].ne, BESPOKE_CARD_LABELS[slug].en)}
-                  </p>
-                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">
-                    {meta.meta}
-                  </p>
-                </td>
-                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">OCR / CAMIS</td>
-                <td className="px-4 py-3.5"><Badge tone="ok">{p("सेवा", "Service")}</Badge></td>
-                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">{meta.format}</td>
-                <td className="px-4 py-3.5">
-                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    <button onClick={() => navigate(`/app/wizard?svc=${slug}`)} title={p("सम्पादन", "Edit")}
-                      className={DOC_ACTION_BTN} aria-label="edit">
-                      <Icon n="pen" className="h-3.5 w-3.5" />
-                      {p("सम्पादन", "Edit")}
-                    </button>
-                    <button disabled title={p("पहिले कागजात तयार गर्नुहोस्।", "Generate a document first.")}
-                      className={DOC_DISABLED_BTN} aria-label="view">
-                      <Icon n="eye" className="h-3.5 w-3.5" />
-                      {p("हेर्नुहोस्", "View")}
-                    </button>
-                    <button disabled title={p("पहिले कागजात तयार गर्नुहोस्।", "Generate a document first.")}
-                      className={DOC_DISABLED_BTN} aria-label="delete">
-                      <Icon n="trash" className="h-3.5 w-3.5" />
-                      {p("मेटाउनुहोस्", "Delete")}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            )
+            ) : null
           )}
-          <tr
-            onClick={() => navigate("/app/wizard?svc=company-merger")}
-            className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]"
-          >
-            <td className="px-4 py-3.5">
-              <p className="text-[12.5px] font-bold text-[var(--ink)]">
-                {p("कम्पनी गाभ्ने / मर्ज गर्ने", "Company Merger")}
-              </p>
-              <p className="font-mono text-[10px] text-[var(--ks-muted)]">
-                company-merger · Companies Act 2063 &amp; §51(1)
-              </p>
-            </td>
-            <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">OCR / CAMIS</td>
-            <td className="px-4 py-3.5"><Badge tone="ok">{p("सेवा", "Service")}</Badge></td>
-            <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">Kalimati · .docx</td>
-            <td className="px-4 py-3.5">
-              <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => navigate("/app/wizard?svc=company-merger")} title={p("खोल्नुहोस्", "Open")}
-                  className={DOC_ACTION_BTN} aria-label="open-company-merger">
-                  <Icon n="sparkles" className="h-3.5 w-3.5" />
-                  {p("खोल्नुहोस्", "Open")}
-                </button>
-              </div>
-            </td>
-          </tr>
           {mergerDocs
             .filter((md) => {
               const statusOk = tab === "all" || (tab === "generated" ? md.status === "generated" : md.status === tab);
