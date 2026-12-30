@@ -66,9 +66,18 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        /* Hashed build assets are immutable. */
+        /* Hashed build assets are immutable in production. In dev the
+           Turbopack chunk names are NOT content-hashed, so caching them
+           as immutable makes the browser keep an old chunk after edits
+           (e.g. "module factory is not available" HMR runtime errors).
+           Keep dev assets uncached. */
         source: "/_next/static/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [
+          {
+            key: "Cache-Control",
+            value: isProd ? "public, max-age=31536000, immutable" : "no-store, max-age=0",
+          },
+        ],
       },
       {
         source: "/og-image.png",

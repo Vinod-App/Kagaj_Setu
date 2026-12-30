@@ -50,6 +50,10 @@ import { runAuditorChangeSeed } from './src/db/seed-auditor-change';
 import { runGeneralMinuteSeed } from './src/db/seed-general-minute';
 import { runInitialInfoCardSeed } from './src/db/seed-initial-info';
 import { runEmpowermentCardSeed } from './src/db/seed-empowerment-contract';
+import { runPublicToPrivateCardSeed } from './src/db/seed-public-to-private';
+import { runPrivateToPublicCardSeed } from './src/db/seed-private-to-public';
+import { runForeignCompanyBranchLiaisonSeed } from './src/db/seed-foreign-company-branch-liaison';
+import { runCompanyMergerCardSeed } from './src/db/seed-company-merger';
 import { runFooterPagesSeed } from './src/db/seed-footer-pages';
 import { logLine, logError } from './src/lib/logger';
 import type { Env } from './src/types';
@@ -408,6 +412,38 @@ async function main(): Promise<void> {
     logLine(empowermentCardReport.created ? 'info' : 'debug', { message: 'empowerment card seed', ...empowermentCardReport }, logLevel);
   } catch (error) {
     logLine('error', { message: 'empowerment card seed failed', error: String(error) }, logLevel);
+  }
+
+  /* 2v2 ── Public to Private Conversion card (Companies Act 2063 §14 & §21) */
+  try {
+    const p2pCardReport = await runPublicToPrivateCardSeed(db);
+    logLine(p2pCardReport.created ? 'info' : 'debug', { message: 'public-to-private card seed', ...p2pCardReport }, logLevel);
+  } catch (error) {
+    logLine('error', { message: 'public-to-private card seed failed', error: String(error) }, logLevel);
+  }
+
+  /* 2v3 ── Private to Public Conversion card (Companies Act 2063 §13 & §21) */
+  try {
+    const prv2pubCardReport = await runPrivateToPublicCardSeed(db);
+    logLine(prv2pubCardReport.created ? 'info' : 'debug', { message: 'private-to-public card seed', ...prv2pubCardReport }, logLevel);
+  } catch (error) {
+    logLine('error', { message: 'private-to-public card seed failed', error: String(error) }, logLevel);
+  }
+
+  /* 2v4 ── Foreign Company Branch Liaison card (Companies Act 2063 §154 & Ch. 16) */
+  try {
+    const fcblCardReport = await runForeignCompanyBranchLiaisonSeed(db);
+    logLine(fcblCardReport.created ? 'info' : 'debug', { message: 'foreign-company-branch-liaison card seed', ...fcblCardReport }, logLevel);
+  } catch (error) {
+    logLine('error', { message: 'foreign-company-branch-liaison card seed failed', error: String(error) }, logLevel);
+  }
+
+  /* 2v5 ── Company Merger card (Companies Act 2063 & §51(1)) */
+  try {
+    const mergerCardReport = await runCompanyMergerCardSeed(db);
+    logLine(mergerCardReport.created ? 'info' : 'debug', { message: 'company-merger card seed', ...mergerCardReport }, logLevel);
+  } catch (error) {
+    logLine('error', { message: 'company-merger card seed failed', error: String(error) }, logLevel);
   }
 
   /* 2w ── Footer topic pages ("Company" + "Legal & Support"):

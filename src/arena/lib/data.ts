@@ -46,6 +46,9 @@ export type Service = {
   requirements: Bi[];
   steps: Bi[];
   faq: { q: Bi; a: Bi }[];
+  purpose?: Bi;
+  eligibility?: Bi;
+  attachments?: Bi[];
 };
 
 export const SERVICES: Service[] = [
@@ -53,7 +56,7 @@ export const SERVICES: Service[] = [
     slug: "company-registration",
     cat: "company",
     icon: "building",
-    title: bi("MOA & AOA (प्रवन्धपत्र / नियमावली)", "प्रवन्धपत्र तथा नियमावली"),
+    title: bi("Private Company MOA & AOA (प्रवन्धपत्र / नियमावली)", "प्रवन्धपत्र तथा नियमावली"),
     office: "OCR / CAMIS",
     desc: bi(
       "Name approval to certificate of incorporation — MOA, AOA, promoter details and the OCR CAMIS application pack, generated and cross-checked.",
@@ -427,6 +430,171 @@ export const SERVICES: Service[] = [
         a: bi(
           "Most commercial agreements are valid on signature; notarization strengthens evidence for court.",
           "धेरैजसो व्यवसायिक सम्झौता हस्ताक्षरमै बाध्यकारी हुन्छ; अदालतका लागि प्रमाण बलियो बनाउन नोटरी गराउन सकिन्छ।"
+        ),
+      },
+    ],
+  },
+  {
+    slug: "public-to-private",
+    cat: "amend",
+    icon: "building",
+    title: bi("Public to Private Conversion", "पब्लिकबाट प्राइभेट कम्पनीमा परिणत"),
+    office: "OCR / CAMIS",
+    desc: bi(
+      "Convert a public limited company into a private limited company under Companies Act 2063 (Section 14 & Section 21) — 3-page CAMIS pack: Application Letter, EGM Minute (with Role-based attendance) and three-column comparative MOA/AOA Amendment Tables (तिनमहले).",
+      "कम्पनी ऐन, २०६३ को दफा १४ तथा दफा २१ बमोजिम पब्लिक लिमिटेड कम्पनीलाई प्राइभेट लिमिटेड कम्पनीमा परिणत गर्ने पूरा ३-पृष्ठको क्यामिस प्याक — निवेदन पत्र, विशेष साधारण सभाको निर्णय (पद सहितको उपस्थिति तालिका) र प्रबन्धपत्र/नियमावलीको तिनमहले तुलनात्मक तालिका।"
+    ),
+    free: true,
+    price: 0,
+    mins: 8,
+    tag: bi("New", "नयाँ"),
+    docs: 0,
+    requirements: [
+      bi("Old & proposed new company name (प्रा.लि.)", "साबिक र प्रस्तावित नयाँ कम्पनीको नाम (प्रा.लि.)"),
+      bi("Registration no., PAN & registered address", "दर्ता नं., प्यान नं. र दर्ता ठेगाना"),
+      bi("EGM date, time, shareholder count & paid-up capital", "विशेष साधारण सभाको मिति, समय, शेयरधनी संख्या र चुक्ता पूँजी"),
+      bi("Attending shareholders / officers (Name & Role)", "उपस्थित शेयरधनी / पदाधिकारीको नाम र पद"),
+      bi("Three-column comparative MOA & AOA clauses", "प्रबन्धपत्र र नियमावलीका तिनमहले संशोधन विवरण"),
+    ],
+    steps: [
+      bi("Import company or enter filing metadata", "कम्पनी आयात गर्नुहोस् वा विवरण भर्नुहोस्"),
+      bi("Add EGM date, time & capital clauses", "सभा मिति, समय र पूँजी विवरण राख्नुहोस्"),
+      bi("Enter attending shareholders / officers (Name & Role)", "उपस्थित शेयरधनी/पदाधिकारीको नाम र पद राख्नुहोस्"),
+      bi("Review MOA/AOA three-column tables & download .docx", "तिनमहले तालिका समीक्षा गरी .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [
+      {
+        q: bi("Which statutory sections apply?", "कुन कानूनी दफा लागू हुन्छ?"),
+        a: bi(
+          "Conversion is governed by Section 14(1)–(2) and the MOA/AOA amendment by Section 21 of the Companies Act, 2063.",
+          "कम्पनी ऐन, २०६३ को दफा १४(१)–(२) र प्रबन्धपत्र/नियमावली संशोधन दफा २१ बमोजिम हुन्छ।"
+        ),
+      },
+    ],
+  },
+  {
+    slug: "private-to-public",
+    cat: "amend",
+    icon: "building",
+    title: bi("Private to Public Conversion", "प्राइभेटबाट पब्लिक कम्पनीमा परिणत"),
+    office: "OCR / CAMIS",
+    desc: bi(
+      "Convert a private limited company into a public limited company under Companies Act 2063 (Section 13 & Section 21) — 3-page CAMIS pack: Application Letter (7 enclosures), EGM Minute (Role-based attendance) and three-column comparative MOA/AOA Amendment Tables (तिनमहले).",
+      "कम्पनी ऐन, २०६३ को दफा १३ तथा दफा २१ बमोजिम प्राइभेट लिमिटेड कम्पनीलाई पब्लिक लिमिटेड कम्पनीमा परिणत गर्ने पूरा ३-पृष्ठको क्यामिस प्याक — निवेदन पत्र (७ संलग्न), विशेष साधारण सभाको निर्णय (पद सहितको उपस्थिति तालिका) र प्रबन्धपत्र/नियमावलीको तिनमहले तुलनात्मक तालिका।"
+    ),
+    free: true,
+    price: 0,
+    mins: 8,
+    tag: bi("New", "नयाँ"),
+    docs: 0,
+    requirements: [
+      bi("Old & proposed new company name (लिमिटेड)", "साबिक र प्रस्तावित नयाँ कम्पनीको नाम (लिमिटेड)"),
+      bi("Registration no., PAN & registered address", "दर्ता नं., प्यान नं. र दर्ता ठेगाना"),
+      bi("EGM date, time, shareholder count & paid-up capital", "विशेष साधारण सभाको मिति, समय, शेयरधनी संख्या र चुक्ता पूँजी"),
+      bi("Attending shareholders / officers (Name & Role)", "उपस्थित शेयरधनी / पदाधिकारीको नाम र पद"),
+      bi("Three-column comparative MOA & AOA clauses", "प्रबन्धपत्र र नियमावलीका तिनमहले संशोधन विवरण"),
+    ],
+    steps: [
+      bi("Import company or enter filing metadata", "कम्पनी आयात गर्नुहोस् वा विवरण भर्नुहोस्"),
+      bi("Add EGM date, time & capital clauses", "सभा मिति, समय र पूँजी विवरण राख्नुहोस्"),
+      bi("Enter attending shareholders / officers (Name & Role)", "उपस्थित शेयरधनी/पदाधिकारीको नाम र पद राख्नुहोस्"),
+      bi("Review MOA/AOA three-column tables & download .docx", "तिनमहले तालिका समीक्षा गरी .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [
+      {
+        q: bi("Which statutory sections apply?", "कुन कानूनी दफा लागू हुन्छ?"),
+        a: bi(
+          "Conversion is governed by Section 13(1)–(2), shareholder/transfer provisions by Section 11/13, board composition by Section 86, and MOA/AOA amendment by Section 21 of the Companies Act, 2063.",
+          "कम्पनी ऐन, २०६३ को दफा १३(१)–(२), दफा ११/१३, दफा ८६ र प्रबन्धपत्र/नियमावली संशोधन दफा २१ बमोजिम हुन्छ।"
+        ),
+      },
+    ],
+  },
+  {
+    slug: "foreign-company-branch-liaison",
+    cat: "company",
+    icon: "globe",
+    title: bi("Foreign Company Branch Liaison", "विदेशी कम्पनीको शाखा / सम्पर्क कार्यालय दर्ता"),
+    office: "OCR / CAMIS",
+    desc: bi(
+      "Register a Foreign Company Branch or Liaison Office in Nepal under Companies Act 2063 (Section 154 & Chapter 16, CAMIS Portal) — complete 6-page English pack: Application Form, Board Resolution, Power of Attorney, MOA, AOA, Directors Particulars & Statutory Declaration.",
+      "कम्पनी ऐन, २०६३ को दफा १५४ तथा परिच्छेद १६ बमोजिम नेपालमा विदेशी कम्पनीको शाखा वा सम्पर्क कार्यालय दर्ता गर्ने पूरा ६-पृष्ठको अङ्ग्रेजी (Times New Roman) क्यामिस प्याक — निवेदन, बोर्ड निर्णय, वारेसनामा, प्रबन्धपत्र, नियमावली, संचालक विवरण र उद्घोषण पत्र।"
+    ),
+    free: true,
+    price: 0,
+    mins: 12,
+    tag: bi("New", "नयाँ"),
+    docs: 0,
+    requirements: [
+      bi("Parent company incorporation, registration no. & capital details", "मुख्य विदेशी कम्पनीको दर्ता, देश र पूँजी विवरण"),
+      bi("Nepal office address, representative & commencement date", "नेपाल कार्यालयको ठेगाना, आधिकारिक प्रतिनिधि र सुरु मिति"),
+      bi("Board resolution & Power of Attorney details", "संचालक समितिको निर्णय र वारेसनामा विवरण"),
+      bi("Directors, Managing Director & Company Secretary particulars", "संचालक, प्रबन्ध संचालक र कम्पनी सचिवको विवरण"),
+    ],
+    steps: [
+      bi("Import company or enter parent foreign company metadata", "कम्पनी आयात गर्नुहोस् वा मुख्य कम्पनीको विवरण भर्नुहोस्"),
+      bi("Enter Nepal office, representative & commencement details", "नेपाल कार्यालय र प्रतिनिधिको विवरण भर्नुहोस्"),
+      bi("Fill Board Resolution & Power of Attorney details", "बोर्ड निर्णय र वारेसनामा विवरण भर्नुहोस्"),
+      bi("Complete Directors table & download 6-page .docx", "संचालक तालिका पूरा गरी ६-पृष्ठको .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [
+      {
+        q: bi("Which statutory provisions apply?", "कुन कानूनी व्यवस्था लागू हुन्छ?"),
+        a: bi(
+          "Registration of foreign company branch and liaison offices is governed by Section 154 and Chapter 16 of the Companies Act, 2063 (2006) of Nepal.",
+          "विदेशी कम्पनीको शाखा र सम्पर्क कार्यालय दर्ता कम्पनी ऐन, २०६३ को दफा १५४ तथा परिच्छेद १६ बमोजिम हुन्छ।"
+        ),
+      },
+    ],
+  },
+  {
+    slug: "company-merger",
+    cat: "amend",
+    icon: "layers",
+    title: bi("Company Merger", "कम्पनी गाभ्ने / मर्ज गर्ने"),
+    office: "OCR / CAMIS",
+    desc: bi(
+      "Complete 5-page Company Merger CAMIS pack under Companies Act 2063 (including Section 51(1) particulars) in Nepali Unicode (Kalimati): Merger Application, Joint Board Meeting, Board Meeting, AGM/EGM Special Resolution & Section 51(1) Return.",
+      "कम्पनी ऐन, २०६३ तथा दफा ५१(१) बमोजिम कम्पनी गाभ्ने (मर्ज गर्ने) पूरा ५-पृष्ठको क्यामिस प्याक (Kalimati युनिकोड) — निवेदन पत्र, संयुक्त बोर्ड बैठक, संचालक समितिको बैठक, वार्षिक/विशेष साधारण सभाको निर्णय र दफा ५१(१) बमोजिमको लगत।"
+    ),
+    free: true,
+    price: 0,
+    mins: 12,
+    tag: bi("New", "नयाँ"),
+    docs: 0,
+    purpose: bi(
+      "Draft and file a complete statutory company merger suite combining one acquirer and any number of target companies with swap ratio, employee transfer, joint board minutes and Section 51(1) particulars.",
+      "गाभ्ने र गाभिने कम्पनीहरूको संयुक्त निर्णय, विशेष साधारण सभा, शेयर आदानप्रदान अनुपात, कर्मचारी स्थानान्तरण र दफा ५१(१) को लगतसहितको पूर्ण मर्जर प्याक तयार गर्न।"
+    ),
+    eligibility: bi(
+      "OCR-registered companies with compatible objectives passing special resolutions to merge under the Companies Act, 2063.",
+      "उद्देश्य मिल्दो र कम्पनी ऐन, २०६३ बमोजिम विशेष साधारण सभाबाट मर्जर प्रस्ताव पारित गर्ने दर्ता कम्पनीहरू।"
+    ),
+    attachments: [
+      bi("Certified AGM/EGM minutes of all merging companies (1/1 copy)", "सबै कम्पनीको साधारण सभाको प्रमाणित प्रतिलिपि (१/१ थान)"),
+      bi("Merger Agreement copy (1 copy)", "मर्जर/गाभ्ने सम्झौता पत्र (१ थान)"),
+      bi("Audited financial statements & AGM reports (1/1 copy)", "लेखापरीक्षण प्रतिवेदन तथा साधारण सभा प्रतिवेदन (१/१ थान)"),
+      bi("Section 51(1) return of all companies (1/1 copy)", "दफा ५१(१) बमोजिमको लगत (१/१ थान)"),
+      bi("Joint Board Resolution & Power of Attorney (1/1 copy)", "संयुक्त बैठकको निर्णय तथा अख्तियारनामा (१/१ थान)"),
+    ],
+    requirements: [
+      bi("Acquirer & target company registration, address & PAN details", "गाभ्ने र गाभिने कम्पनीको दर्ता, ठेगाना र प्यान विवरण"),
+      bi("Joint board meeting, board meeting & AGM/EGM schedule", "संयुक्त बैठक, बोर्ड बैठक र साधारण सभा विवरण"),
+      bi("Merger agreement date, auditor & swap ratio", "मर्जर सम्झौता मिति, लेखापरीक्षक र स्वाप अनुपात"),
+      bi("Section 51(1) capital & share particulars", "दफा ५१(१) बमोजिमको पूँजी तथा शेयर लगत"),
+    ],
+    steps: [
+      bi("Import acquirer & target company details", "गाभ्ने र गाभिने कम्पनीको विवरण आयात गर्नुहोस्"),
+      bi("Enter joint board meeting & attorney details", "संयुक्त बैठक र अख्तियारवाला विवरण भर्नुहोस्"),
+      bi("Set board/AGM schedule, auditor & swap ratio", "सभा मिति, लेखापरीक्षक र स्वाप अनुपात तय गर्नुहोस्"),
+      bi("Complete Section 51(1) return & download .docx", "दफा ५१(१) लगत पूरा गरी .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [
+      {
+        q: bi("How many pages are generated?", "कति पृष्ठ तयार हुन्छ?"),
+        a: bi(
+          "Five pages: Merger Application, Joint Board Meeting, Board Meeting, AGM/EGM Minute, and Section 51(1) Return — all formatted in Kalimati Unicode font.",
+          "पाँच पृष्ठः निवेदन पत्र, संयुक्त बैठक, संचालक समितिको बैठक, साधारण सभाको निर्णय र दफा ५१(१) बमोजिमको लगत — सबै Kalimati युनिकोड फन्टमा।"
         ),
       },
     ],

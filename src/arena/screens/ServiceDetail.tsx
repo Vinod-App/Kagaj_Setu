@@ -62,17 +62,24 @@ export default function ServiceDetail() {
   const { services } = useServices();
   const svc: ServiceDetailType = useMemo(() => {
     if (detail.data) return detail.data;
+    const staticSvc = SERVICES.find((s) => s.slug === slug);
     const fromList = services.find((s) => s.slug === slug);
     if (fromList) {
       return {
-        ...fromList, id: fromList.slug, is_active: true, purpose: null, eligibility: null,
-        attachments: [], related: [], related_services: [], created_at: "", updated_at: null
+        ...fromList, id: fromList.slug, is_active: true,
+        purpose: staticSvc?.purpose ?? null,
+        eligibility: staticSvc?.eligibility ?? null,
+        attachments: staticSvc?.attachments ?? [],
+        related: [], related_services: [], created_at: "", updated_at: null
       };
     }
-    const fallback = SERVICES.find((s) => s.slug === slug) ?? SERVICES[0];
+    const fallback = staticSvc ?? SERVICES[0];
     return {
-      ...fallback, id: fallback.slug, is_active: true, purpose: null, eligibility: null,
-      attachments: [], related: [], related_services: [], created_at: "", updated_at: null
+      ...fallback, id: fallback.slug, is_active: true,
+      purpose: fallback.purpose ?? null,
+      eligibility: fallback.eligibility ?? null,
+      attachments: fallback.attachments ?? [],
+      related: [], related_services: [], created_at: "", updated_at: null
     };
   }, [detail.data, services, slug]);
   const [checks, setChecks] = useState<number[]>([0]);

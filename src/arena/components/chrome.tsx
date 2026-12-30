@@ -10,7 +10,6 @@ import { useApp } from "@/arena/lib/app";
 import { useAuthStore } from "@/lib/api/auth-store";
 import { Badge, Btn, Icon, LangToggle, ThemeToggle, Reveal } from "@/arena/components/ui";
 import { PAYMENTS } from "@/arena/lib/data";
-import { ApiStatusChip } from "@/lib/api/status-chip";
 import { OfficeLoginDialog } from "@/arena/components/office-login";
 import { useCmsNav, useHomeCms, useOffices, useSiteSettings, subscribeNewsletter } from "@/lib/api/hooks";
 
@@ -261,7 +260,6 @@ export function Footer() {
     ? lang === "ne" ? settings.footer_legal_note.ne : settings.footer_legal_note.en
     : "";
   const supportEmail = brand(settings.support_email ?? "support@ekagajsetu.com");
-  const supportPhone = settings.support_phone ?? "+977-9863194761";
 
   const companyLinks: [string, string][] = companyItems.length > 0
     ? companyItems.map((n) => [lang === "ne" ? n.label.ne : n.label.en, n.href])
@@ -367,9 +365,8 @@ export function Footer() {
           ))}
           <div className="ml-auto hidden items-center gap-2.5 sm:flex">
             <span className="text-[11.5px] text-[var(--ks-muted)]">
-              {p("सम्पर्क", "Contact")}: {supportEmail} · {supportPhone}
+              {p("सम्पर्क", "Contact")}: {supportEmail}
             </span>
-            <ApiStatusChip />
           </div>
         </div>
 

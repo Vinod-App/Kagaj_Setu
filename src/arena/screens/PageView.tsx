@@ -9,6 +9,7 @@ import { useApp } from "@/arena/lib/app";
 import { useCmsPage } from "@/lib/api/hooks";
 import { Badge, Btn, Card, Icon, Reveal, SectionHead, Skeleton } from "@/arena/components/ui";
 import { Footer, Navbar, Page } from "@/arena/components/chrome";
+import { hidePublicPhone } from "@/arena/lib/public-contact";
 
 interface GenericSection {
   title: { en: string; ne: string } | null;
@@ -146,24 +147,24 @@ export default function PageView() {
                               )}
                             </div>
                             <h2 className="mt-3 font-display text-[19px] font-extrabold text-[var(--ink)]">
-                              {lang === "ne" ? post.title.ne : post.title.en}
+                              {hidePublicPhone(lang === "ne" ? post.title.ne : post.title.en)}
                             </h2>
                             <div className="mt-3 space-y-3 text-[14px] leading-relaxed text-[var(--ink-soft)]">
-                              <p>{lang === "ne" ? post.excerpt.ne : post.excerpt.en}</p>
+                              <p>{hidePublicPhone(lang === "ne" ? post.excerpt.ne : post.excerpt.en)}</p>
                               <p className="text-[12px] leading-relaxed text-[var(--ks-muted)]">
-                                {lang === "ne" ? post.excerpt.en : post.excerpt.ne}
+                                {hidePublicPhone(lang === "ne" ? post.excerpt.en : post.excerpt.ne)}
                               </p>
                             </div>
                           </article>
                         ) : faq ? (
                           <>
                             <h2 className="font-display text-[19px] font-extrabold text-[var(--ink)]">
-                              {lang === "ne" ? faq.q.ne : faq.q.en}
+                              {hidePublicPhone(lang === "ne" ? faq.q.ne : faq.q.en)}
                             </h2>
                             <div className="mt-3 space-y-3 text-[14px] leading-relaxed text-[var(--ink-soft)]">
-                              <p>{lang === "ne" ? faq.a.ne : faq.a.en}</p>
+                              <p>{hidePublicPhone(lang === "ne" ? faq.a.ne : faq.a.en)}</p>
                               <p className="text-[12px] leading-relaxed text-[var(--ks-muted)]">
-                                {lang === "ne" ? faq.a.en : faq.a.ne}
+                                {hidePublicPhone(lang === "ne" ? faq.a.en : faq.a.ne)}
                               </p>
                             </div>
                           </>
@@ -171,19 +172,19 @@ export default function PageView() {
                           <>
                             {sectionTitle && (
                               <h2 className="font-display text-[19px] font-extrabold text-[var(--ink)]">
-                                {lang === "ne" ? sectionTitle.ne : sectionTitle.en}
+                                {hidePublicPhone(lang === "ne" ? sectionTitle.ne : sectionTitle.en)}
                               </h2>
                             )}
                             {sectionBody ? (
                               <div className="mt-4 space-y-3 text-[14px] leading-relaxed text-[var(--ink-soft)]">
-                                {(lang === "ne" ? sectionBody.ne : sectionBody.en).split(/\n{2,}|\n/).filter(Boolean).map((para, j) => (
+                                {hidePublicPhone(lang === "ne" ? sectionBody.ne : sectionBody.en).split(/\n{2,}|\n/).filter(Boolean).map((para, j) => (
                                   <p key={j}>{para}</p>
                                 ))}
-                                <p className="text-[12px] leading-relaxed text-[var(--ks-muted)]">{lang === "ne" ? sectionBody.en : sectionBody.ne}</p>
+                                <p className="text-[12px] leading-relaxed text-[var(--ks-muted)]">{hidePublicPhone(lang === "ne" ? sectionBody.en : sectionBody.ne)}</p>
                               </div>
                             ) : !sectionTitle ? (
                               <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--line)] bg-[var(--field)] p-4 font-mono text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
-                                {JSON.stringify(s.data, null, 2)}
+                                {hidePublicPhone(JSON.stringify(s.data, null, 2))}
                               </pre>
                             ) : null}
                           </>

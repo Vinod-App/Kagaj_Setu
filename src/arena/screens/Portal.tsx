@@ -10,6 +10,7 @@ import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { COUNTERS, bi } from "@/arena/lib/data";
 import { useServices, useOffices, useCategories, useHomeCms } from "@/lib/api/hooks";
+import { SERVICES as STATIC_SERVICES } from "@/arena/lib/data";
 import { Badge, Btn, Card, CountUp, Icon, Reveal, SectionHead, Tabs, useParallax } from "@/arena/components/ui";
 import { Footer, Navbar, Page } from "@/arena/components/chrome";
 import { MarketSections } from "@/arena/screens/Market";
@@ -52,7 +53,18 @@ function Ticker() {
 /* ── Smart search bar ───────────────────────────────────────── */
 function SmartSearch() {
   const { t, p, navigate } = useApp();
-  const { services } = useServices();
+  const { services: rawServices } = useServices();
+  const services = useMemo(() => {
+    const extras = STATIC_SERVICES.filter(
+      (x) =>
+        (x.slug === "public-to-private" ||
+          x.slug === "private-to-public" ||
+          x.slug === "foreign-company-branch-liaison" ||
+          x.slug === "company-merger") &&
+        !rawServices.some((s) => s.slug === x.slug)
+    );
+    return extras.length ? [...rawServices, ...extras] : rawServices;
+  }, [rawServices]);
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState(false);
   const [idx, setIdx] = useState(0);
@@ -374,7 +386,18 @@ export function OfficesStrip() {
 /* ── Services grid with category tabs + filters ─────────────── */
 export function ServicesGrid() {
   const { t, p, lang, navigate } = useApp();
-  const { services } = useServices();
+  const { services: rawServices } = useServices();
+  const services = useMemo(() => {
+    const extras = STATIC_SERVICES.filter(
+      (x) =>
+        (x.slug === "public-to-private" ||
+          x.slug === "private-to-public" ||
+          x.slug === "foreign-company-branch-liaison" ||
+          x.slug === "company-merger") &&
+        !rawServices.some((s) => s.slug === x.slug)
+    );
+    return extras.length ? [...rawServices, ...extras] : rawServices;
+  }, [rawServices]);
   const { categories } = useCategories();
   const [cat, setCat] = useState("all");
   const [onlyFree, setOnlyFree] = useState(false);
@@ -482,7 +505,18 @@ export function ServicesGrid() {
 /* ── Popular documents (database-ranked by lifetime generated) ─ */
 export function PopularDocs() {
   const { t, p, lang, navigate } = useApp();
-  const { services } = useServices();
+  const { services: rawServices } = useServices();
+  const services = useMemo(() => {
+    const extras = STATIC_SERVICES.filter(
+      (x) =>
+        (x.slug === "public-to-private" ||
+          x.slug === "private-to-public" ||
+          x.slug === "foreign-company-branch-liaison" ||
+          x.slug === "company-merger") &&
+        !rawServices.some((s) => s.slug === x.slug)
+    );
+    return extras.length ? [...rawServices, ...extras] : rawServices;
+  }, [rawServices]);
   const top = useMemo(
     () => [...services].sort((a, b) => (b.docs ?? 0) - (a.docs ?? 0)).slice(0, 6),
     [services]

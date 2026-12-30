@@ -58,6 +58,10 @@ import DirectorAppointmentRemoval from "@/arena/screens/DirectorAppointmentRemov
 import DirectorAppointment from "@/arena/screens/DirectorAppointment";
 import BusinessAgreement from "@/arena/screens/BusinessAgreement";
 import SoleProprietorship from "@/arena/screens/SoleProprietorship";
+import PublicToPrivate from "@/arena/screens/PublicToPrivate";
+import PrivateToPublic from "@/arena/screens/PrivateToPublic";
+import ForeignCompanyBranchLiaison from "@/arena/screens/ForeignCompanyBranchLiaison";
+import CompanyMerger from "@/arena/screens/CompanyMerger";
 
 /* ── Bikram Sambat helpers ──────────────────────────────────── */
 const BS_YEARS = [2081, 2082, 2083, 2084, 2085];
@@ -2497,6 +2501,23 @@ export default function Wizard() {
      the step-0 service picker, or any other entry — the visitor
      always lands on this dedicated generator and NEVER sees the
      generic wizard steps for this service. */
+  if (initialSlug === "public-to-private" || svc?.slug === "public-to-private") {
+    return <PublicToPrivate onExit={exitToAllServices} docId={resumeDocId} />;
+  }
+
+  if (initialSlug === "private-to-public" || svc?.slug === "private-to-public") {
+    return <PrivateToPublic onExit={exitToAllServices} docId={resumeDocId} />;
+  }
+
+  if (initialSlug === "foreign-company-branch-liaison" || svc?.slug === "foreign-company-branch-liaison") {
+    return <ForeignCompanyBranchLiaison onExit={exitToAllServices} docId={resumeDocId} />;
+  }
+
+  if (initialSlug === "company-merger" || svc?.slug === "company-merger") {
+    const mergerMode = route.query.get("mode") === "view" ? "view" : "edit";
+    return <CompanyMerger onExit={exitToAllServices} initialDocId={resumeDocId} initialMode={mergerMode} />;
+  }
+
   if (svc?.slug === "company-cancellation") {
     return <CompanyRegistrationCancellation onExit={exitToAllServices} />;
   }

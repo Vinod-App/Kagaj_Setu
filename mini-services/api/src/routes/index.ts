@@ -44,6 +44,10 @@ import directorChangeRoutes from './director-change';
 import directorAppointmentRoutes from './director-appointment';
 import businessAgreementRoutes from './business-agreement';
 import soleProprietorshipRoutes from './sole-proprietorship';
+import publicToPrivateRoutes from './public-to-private';
+import privateToPublicRoutes from './private-to-public';
+import foreignCompanyBranchLiaisonRoutes from './foreign-company-branch-liaison';
+import companyMergerRoutes from './company-merger';
 
 export const API_MODULES = [
   'health',
@@ -122,5 +126,9 @@ api.route('/director-change', directorChangeRoutes);
 api.route('/director-appointment', directorAppointmentRoutes);
 api.route('/business-agreement', businessAgreementRoutes);
 api.route('/sole-proprietorship', soleProprietorshipRoutes);
+api.route('/public-to-private', publicToPrivateRoutes);
+api.route('/private-to-public', privateToPublicRoutes);
+api.route('/foreign-company-branch-liaison', foreignCompanyBranchLiaisonRoutes);
+api.route('/company-merger', companyMergerRoutes);
 
 export default api;

@@ -94,6 +94,26 @@ async function applySecuritySchema(db: D1Database): Promise<void> {
     db.prepare('CREATE INDEX IF NOT EXISTS idx_rate_limit_buckets_reset_at ON rate_limit_buckets(reset_at)')
   ]);
 
+  /* One-off default content fix (idempotent): rename the company-
+     registration card to "Private Company MOA & AOA …". Only the
+     original seeded title is matched, so an admin-edited title is
+     never overwritten. */
+  try {
+    const oldTitle = JSON.stringify({ en: 'MOA & AOA (प्रवन्धपत्र / नियमावली)', ne: 'प्रवन्धपत्र तथा नियमावली' });
+    const newTitle = JSON.stringify({ en: 'Private Company MOA & AOA (प्रवन्धपत्र / नियमावली)', ne: 'प्रवन्धपत्र तथा नियमावली' });
+    await db
+      .prepare(
+        `UPDATE services
+            SET title_json = ?, updated_at = ?
+          WHERE slug = 'company-registration' AND title_json = ?`
+      )
+      .bind(newTitle, new Date().toISOString(), oldTitle)
+      .run();
+  } catch {
+    /* services table absent (early bootstrap) or read-only — the
+       canonical title lives in seed-data.json for future seeds. */
+  }
+
   /* Record the migration so `wrangler d1 migrations apply` later sees
      it as applied and does not re-run the ALTER statements. Uses only
      columns common to the wrangler D1 table (id auto) and the local

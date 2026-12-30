@@ -26,7 +26,14 @@ import {
   validatePasswordClient,
 } from "@/lib/password-policy";
 import Editor from "@/arena/screens/Editor";
-import { useMyDocuments, useDocumentFiles, useDeleteDocument, downloadDocFile, type DocumentRecord } from "@/lib/api/doc-hooks";
+import { listSavedMergerDocs, deleteSavedMergerDoc, type SavedMergerDoc } from "@/arena/screens/CompanyMerger";
+import {
+  BESPOKE_SERVICE_META,
+  BESPOKE_SERVICE_SLUGS,
+  isBespokeServiceSlug,
+  type BespokeServiceSlug,
+} from "@/arena/lib/bespoke-services";
+import { useMyDocuments, useDocument, useDocumentFiles, useDeleteDocument, downloadDocFile, type DocumentRecord } from "@/lib/api/doc-hooks";
 import {
   useMyProcesses, useProcess, useProcessTemplates, useCreateProcess, useUpdateProcess,
   useCancelProcess, useAddMilestone, useUpdateMilestone, useAddProcessNote,
@@ -714,8 +721,8 @@ function Overview({ go }: { go: (id: string) => void }) {
                         <Icon n="file-text" className="h-3.5 w-3.5" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[12.5px] font-semibold text-[var(--ink)]">{lang === "ne" ? (d.template?.title?.ne ?? d.title) : (d.template?.title?.en ?? d.title)}</span>
-                        <span className="block font-mono text-[10px] text-[var(--ks-muted)]">{d.doc_number ?? `${d.template?.code ?? "doc"} · v${d.current_version_no}`}</span>
+                        <span className="block truncate text-[12.5px] font-semibold text-[var(--ink)]">{localizedDocumentTitle(d, lang)}</span>
+                        <span className="block font-mono text-[10px] text-[var(--ks-muted)]">{documentSubtitle(d)}</span>
                       </span>
                     </span>
                   </td>
@@ -811,6 +818,67 @@ function Overview({ go }: { go: (id: string) => void }) {
   );
 }
 
+/* ── Bespoke document helpers (Public↔Private conversions, Foreign branch) ── */
+const BESPOKE_CARD_LABELS: Record<BespokeServiceSlug, { ne: string; en: string }> = {
+  "public-to-private": { ne: "पब्लिकबाट प्राइभेट कम्पनीमा परिणत कार्ड", en: "Public to Private Conversion Card" },
+  "private-to-public": { ne: "प्राइभेटबाट पब्लिक कम्पनीमा परिणत कार्ड", en: "Private to Public Conversion Card" },
+  "foreign-company-branch-liaison": {
+    ne: "विदेशी कम्पनीको शाखा / सम्पर्क कार्यालय दर्ता कार्ड",
+    en: "Foreign Company Branch Liaison card",
+  },
+};
+
+function localizedDocumentTitle(d: DocumentRecord, lang: string): string {
+  const slug = d.service?.slug;
+  if (isBespokeServiceSlug(slug)) {
+    const meta = BESPOKE_SERVICE_META[slug];
+    const base = lang === "ne" ? meta.titleNe : meta.titleEn;
+    const prefix = `${meta.defaultTitle} — `;
+    const suffix = d.title.startsWith(prefix) ? d.title.slice(prefix.length).trim() : "";
+    return suffix ? `${base} — ${suffix}` : base;
+  }
+  return lang === "ne" ? (d.template?.title?.ne ?? d.title) : (d.template?.title?.en ?? d.title);
+}
+
+function documentSubtitle(d: DocumentRecord): string {
+  if (d.doc_number) return d.doc_number;
+  if (isBespokeServiceSlug(d.service?.slug)) {
+    return `${BESPOKE_SERVICE_META[d.service.slug].defaultTitle} · v${d.current_version_no}`;
+  }
+  return `${d.template?.code ?? "doc"} · v${d.current_version_no}`;
+}
+
+/* Shared compact action-button styles for the My Documents table. */
+const DOC_ACTION_BTN =
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-fg)]";
+const DOC_DANGER_BTN =
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] transition-colors hover:border-[color-mix(in_srgb,var(--crimson)_55%,var(--line))] hover:text-[var(--crimson-fg)]";
+const DOC_DISABLED_BTN =
+  "inline-flex cursor-not-allowed items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] opacity-45";
+
+/* The generic Editor has no template/spec for bespoke-generated documents —
+   send those to their dedicated form wizard instead. */
+function EditorRoute() {
+  const { route, navigate } = useApp();
+  const docId = route.parts[2] ?? null;
+  const docQ = useDocument(docId);
+  const slug = docQ.data?.service?.slug ?? null;
+  const bespoke = isBespokeServiceSlug(slug);
+  useEffect(() => {
+    if (docQ.data && bespoke && slug) {
+      navigate(`/app/wizard?svc=${slug}&doc=${docQ.data.id}`);
+    }
+  }, [docQ.data, bespoke, slug, navigate]);
+  if (docQ.isLoading || (docQ.data && bespoke)) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[12.5px] text-[var(--ks-muted)]">
+        …
+      </div>
+    );
+  }
+  return <Editor />;
+}
+
 /* ── Light sub-pages ────────────────────────────────────────── */
 function DocumentsPage() {
   const { p, lang, toast, navigate } = useApp();
@@ -818,7 +886,27 @@ function DocumentsPage() {
   const [q, setQ] = useState("");
   const docsQ = useMyDocuments();
   const docs = docsQ.data ?? [];
+  /* Latest generated doc per bespoke service becomes that service's row below */
+  const bespokeRows = useMemo(
+    () =>
+      BESPOKE_SERVICE_SLUGS.map((slug) => {
+        const matching = docs
+          .filter((d) => d.service?.slug === slug)
+          .sort(
+            (a, b) =>
+              new Date(b.updated_at ?? b.created_at).getTime() -
+              new Date(a.updated_at ?? a.created_at).getTime()
+          );
+        return { slug, meta: BESPOKE_SERVICE_META[slug], doc: matching[0] ?? null };
+      }),
+    [docs]
+  );
+  const bespokeRowIds = useMemo(
+    () => new Set(bespokeRows.map((r) => r.doc?.id).filter((id): id is string => !!id)),
+    [bespokeRows]
+  );
   const rows = docs.filter((d) => {
+    if (bespokeRowIds.has(d.id)) return false;
     const statusOk = tab === "all" || (tab === "generated" ? d.status === "generated" : d.status === tab);
     const text = `${d.title} ${d.doc_number ?? ""} ${d.company_name ?? ""} ${d.template?.title?.en ?? ""}`.toLowerCase();
     return statusOk && (!q || text.includes(q.toLowerCase()));
@@ -831,6 +919,11 @@ function DocumentsPage() {
   const files = useDocumentFiles(openDoc).data ?? [];
   const del = useDeleteDocument();
   const [confirmDel, setConfirmDel] = useState<DocumentRecord | null>(null);
+  const [mergerDocs, setMergerDocs] = useState<SavedMergerDoc[]>(() => listSavedMergerDocs());
+  const [confirmMergerDel, setConfirmMergerDel] = useState<SavedMergerDoc | null>(null);
+  useEffect(() => {
+    setMergerDocs(listSavedMergerDocs());
+  }, [tab, q]);
 
   return (
     <div className="space-y-4">
@@ -855,14 +948,170 @@ function DocumentsPage() {
       </div>
       <Card className="overflow-hidden p-0">
         <Table head={[p("कागजात", "Document"), p("कम्पनी", "Company"), p("स्थिति", "Status"), p("मिति", "Date"), p("कार्य", "Actions")]}>
+          {bespokeRows.map(({ slug, meta, doc: bdoc }) =>
+            bdoc ? (
+              <tr
+                key={slug}
+                onClick={() => navigate(`/app/wizard?svc=${slug}&doc=${bdoc.id}`)}
+                className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]"
+              >
+                <td className="px-4 py-3.5">
+                  <p className="text-[12.5px] font-bold text-[var(--ink)]">
+                    {localizedDocumentTitle(bdoc, lang)}
+                  </p>
+                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">
+                    {documentSubtitle(bdoc)}
+                  </p>
+                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">
+                  {bdoc.company_name ?? p("व्यक्तिगत", "Personal")}
+                </td>
+                <td className="px-4 py-3.5">
+                  <Badge tone={tone[bdoc.status] ?? "muted"}>
+                    {lang === "ne" ? (statusNe[bdoc.status] ?? bdoc.status) : bdoc.status}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">
+                  {new Date(bdoc.updated_at ?? bdoc.created_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => navigate(`/app/wizard?svc=${slug}&doc=${bdoc.id}`)} title={p("सम्पादन", "Edit")}
+                      className={DOC_ACTION_BTN} aria-label="edit">
+                      <Icon n="pen" className="h-3.5 w-3.5" />
+                      {p("सम्पादन", "Edit")}
+                    </button>
+                    <button onClick={() => setOpenDoc(openDoc === bdoc.id ? null : bdoc.id)} title={p("हेर्नुहोस्", "View")}
+                      className={DOC_ACTION_BTN} aria-label="view">
+                      <Icon n="eye" className="h-3.5 w-3.5" />
+                      {p("हेर्नुहोस्", "View")}
+                    </button>
+                    <button onClick={() => setConfirmDel(bdoc)} title={p("मेटाउनुहोस्", "Delete")}
+                      className={DOC_DANGER_BTN} aria-label="delete">
+                      <Icon n="trash" className="h-3.5 w-3.5" />
+                      {p("मेटाउनुहोस्", "Delete")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              <tr
+                key={slug}
+                onClick={() => navigate(`/app/wizard?svc=${slug}`)}
+                className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]"
+              >
+                <td className="px-4 py-3.5">
+                  <p className="text-[12.5px] font-bold text-[var(--ink)]">
+                    {p(BESPOKE_CARD_LABELS[slug].ne, BESPOKE_CARD_LABELS[slug].en)}
+                  </p>
+                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">
+                    {meta.meta}
+                  </p>
+                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">OCR / CAMIS</td>
+                <td className="px-4 py-3.5"><Badge tone="ok">{p("सेवा", "Service")}</Badge></td>
+                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">{meta.format}</td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => navigate(`/app/wizard?svc=${slug}`)} title={p("सम्पादन", "Edit")}
+                      className={DOC_ACTION_BTN} aria-label="edit">
+                      <Icon n="pen" className="h-3.5 w-3.5" />
+                      {p("सम्पादन", "Edit")}
+                    </button>
+                    <button disabled title={p("पहिले कागजात तयार गर्नुहोस्।", "Generate a document first.")}
+                      className={DOC_DISABLED_BTN} aria-label="view">
+                      <Icon n="eye" className="h-3.5 w-3.5" />
+                      {p("हेर्नुहोस्", "View")}
+                    </button>
+                    <button disabled title={p("पहिले कागजात तयार गर्नुहोस्।", "Generate a document first.")}
+                      className={DOC_DISABLED_BTN} aria-label="delete">
+                      <Icon n="trash" className="h-3.5 w-3.5" />
+                      {p("मेटाउनुहोस्", "Delete")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            )
+          )}
+          <tr
+            onClick={() => navigate("/app/wizard?svc=company-merger")}
+            className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]"
+          >
+            <td className="px-4 py-3.5">
+              <p className="text-[12.5px] font-bold text-[var(--ink)]">
+                {p("कम्पनी गाभ्ने / मर्ज गर्ने", "Company Merger")}
+              </p>
+              <p className="font-mono text-[10px] text-[var(--ks-muted)]">
+                company-merger · Companies Act 2063 &amp; §51(1)
+              </p>
+            </td>
+            <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">OCR / CAMIS</td>
+            <td className="px-4 py-3.5"><Badge tone="ok">{p("सेवा", "Service")}</Badge></td>
+            <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">Kalimati · .docx</td>
+            <td className="px-4 py-3.5">
+              <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <button onClick={() => navigate("/app/wizard?svc=company-merger")} title={p("खोल्नुहोस्", "Open")}
+                  className={DOC_ACTION_BTN} aria-label="open-company-merger">
+                  <Icon n="sparkles" className="h-3.5 w-3.5" />
+                  {p("खोल्नुहोस्", "Open")}
+                </button>
+              </div>
+            </td>
+          </tr>
+          {mergerDocs
+            .filter((md) => {
+              const statusOk = tab === "all" || (tab === "generated" ? md.status === "generated" : md.status === tab);
+              const text = `${md.title} ${md.acquirer_name}`.toLowerCase();
+              return statusOk && (!q || text.includes(q.toLowerCase()));
+            })
+            .map((md) => (
+              <tr
+                key={md.id}
+                onClick={() => navigate(`/app/wizard?svc=company-merger&doc=${md.id}&mode=view`)}
+                className="cursor-pointer border-b border-[var(--line)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
+              >
+                <td className="px-4 py-3.5">
+                  <p className="text-[12.5px] font-semibold text-[var(--ink)]">{md.title}</p>
+                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">company-merger · Kalimati .docx</p>
+                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">{md.acquirer_name}</td>
+                <td className="px-4 py-3.5">
+                  <Badge tone={tone[md.status] ?? "muted"}>
+                    {lang === "ne" ? (statusNe[md.status] ?? md.status) : md.status}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">
+                  {new Date(md.updated_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => navigate(`/app/wizard?svc=company-merger&doc=${md.id}&mode=view`)} title={p("हेर्नुहोस्", "View")}
+                      className={DOC_ACTION_BTN} aria-label="view-merger">
+                      <Icon n="eye" className="h-3.5 w-3.5" />
+                      {p("हेर्नुहोस्", "View")}
+                    </button>
+                    <button onClick={() => navigate(`/app/wizard?svc=company-merger&doc=${md.id}&mode=edit`)} title={p("सम्पादन", "Edit")}
+                      className={DOC_ACTION_BTN} aria-label="edit-merger">
+                      <Icon n="pen" className="h-3.5 w-3.5" />
+                      {p("सम्पादन", "Edit")}
+                    </button>
+                    <button onClick={() => setConfirmMergerDel(md)} title={p("मेटाउनुहोस्", "Delete")}
+                      className={DOC_DANGER_BTN} aria-label="delete-merger">
+                      <Icon n="trash" className="h-3.5 w-3.5" />
+                      {p("मेटाउनुहोस्", "Delete")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
           {rows.map((d) => (
             <tr key={d.id} className="border-b border-[var(--line)] transition-colors last:border-0 hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]">
               <td className="px-4 py-3.5">
                 <p className="text-[12.5px] font-semibold text-[var(--ink)]">
-                  {lang === "ne" ? (d.template?.title?.ne ?? d.title) : (d.template?.title?.en ?? d.title)}
+                  {localizedDocumentTitle(d, lang)}
                 </p>
                 <p className="font-mono text-[10px] text-[var(--ks-muted)]">
-                  {d.doc_number ?? `${d.template?.code ?? "doc"} · v${d.current_version_no}`}
+                  {documentSubtitle(d)}
                 </p>
               </td>
               <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">{d.company_name ?? p("व्यक्तिगत", "Personal")}</td>
@@ -871,22 +1120,31 @@ function DocumentsPage() {
                 {new Date(d.updated_at ?? d.created_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
               </td>
               <td className="px-4 py-3.5">
-                <div className="flex gap-1.5">
-                  <button onClick={() => setOpenDoc(openDoc === d.id ? null : d.id)} title={p("फाइलहरू", "Files")}
-                    className="rounded-lg border border-[var(--line)] p-1.5 text-[var(--ks-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-fg)]" aria-label="files">
-                    <Icon n="file-stack" className="h-3.5 w-3.5" />
-                  </button>
-                  <button onClick={() => navigate(`/app/editor/${d.id}`)} title={p("सम्पादन", "Edit")}
-                    className="rounded-lg border border-[var(--line)] p-1.5 text-[var(--ks-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-fg)]" aria-label="edit">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    onClick={() =>
+                      navigate(
+                        isBespokeServiceSlug(d.service?.slug)
+                          ? `/app/wizard?svc=${d.service?.slug}&doc=${d.id}`
+                          : `/app/editor/${d.id}`
+                      )
+                    }
+                    title={p("सम्पादन", "Edit")}
+                    className={DOC_ACTION_BTN}
+                    aria-label="edit"
+                  >
                     <Icon n="pen" className="h-3.5 w-3.5" />
+                    {p("सम्पादन", "Edit")}
                   </button>
-                  <button onClick={() => navigate(`/app/wizard?svc=${d.service?.slug ?? ""}&doc=${d.id}`)} title={p("विजार्डमा खोल्नुहोस्", "Open in wizard")}
-                    className="rounded-lg border border-[var(--line)] p-1.5 text-[var(--ks-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-fg)]" aria-label="wizard">
-                    <Icon n="sparkles" className="h-3.5 w-3.5" />
+                  <button onClick={() => setOpenDoc(openDoc === d.id ? null : d.id)} title={p("हेर्नुहोस्", "View")}
+                    className={DOC_ACTION_BTN} aria-label="view">
+                    <Icon n="eye" className="h-3.5 w-3.5" />
+                    {p("हेर्नुहोस्", "View")}
                   </button>
                   <button onClick={() => setConfirmDel(d)} title={p("मेटाउनुहोस्", "Delete")}
-                    className="rounded-lg border border-[var(--line)] p-1.5 text-[var(--ks-muted)] transition-colors hover:border-[color-mix(in_srgb,var(--crimson)_55%,var(--line))] hover:text-[var(--crimson-fg)]" aria-label="delete">
+                    className={DOC_DANGER_BTN} aria-label="delete">
                     <Icon n="trash" className="h-3.5 w-3.5" />
+                    {p("मेटाउनुहोस्", "Delete")}
                   </button>
                 </div>
               </td>
@@ -927,7 +1185,7 @@ function DocumentsPage() {
             </div>
             <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
               <p className="text-[13px] font-semibold text-[var(--ink)]">
-                {lang === "ne" ? (confirmDel.template?.title?.ne ?? confirmDel.title) : (confirmDel.template?.title?.en ?? confirmDel.title)}
+                {localizedDocumentTitle(confirmDel, lang)}
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--ks-muted)]">
                 <Badge tone={tone[confirmDel.status] ?? "muted"}>{lang === "ne" ? (statusNe[confirmDel.status] ?? confirmDel.status) : confirmDel.status}</Badge>
@@ -949,6 +1207,39 @@ function DocumentsPage() {
                   }
                 }}>
                 {del.isPending ? p("मेटिँदै…", "Deleting…") : p("स्थायी रूपमा मेटाउनुहोस्", "Delete permanently")}
+              </Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+      {confirmMergerDel && (
+        <div className="fixed inset-0 z-[96] flex items-center justify-center p-4">
+          <div className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm anim-fade" onClick={() => setConfirmMergerDel(null)} />
+          <Card className="relative w-full max-w-md p-6 anim-sheet">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-[16px] font-extrabold text-[var(--ink)]">{p("मर्जर कागजात मेटाउने?", "Delete Company Merger document?")}</p>
+                <p className="mt-1 text-[12px] text-[var(--ks-muted)]">{p("यो फिर्ता गर्न सकिँदैन।", "This cannot be undone.")}</p>
+              </div>
+              <button onClick={() => setConfirmMergerDel(null)} className="rounded-full border border-[var(--line)] p-1.5 text-[var(--ks-muted)]" aria-label={p("बन्द", "Close")}><Icon n="close" className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
+              <p className="text-[13px] font-semibold text-[var(--ink)]">{confirmMergerDel.title}</p>
+              <p className="mt-1 text-[11px] text-[var(--ks-muted)]">{confirmMergerDel.acquirer_name}</p>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => setConfirmMergerDel(null)}>{p("रद्द", "Cancel")}</Btn>
+              <Btn
+                variant="crimson"
+                icon="trash"
+                onClick={() => {
+                  deleteSavedMergerDoc(confirmMergerDel.id);
+                  setMergerDocs(listSavedMergerDocs());
+                  setConfirmMergerDel(null);
+                  toast(p("कागजात मेटियो", "Document deleted"), "ok");
+                }}
+              >
+                {p("मेटाउनुहोस्", "Delete")}
               </Btn>
             </div>
           </Card>
@@ -2231,7 +2522,7 @@ export default function Dashboard() {
   const go = (id: string) => navigate(id ? `/app/${id}` : "/app");
 
   const body = useMemo(() => {
-    if (active === "editor") return <Editor />;
+    if (active === "editor") return <EditorRoute />;
     switch (active) {
       case "wizard": return <Wizard />;
       case "companies": return <Companies />;

@@ -219,7 +219,7 @@ export function createApp(): Hono<AppEnv> {
       },
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Authorization', 'Content-Type', 'X-Requested-With', 'X-Request-Id', 'X-CSRF-Token', 'X-Background'],
-      exposeHeaders: ['X-Request-Id', 'X-API-Version'],
+      exposeHeaders: ['X-Request-Id', 'X-API-Version', 'X-Document-Id', 'X-Document-Number'],
       maxAge: 86_400,
       credentials: true
     })(c, next);
