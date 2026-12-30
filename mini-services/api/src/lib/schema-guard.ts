@@ -20,6 +20,10 @@
    migration has been applied (a few PRAGMA reads). */
 
 import type { D1Database } from '../types';
+import { runPublicToPrivateCardSeed } from '../db/seed-public-to-private';
+import { runPrivateToPublicCardSeed } from '../db/seed-private-to-public';
+import { runForeignCompanyBranchLiaisonSeed } from '../db/seed-foreign-company-branch-liaison';
+import { runCompanyMergerCardSeed } from '../db/seed-company-merger';
 
 const MIGRATION_NAME = '0021_security_hardening.sql';
 
@@ -113,6 +117,14 @@ async function applySecuritySchema(db: D1Database): Promise<void> {
     /* services table absent (early bootstrap) or read-only — the
        canonical title lives in seed-data.json for future seeds. */
   }
+
+  /* Ensure the 4 bespoke service cards exist in D1 (INSERT OR IGNORE,
+     never overwrites admin edits) so they appear on the Public Portal,
+     Visitor Dashboard, and Admin Console on Cloudflare Workers too. */
+  try { await runPublicToPrivateCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
+  try { await runPrivateToPublicCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
+  try { await runForeignCompanyBranchLiaisonSeed(db); } catch { /* non-fatal on early bootstrap */ }
+  try { await runCompanyMergerCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
 
   /* Record the migration so `wrangler d1 migrations apply` later sees
      it as applied and does not re-run the ALTER statements. Uses only
