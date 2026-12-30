@@ -884,26 +884,18 @@ function Overview({ go }: { go: (id: string) => void }) {
           {bespokeRows.map(({ slug, doc: bdoc }) =>
             bdoc ? (
               <tr
-                key={slug}
-                onClick={() => navigate(`/app/wizard?svc=${slug}&doc=${bdoc.id}`)}
-                className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_5%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]"
+                key={bdoc.id}
+                onClick={() => setOpenDoc(openDoc === bdoc.id ? null : bdoc.id)}
+                className="cursor-pointer border-b border-[var(--line)] transition-colors last:border-0 hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
               >
                 <td className="px-4 py-3.5">
-                  <p className="text-[12.5px] font-bold text-[var(--ink)]">
-                    {localizedDocumentTitle(bdoc, lang)}
-                  </p>
+                  <p className="text-[12.5px] font-semibold text-[var(--ink)]">{localizedDocumentTitle(bdoc, lang)}</p>
                   <p className="font-mono text-[10px] text-[var(--ks-muted)]">
                     {documentSubtitle(bdoc)}
                   </p>
                 </td>
-                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">
-                  {bdoc.company_name ?? p("व्यक्तिगत", "Personal")}
-                </td>
-                <td className="px-4 py-3.5">
-                  <Badge tone={tone[bdoc.status] ?? "muted"}>
-                    {lang === "ne" ? (statusNe[bdoc.status] ?? bdoc.status) : bdoc.status}
-                  </Badge>
-                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">{bdoc.company_name ?? p("व्यक्तिगत", "Personal")}</td>
+                <td className="px-4 py-3.5"><Badge tone={tone[bdoc.status] ?? "muted"}>{lang === "ne" ? (statusNe[bdoc.status] ?? bdoc.status) : bdoc.status}</Badge></td>
                 <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">
                   {new Date(bdoc.updated_at ?? bdoc.created_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
                 </td>
