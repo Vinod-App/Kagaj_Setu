@@ -272,14 +272,17 @@ services.post('/', requireAuth, requirePermission('services.create'), async (c) 
 
   const id = uuid();
   const now = new Date().toISOString();
+  const resolvedPricingType = body.pricing_type ?? (body.free ? 'free' : 'paid');
+  const resolvedIsFree = resolvedPricingType === 'free' ? 1 : 0;
   await db
     .prepare(
       `INSERT INTO services
          (id, slug, category_id, office_id, icon, title_json, desc_json, tag_json, is_free, price_npr,
+          pricing_type, unlimited_free,
           processing_minutes, docs_generated, requirements_json, steps_json, faq_json, popularity,
           purpose_json, eligibility_json, attachments_json, related_json,
           is_active, sort_order, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     )
     .bind(
       id,
@@ -290,8 +293,10 @@ services.post('/', requireAuth, requirePermission('services.create'), async (c) 
       JSON.stringify(body.title),
       JSON.stringify(body.desc),
       body.tag ? JSON.stringify(body.tag) : null,
-      body.free ? 1 : 0,
-      body.price ?? 0,
+      resolvedIsFree,
+      resolvedIsFree === 1 ? 0 : (body.price ?? 0),
+      resolvedPricingType,
+      body.unlimited_free ? 1 : 0,
       body.mins ?? null,
       body.docs ?? 0,
       JSON.stringify(body.requirements ?? []),
@@ -373,7 +378,11 @@ services.patch('/:slug', requireAuth, requirePermission('services.edit'), async 
           ? body.free ? 1 : 0
           : existing.is_free,
       body.price ?? existing.price_npr,
-      body.pricing_type ?? existing.pricing_type,
+      body.pricing_type !== undefined
+        ? body.pricing_type
+        : body.free !== undefined
+          ? (body.free ? 'free' : (existing.pricing_type === 'free' ? 'paid' : existing.pricing_type))
+          : existing.pricing_type,
       body.unlimited_free !== undefined ? (body.unlimited_free ? 1 : 0) : existing.unlimited_free,
       body.mins !== undefined ? body.mins : existing.processing_minutes,
       body.docs ?? existing.docs_generated,

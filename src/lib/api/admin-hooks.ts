@@ -317,6 +317,8 @@ export interface ServiceWriteInput {
   eligibility?: Bi | null;
   free?: boolean;
   price?: number;
+  pricing_type?: "free" | "paid" | "subscription_included" | "pay_per_document";
+  unlimited_free?: boolean;
   mins?: number | null;
   tag?: Bi | null;
   docs?: number;
@@ -331,14 +333,14 @@ export interface ServiceWriteInput {
 
 export const useCreateService = () =>
   useInvalidatingMutation((input: ServiceWriteInput & { slug: string; cat: string; office: string; title: Bi; desc: Bi }) =>
-    api.post("/services", input), ["admin", "services", "services"]);
+    api.post("/services", input), ["admin", "services", "services", "phase6"]);
 
 export const useUpdateService = () =>
   useInvalidatingMutation((input: { slug: string } & ServiceWriteInput) =>
-    api.patch(`/services/${input.slug}`, input), ["admin", "services", "services"]);
+    api.patch(`/services/${input.slug}`, input), ["admin", "services", "services", "service", "phase6"]);
 
 export const useDeleteService = () =>
-  useInvalidatingMutation((slug: string) => api.del(`/services/${slug}`), ["admin", "services", "services"]);
+  useInvalidatingMutation((slug: string) => api.del(`/services/${slug}`), ["admin", "services", "services", "phase6"]);
 
 /* R2 media URL builder (goes through the sandbox gateway) */
 export function mediaSrc(url: string): string {

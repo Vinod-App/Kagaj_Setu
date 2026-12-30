@@ -89,6 +89,8 @@ interface ServiceDraft {
   tag: Bi | null;
   free: boolean;
   price: number;
+  pricing_type: "free" | "paid" | "subscription_included" | "pay_per_document";
+  unlimited_free: boolean;
   mins: number;
   docs: number;
   requirements: Bi[];
@@ -108,7 +110,11 @@ function toDraft(s: ServiceDetail): ServiceDraft {
     slug: s.slug, cat: s.cat, office: s.office, icon: s.icon,
     title: s.title, desc: s.desc,
     purpose: s.purpose ?? null, eligibility: s.eligibility ?? null, tag: s.tag ?? null,
-    free: s.free, price: s.price, mins: s.mins ?? 10, docs: s.docs ?? 0,
+    free: s.free,
+    price: s.price,
+    pricing_type: s.pricing_type ?? (s.free ? "free" : "paid"),
+    unlimited_free: Boolean(s.unlimited_free),
+    mins: s.mins ?? 10, docs: s.docs ?? 0,
     requirements: s.requirements ?? [], attachments: s.attachments ?? [], steps: s.steps ?? [],
     related: s.related ?? [], faq: s.faq ?? [], is_active: s.is_active,
   };
@@ -125,7 +131,7 @@ function ServiceEditor({ initial, onClose }: { initial: ServiceDraft | null; onC
   const blank: ServiceDraft = {
     slug: "", cat: "company", office: "OCR / CAMIS", icon: "file-text",
     title: bi("", ""), desc: bi("", ""), purpose: bi("", ""), eligibility: bi("", ""), tag: null,
-    free: true, price: 0, mins: 10, docs: 0,
+    free: true, price: 0, pricing_type: "free", unlimited_free: false, mins: 10, docs: 0,
     requirements: [], attachments: [], steps: [], related: [], faq: [], is_active: true,
   };
   const [d, setD] = useState<ServiceDraft>(initial ?? blank);
@@ -142,7 +148,11 @@ function ServiceEditor({ initial, onClose }: { initial: ServiceDraft | null; onC
       purpose: d.purpose && (d.purpose.ne || d.purpose.en) ? d.purpose : null,
       eligibility: d.eligibility && (d.eligibility.ne || d.eligibility.en) ? d.eligibility : null,
       tag: d.tag && (d.tag.ne || d.tag.en) ? d.tag : null,
-      free: d.free, price: d.free ? 0 : d.price, mins: d.mins, docs: d.docs,
+      free: d.pricing_type === "free",
+      price: d.pricing_type === "free" ? 0 : d.price,
+      pricing_type: d.pricing_type,
+      unlimited_free: d.unlimited_free,
+      mins: d.mins, docs: d.docs,
       requirements: d.requirements, attachments: d.attachments, steps: d.steps,
       related: d.related, faq: d.faq, is_active: d.is_active,
     };
@@ -182,21 +192,59 @@ function ServiceEditor({ initial, onClose }: { initial: ServiceDraft | null; onC
         <BiField label={p("योग्यता", "Eligibility")} value={d.eligibility} onChange={(v) => set("eligibility", v)} textarea />
 
         <div className="grid gap-4 sm:grid-cols-4">
-          <Field label={p("निःशुल्क?", "Free?")}>
-            <select className={inputCls} value={d.free ? "1" : "0"} onChange={(e) => set("free", e.target.value === "1")}>
-              <option value="1">{p("निःशुल्क", "Free")}</option>
-              <option value="0">{p("शुल्क", "Paid")}</option>
+          <Field label={p("बिलिङ / सदस्यता नमुना", "Billing / Subscription model")}>
+            <select
+              className={inputCls}
+              value={d.pricing_type}
+              onChange={(e) => {
+                const pt = e.target.value as ServiceDraft["pricing_type"];
+                setD((prev) => ({
+                  ...prev,
+                  pricing_type: pt,
+                  free: pt === "free",
+                  price: pt === "free" ? 0 : prev.price,
+                }));
+              }}
+            >
+              <option value="free">{p("निःशुल्क (Free)", "Free")}</option>
+              <option value="paid">{p("सदस्यता वा भुक्तानी (Sub or pay)", "Subscription or pay")}</option>
+              <option value="subscription_included">{p("सदस्यता मात्र (Sub only)", "Subscription only")}</option>
+              <option value="pay_per_document">{p("प्रति कागजात (Per doc)", "Pay per document")}</option>
             </select>
           </Field>
           <Field label={p("मूल्य (रु.)", "Price (Rs)")}>
-            <input className={inputCls} type="number" min={0} disabled={d.free} value={d.price}
+            <input className={inputCls} type="number" min={0} disabled={d.pricing_type === "free"} value={d.price}
               onChange={(e) => set("price", Number(e.target.value) || 0)} />
+          </Field>
+          <Field label={p("असीमित निःशुल्क?", "Unlimited free?")}>
+            <select className={inputCls} value={d.unlimited_free ? "1" : "0"} onChange={(e) => set("unlimited_free", e.target.value === "1")}>
+              <option value="0">{p("होइन", "No")}</option>
+              <option value="1">{p("हो (असीमित)", "Yes (unlimited)")}</option>
+            </select>
           </Field>
           <Field label={p("समय (मिनेट)", "Time (min)")}>
             <input className={inputCls} type="number" min={1} value={d.mins} onChange={(e) => set("mins", Number(e.target.value) || 1)} />
           </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label={p("बनाइएको संख्या", "Generated count")}>
             <input className={inputCls} type="number" min={0} value={d.docs} onChange={(e) => set("docs", Number(e.target.value) || 0)} />
+          </Field>
+          <Field label={p("प्रकार", "Type")}>
+            <div className="flex h-[38px] items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3">
+              <Badge tone={d.pricing_type === "free" ? "free" : "paid"}>
+                {d.pricing_type === "free" ? p("निःशुल्क", "Free") : p("शुल्क", "Paid")}
+              </Badge>
+              <span className="text-[11.5px] text-[var(--ks-muted)]">
+                {d.pricing_type === "free"
+                  ? p("निःशुल्क कोटामा उपलब्ध", "Available on free quota")
+                  : d.pricing_type === "paid"
+                    ? p("सदस्यता वा प्रति-कागजात खरिद", "Subscription or one-time purchase")
+                    : d.pricing_type === "subscription_included"
+                      ? p("सक्रिय सदस्यता मात्र", "Active subscription only")
+                      : p("प्रति कागजात भुक्तानी मात्र", "Pay per document only")}
+              </span>
+            </div>
           </Field>
         </div>
 
@@ -323,10 +371,21 @@ function ServicesTab() {
                 </button>
               </td>
               <td className="px-4 py-3">
-                <button onClick={() => update.mutate({ slug: s.slug, free: !s.free },
-                  { onSuccess: () => toast(p("शुल्क अवस्था अद्यावधिक।", "Free/paid status updated."), "ok") })}>
-                  <Badge tone={s.free ? "free" : "paid"}>{s.free ? p("निःशुल्क", "Free") : p("शुल्क", "Paid")}</Badge>
-                </button>
+                <div className="flex flex-col items-start gap-1">
+                  <button onClick={() => update.mutate({ slug: s.slug, free: !s.free, pricing_type: !s.free ? "free" : "paid" },
+                    { onSuccess: () => toast(p("शुल्क अवस्था अद्यावधिक।", "Free/paid status updated."), "ok") })}>
+                    <Badge tone={s.free ? "free" : "paid"}>{s.free ? p("निःशुल्क", "Free") : p("शुल्क", "Paid")}</Badge>
+                  </button>
+                  <span className="text-[10px] font-medium text-[var(--ks-muted)]">
+                    {(s.pricing_type ?? (s.free ? "free" : "paid")) === "free"
+                      ? (s.unlimited_free ? p("असीमित निःशुल्क", "Unlimited free") : p("निःशुल्क कोटा", "Free quota"))
+                      : (s.pricing_type === "subscription_included"
+                          ? p("सदस्यता मात्र", "Sub only")
+                          : s.pricing_type === "pay_per_document"
+                            ? p("प्रति कागजात", "Per doc")
+                            : p("सदस्यता / भुक्तानी", "Sub or pay"))}
+                  </span>
+                </div>
               </td>
               <td className="px-4 py-3">
                 <button onDoubleClick={() => { const v = window.prompt(p("नयाँ मूल्य (रु.)", "New price (Rs)"), String(s.price)); if (v !== null) update.mutate({ slug: s.slug, price: Number(v) || 0 }); }}

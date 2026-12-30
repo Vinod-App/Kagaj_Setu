@@ -101,10 +101,11 @@ export async function runPublicToPrivateCardSeed(db: D1Database): Promise<Public
     .prepare(
       `INSERT OR IGNORE INTO services
          (id, slug, category_id, office_id, icon, title_json, desc_json, tag_json, is_free, price_npr,
+          pricing_type, unlimited_free,
           processing_minutes, docs_generated, requirements_json, steps_json, faq_json, popularity,
           is_active, sort_order, purpose_json, eligibility_json, attachments_json, related_json,
           created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     )
     .bind(
       uuid(),
@@ -117,6 +118,8 @@ export async function runPublicToPrivateCardSeed(db: D1Database): Promise<Public
       JSON.stringify(SERVICE.tag),
       SERVICE.free ? 1 : 0,
       SERVICE.price,
+      SERVICE.free ? 'free' : 'paid',
+      0,
       SERVICE.mins,
       SERVICE.docs,
       JSON.stringify(SERVICE.requirements),

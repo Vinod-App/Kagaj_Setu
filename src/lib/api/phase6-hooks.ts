@@ -681,7 +681,9 @@ export function useSaveServicePricing() {
       (await api.patch(`/admin/services-pricing/${input.slug}`, input.data)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["phase6", "admin", "services-pricing"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "services"] });
       void qc.invalidateQueries({ queryKey: ["services"] });
+      void qc.invalidateQueries({ queryKey: ["service"] });
     },
   });
 }

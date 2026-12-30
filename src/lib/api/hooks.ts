@@ -45,6 +45,8 @@ interface ApiServiceRow {
   desc: Bi;
   free: 0 | 1;
   price: number;
+  pricing_type?: "free" | "paid" | "subscription_included" | "pay_per_document";
+  unlimited_free?: 0 | 1 | boolean;
   mins: number;
   tag: Bi | null;
   docs: number;
@@ -282,6 +284,8 @@ export interface Paginated<T> {
 export interface ServiceDetail extends Service {
   id: string;
   is_active: boolean;
+  pricing_type?: "free" | "paid" | "subscription_included" | "pay_per_document";
+  unlimited_free?: boolean;
   purpose: Bi | null;
   eligibility: Bi | null;
   attachments: Bi[];
@@ -307,6 +311,8 @@ function toServiceDetail(r: ApiServiceDetailRow): ServiceDetail {
     ...toService(r),
     id: r.id,
     is_active: r.is_active === 1,
+    pricing_type: r.pricing_type ?? (r.free === 1 ? "free" : "paid"),
+    unlimited_free: r.unlimited_free === 1 || r.unlimited_free === true,
     purpose: r.purpose,
     eligibility: r.eligibility,
     attachments: r.attachments ?? [],

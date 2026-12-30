@@ -819,7 +819,63 @@ function Overview({ go }: { go: (id: string) => void }) {
 }
 
 /* ── Bespoke document helpers (Public↔Private conversions, Foreign branch) ── */
-/* Latest generated doc per bespoke service becomes that service's row below */
+function localizedDocumentTitle(d: DocumentRecord, lang: string): string {
+  const slug = d.service?.slug;
+  if (isBespokeServiceSlug(slug)) {
+    const meta = BESPOKE_SERVICE_META[slug];
+    const base = lang === "ne" ? meta.titleNe : meta.titleEn;
+    const prefix = `${meta.defaultTitle} — `;
+    const suffix = d.title.startsWith(prefix) ? d.title.slice(prefix.length).trim() : "";
+    return suffix ? `${base} — ${suffix}` : base;
+  }
+  return lang === "ne" ? (d.template?.title?.ne ?? d.title) : (d.template?.title?.en ?? d.title);
+}
+
+function documentSubtitle(d: DocumentRecord): string {
+  if (d.doc_number) return d.doc_number;
+  if (isBespokeServiceSlug(d.service?.slug)) {
+    return `${BESPOKE_SERVICE_META[d.service.slug].defaultTitle} · v${d.current_version_no}`;
+  }
+  return `${d.template?.code ?? "doc"} · v${d.current_version_no}`;
+}
+
+/* Shared compact action-button styles for the My Documents table. */
+const DOC_ACTION_BTN =
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-fg)]";
+const DOC_DANGER_BTN =
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--line)] px-2 py-1.5 text-[11px] font-semibold text-[var(--ks-muted)] transition-colors hover:border-[color-mix(in_srgb,var(--crimson)_55%,var(--line))] hover:text-[var(--crimson-fg)]";
+
+/* The generic Editor has no template/spec for bespoke-generated documents —
+   send those to their dedicated form wizard instead. */
+function EditorRoute() {
+  const { route, navigate } = useApp();
+  const docId = route.parts[2] ?? null;
+  const docQ = useDocument(docId);
+  const slug = docQ.data?.service?.slug ?? null;
+  const bespoke = isBespokeServiceSlug(slug);
+  useEffect(() => {
+    if (docQ.data && bespoke && slug) {
+      navigate(`/app/wizard?svc=${slug}&doc=${docQ.data.id}`);
+    }
+  }, [docQ.data, bespoke, slug, navigate]);
+  if (docQ.isLoading || (docQ.data && bespoke)) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-[12.5px] text-[var(--ks-muted)]">
+        …
+      </div>
+    );
+  }
+  return <Editor />;
+}
+
+/* ── Light sub-pages ────────────────────────────────────────── */
+function DocumentsPage() {
+  const { p, lang, toast, navigate } = useApp();
+  const [tab, setTab] = useState<string>("all");
+  const [q, setQ] = useState("");
+  const docsQ = useMyDocuments();
+  const docs = docsQ.data ?? [];
+  /* Latest generated doc per bespoke service becomes that service's row below */
   const bespokeRows = useMemo(
     () =>
       BESPOKE_SERVICE_SLUGS.map((slug) => {
