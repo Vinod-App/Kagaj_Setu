@@ -133,18 +133,16 @@ async function applySecuritySchema(db: D1Database): Promise<void> {
   }
 }
 
-const readyByDb = new WeakMap<object, Promise<void>>();
+/* Cache only a COMPLETED marker (never an in-flight Promise).
+   Cloudflare Workers with handle_cross_request_promise_resolution
+   forbid awaiting a Promise created by an earlier request — caching
+   a pending Promise in a WeakMap can permanently poison an isolate
+   with 500 INTERNAL_ERROR if the first request ends before settling. */
+const appliedByDb = new WeakSet<object>();
 
-export function ensureSecuritySchema(db: D1Database): Promise<void> {
+export async function ensureSecuritySchema(db: D1Database): Promise<void> {
   const key = db as unknown as object;
-  let pending = readyByDb.get(key);
-  if (!pending) {
-    pending = applySecuritySchema(db).catch((e) => {
-      /* Allow the next request to retry after a transient D1 error. */
-      readyByDb.delete(key);
-      throw e;
-    });
-    readyByDb.set(key, pending);
-  }
-  return pending;
+  if (appliedByDb.has(key)) return;
+  await applySecuritySchema(db);
+  appliedByDb.add(key);
 }
