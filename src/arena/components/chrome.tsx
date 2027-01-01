@@ -255,7 +255,7 @@ export function Footer() {
       "eKagajSetu is the digital bridge between citizens and Nepal's government paperwork — OCR, IRD, courts and ward offices, in minutes."));
   const address = settings.footer_address
     ? lang === "ne" ? settings.footer_address.ne : settings.footer_address.en
-    : p("बुढानगर वडा नं. १०, काठमाडौँ", "Budhanagar Ward no-10, Kathmandu");
+    : p("चाबहिल-०७, काठमाडौँ", "Chabahil-07, Kathmandu");
   const legalNote = settings.footer_legal_note
     ? lang === "ne" ? settings.footer_legal_note.ne : settings.footer_legal_note.en
     : "";
@@ -372,7 +372,7 @@ export function Footer() {
 
         <div className="mt-6 flex flex-col gap-4 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-center">
           <p className="text-[11.5px] text-[var(--ks-muted)]">
-            Organize By B. and L. Corporate House Pvt. Ltd.
+            Organize By Shree Laxmi Prem Associates Pvt. Ltd.
           </p>
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {/* Office — staff entry to the Admin Console (users, portal content, ops).
@@ -386,13 +386,15 @@ export function Footer() {
               {p("कार्यालय", "Office")}
               <span className="rounded-md bg-[color-mix(in_srgb,var(--admin)_16%,transparent)] px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.1em] text-[var(--admin-fg)]">Admin</span>
             </button>
-            {[["f", "M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14C17.17 2.1 15.97 2 14.57 2 11.6 2 9.5 3.82 9.5 7.16V9.5H7v4h2.5V22h4.5v-8.5z"],
-            ["x", "M3 3h5.2l4 5.6L17.4 3H21l-6.9 8L21.4 21h-5.2l-4.3-6L6.2 21H2.6l7.4-8.6L3 3z"],
-            ["in", "M4.98 3.5A2.5 2.5 0 1 1 0 3.5a2.5 2.5 0 0 1 4.98 0zM.3 8.2h4.4V22H.3V8.2zm7.5 0h4.2v1.9h.06c.6-1.1 2-2.2 4.2-2.2 4.5 0 5.3 2.9 5.3 6.7V22h-4.4v-6.1c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3V22H7.8V8.2z"],
-            ["yt", "M21.6 7.2s-.2-1.4-.8-2c-.8-.8-1.7-.8-2.1-.9C15.7 4 12 4 12 4s-3.7 0-6.7.3c-.4.1-1.3.1-2.1.9-.6.6-.8 2-.8 2S2.2 8.8 2.2 10.5v1.6c0 1.6.2 3.3.2 3.3s.2 1.4.8 2c.8.8 1.8.8 2.2.9 1.6.1 6.6.2 6.6.2s3.7 0 6.7-.3c.4-.1 1.3-.1 2.1-.9.6-.6.8-2 .8-2s.2-1.6.2-3.3v-1.6c0-1.6-.2-3.2-.2-3.2zM10 14.6V8.9l5.6 2.9-5.6 2.8z"]].map(([n, d]) => (
-              <button key={n} onClick={() => navigate("/")} aria-label={n}
+            {[["f", "M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14C17.17 2.1 15.97 2 14.57 2 11.6 2 9.5 3.82 9.5 7.16V9.5H7v4h2.5V22h4.5v-8.5z", "https://www.facebook.com/profile.php?id=61595501559804"],
+            ["x", "M3 3h5.2l4 5.6L17.4 3H21l-6.9 8L21.4 21h-5.2l-4.3-6L6.2 21H2.6l7.4-8.6L3 3z", null],
+            ["in", "M4.98 3.5A2.5 2.5 0 1 1 0 3.5a2.5 2.5 0 0 1 4.98 0zM.3 8.2h4.4V22H.3V8.2zm7.5 0h4.2v1.9h.06c.6-1.1 2-2.2 4.2-2.2 4.5 0 5.3 2.9 5.3 6.7V22h-4.4v-6.1c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3V22H7.8V8.2z", null],
+            ["yt", "M21.6 7.2s-.2-1.4-.8-2c-.8-.8-1.7-.8-2.1-.9C15.7 4 12 4 12 4s-3.7 0-6.7.3c-.4.1-1.3.1-2.1.9-.6.6-.8 2-.8 2S2.2 8.8 2.2 10.5v1.6c0 1.6.2 3.3.2 3.3s.2 1.4.8 2c.8.8 1.8.8 2.2.9 1.6.1 6.6.2 6.6.2s3.7 0 6.7-.3c.4-.1 1.3-.1 2.1-.9.6-.6.8-2 .8-2s.2-1.6.2-3.3v-1.6c0-1.6-.2-3.2-.2-3.2zM10 14.6V8.9l5.6 2.9-5.6 2.8z", null]].map(([n, d, href]) => (
+              <button key={n}
+                onClick={() => { if (href) window.open(href, "_blank", "noopener,noreferrer"); else navigate("/"); }}
+                aria-label={n === "f" ? "Facebook" : n === "x" ? "X (Twitter)" : n === "in" ? "LinkedIn" : "YouTube"}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--ks-muted)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--brand)_45%,var(--line))] hover:text-[var(--brand-fg)]">
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d={d} /></svg>
+                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor"><path d={d as string} /></svg>
               </button>
             ))}
             <span className="ml-2 text-[11.5px] text-[var(--ks-muted)]">{address}</span>

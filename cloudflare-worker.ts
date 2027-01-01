@@ -21,6 +21,25 @@ interface Env {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
+
+    /* Canonical production origin: https://ekagajsetu.com.
+       Redirect plain HTTP and the www host before touching the app. */
+    const isLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (!isLocal) {
+      let changed = false;
+      if (url.protocol !== "https:") {
+        url.protocol = "https:";
+        changed = true;
+      }
+      if (url.hostname.startsWith("www.")) {
+        url.hostname = url.hostname.slice(4);
+        changed = true;
+      }
+      if (changed) {
+        return Response.redirect(url.toString(), 301);
+      }
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return env.API.fetch(request);
     }

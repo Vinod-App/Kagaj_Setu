@@ -28,6 +28,8 @@ import {
 } from "@/lib/api/admin-hooks";
 import type { ServiceDetail } from "@/lib/api/hooks";
 import { useServiceDetail } from "@/lib/api/hooks";
+import { NonProfitAdminPanel } from "@/arena/screens/NonProfitCompany";
+import { PublicCompanyAdminPanel } from "@/arena/screens/PublicCompanyMoaAoa";
 
 /* ── bilingual list editor: one "नेपाली | English" per line ──── */
 
@@ -439,6 +441,10 @@ function ServicesTab() {
           )}
         </Modal>
       )}
+      <div className="space-y-4 border-t border-[var(--line)] p-5">
+        <NonProfitAdminPanel />
+        <PublicCompanyAdminPanel />
+      </div>
     </Card>
   );
 }
@@ -531,6 +537,10 @@ function OfficesTab() {
           </div>
         </Modal>
       )}
+      <div className="space-y-4 border-t border-[var(--line)] p-5">
+        <NonProfitAdminPanel />
+        <PublicCompanyAdminPanel />
+      </div>
     </Card>
   );
 }
@@ -612,6 +622,10 @@ function CategoriesTab() {
           </div>
         </Modal>
       )}
+      <div className="space-y-4 border-t border-[var(--line)] p-5">
+        <NonProfitAdminPanel />
+        <PublicCompanyAdminPanel />
+      </div>
     </Card>
   );
 }

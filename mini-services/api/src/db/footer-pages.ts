@@ -47,17 +47,17 @@ export const FOOTER_TOPIC_PAGES: TopicPage[] = [
     title: bi('About us', 'हाम्रो बारे'),
     seoTitle: 'About eKagajSetu — Nepal Government & Legal Document Platform',
     seoDescription:
-      'eKagajSetu is a Nepal-based bilingual document automation platform by B. and L. Corporate House Pvt. Ltd., Budhanagar Ward no-10, Kathmandu.',
+      'eKagajSetu is a Nepal-based bilingual document automation platform by Shree Laxmi Prem Associates Pvt. Ltd., Chabahil-07, Kathmandu.',
     schemaType: 'AboutPage',
     sections: [
       {
         key: 'who-we-are',
         title: bi('Who we are', 'हामी को हौं'),
         body: bi(
-          `eKagajSetu (कागज सेतु) is a Nepal-based document automation platform operated by B. and L. Corporate House Pvt. Ltd. from Budhanagar Ward no-10, Kathmandu. We help citizens, companies, advocates, auditors, company secretaries and ward offices prepare official government and legal paperwork in the correct Nepali statutory format.
+          `eKagajSetu (कागज सेतु) is a Nepal-based document automation platform operated by Shree Laxmi Prem Associates Pvt. Ltd. from Chabahil-07, Kathmandu. We help citizens, companies, advocates, auditors, company secretaries and ward offices prepare official government and legal paperwork in the correct Nepali statutory format.
 
 Our name means "the paper bridge" — a digital bridge between people and the paperwork Nepal's offices ask for.`,
-          `eKagajSetu (कागज सेतु) बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. द्वारा बुढानगर वडा नं. १०, काठमाडौँबाट सञ्चालित नेपाली डकुमेन्ट अटोमेसन मञ्च हो। हामी नागरिक, कम्पनी, अधिवक्ता, लेखापरीक्षक, कम्पनी सचिव र वडा कार्यालयलाई सही नेपाली कानुनी ढाँचामा सरकारी तथा कानुनी कागजात तयार पार्न सघाउँछौँ।
+          `eKagajSetu (कागज सेतु) श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि. द्वारा चाबहिल-०७, काठमाडौँबाट सञ्चालित नेपाली डकुमेन्ट अटोमेसन मञ्च हो। हामी नागरिक, कम्पनी, अधिवक्ता, लेखापरीक्षक, कम्पनी सचिव र वडा कार्यालयलाई सही नेपाली कानुनी ढाँचामा सरकारी तथा कानुनी कागजात तयार पार्न सघाउँछौँ।
 
 हाम्रो नामको अर्थ "कागजको सेतु" — नागरिक र नेपालका कार्यालयले माग्ने कागजातबीचको डिजिटल पुल हो।`
         )
@@ -108,14 +108,14 @@ We are committed to Nepali-language correctness, transparent pricing, data resid
         key: 'contact',
         title: bi('Contact', 'सम्पर्क'),
         body: bi(
-          `B. and L. Corporate House Pvt. Ltd.
-Budhanagar Ward no-10, Kathmandu, Nepal
+          `Shree Laxmi Prem Associates Pvt. Ltd.
+Chabahil-07, Kathmandu
 Email: support@ekagajsetu.com
 Phone: +977-9863194761
 
 For product help, legal-policy questions, press or partnership enquiries, write to us and mention the subject in your email — we reply within one working day.`,
-          `बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि.
-बुढानगर वडा नं. १०, काठमाडौँ, नेपाल
+          `श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि.
+चाबहिल-०७, काठमाडौँ
 इमेल: support@ekagajsetu.com
 फोन: +९७७-९८६३१९४७६१
 
@@ -292,10 +292,10 @@ You can also call +977-9863194761 during office hours (Sunday–Friday, 10:00–
         body: bi(
           `Short: eKagajSetu (कागज सेतु) is a Nepal-based bilingual document automation platform that helps citizens, businesses and professionals prepare government and legal documents in correct Nepali statutory formats.
 
-Long: Operated by B. and L. Corporate House Pvt. Ltd. in Budhanagar Ward no-10, Kathmandu, eKagajSetu turns guided forms and saved company details into ready-to-file company, tax, court and ward documents — complete with Bikram Sambat dates, Devanagari numerals and PDF/DOCX export. Documents are stored on servers located in Nepal, and the interface works in both Nepali and English.`,
+Long: Operated by Shree Laxmi Prem Associates Pvt. Ltd. in Chabahil-07, Kathmandu, eKagajSetu turns guided forms and saved company details into ready-to-file company, tax, court and ward documents — complete with Bikram Sambat dates, Devanagari numerals and PDF/DOCX export. Documents are stored on servers located in Nepal, and the interface works in both Nepali and English.`,
           `छोटो: eKagajSetu (कागज सेतु) नेपालमा आधारित द्विभाषिक डकुमेन्ट अटोमेसन मञ्च हो, जसले नागरिक, व्यवसायी र पेसाकर्मीलाई सही नेपाली कानुनी ढाँचामा सरकारी तथा कानुनी कागजात तयार पार्न सघाउँछ।
 
-विस्तृत: बुढानगर वडा नं. १०, काठमाडौँस्थित बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. द्वारा सञ्चालित eKagajSetu ले निर्देशित फारम र सुरक्षित कम्पनी विवरणबाट कम्पनी, कर, अदालत र वडासम्बन्धी कागजात पेश गर्न तयार रूपमा बनाउँछ — विसं मिति, देवनागरी अङ्क र PDF/DOCX निर्यातसहित। कागजात नेपालभित्रै रहेका सर्भरमा भण्डारण हुन्छन् र इन्टरफेस नेपाली तथा अंग्रेजी दुवैमा उपलब्ध छ।`
+विस्तृत: चाबहिल-०७, काठमाडौँस्थित श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि. द्वारा सञ्चालित eKagajSetu ले निर्देशित फारम र सुरक्षित कम्पनी विवरणबाट कम्पनी, कर, अदालत र वडासम्बन्धी कागजात पेश गर्न तयार रूपमा बनाउँछ — विसं मिति, देवनागरी अङ्क र PDF/DOCX निर्यातसहित। कागजात नेपालभित्रै रहेका सर्भरमा भण्डारण हुन्छन् र इन्टरफेस नेपाली तथा अंग्रेजी दुवैमा उपलब्ध छ।`
         )
       },
       {
@@ -303,14 +303,14 @@ Long: Operated by B. and L. Corporate House Pvt. Ltd. in Budhanagar Ward no-10, 
         title: bi('Key facts', 'मुख्य तथ्यहरू'),
         body: bi(
           `• Product: eKagajSetu (कागज सेतु) — bilingual Nepali/English document automation SaaS.
-• Operator: B. and L. Corporate House Pvt. Ltd., Budhanagar Ward no-10, Kathmandu, Nepal.
+• Operator: Shree Laxmi Prem Associates Pvt. Ltd., Chabahil-07, Kathmandu.
 • Coverage: company registration and amendments, certified copies, AGM/board minutes, tax and VAT packs, court plaints, contracts, bank and ward applications, and other official Nepali documents.
 • Output: A4 live preview, PDF and DOCX export with Bikram Sambat dates and Devanagari numerals.
 • Data residency: primary customer data and documents are hosted on servers located in Nepal.
 • Access: web portal, with a mobile-friendly interface; sign in with email/password or Google.
 • Pricing: a free daily plan plus paid Daily, Monthly and pay-per-document options shown in the app in NPR.`,
           `• उत्पादन: eKagajSetu (कागज सेतु) — नेपाली/अंग्रेजी द्विभाषिक डकुमेन्ट अटोमेसन SaaS।
-• सञ्चालक: बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि., बुढानगर वडा नं. १०, काठमाडौँ, नेपाल।
+• सञ्चालक: श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि., चाबहिल-०७, काठमाडौँ।
 • क्षेत्र: कम्पनी दर्ता र संशोधन, प्रतिलिपि, साधारण सभा/सञ्चालक समितिको निर्णय, कर र भ्याट प्याक, अदालती फारिसी, सम्झौता, बैंक तथा वडा निवेदन र अन्य सरकारी नेपाली कागजात।
 • नतिजा: विसं मिति र देवनागरी अङ्कसहित A4 प्रत्यक्ष प्रिभ्यू, PDF र DOCX निर्यात।
 • डाटा स्थान: प्राथमिक ग्राहक डाटा र कागजात नेपालभित्र रहेका सर्भरमा राखिन्छन्।
@@ -336,12 +336,12 @@ eKagajSetu सम्बन्धी सम्पादकीय सामग्�
         body: bi(
           `Email: support@ekagajsetu.com — please use the subject "Press".
 Phone: +977-9863194761
-Address: Budhanagar Ward no-10, Kathmandu, Nepal
+Address: Chabahil-07, Kathmandu
 
 Tell us your outlet, deadline and what you need (interview, data point, logo file or screenshot) and we will respond as quickly as possible — usually within two working days.`,
           `इमेल: support@ekagajsetu.com — कृपया विषयमा "Press" लेख्नुहोस्।
 फोन: +९७७-९८६३१९४७६१
-ठेगाना: बुढानगर वडा नं. १०, काठमाडौँ, नेपाल
+ठेगाना: चाबहिल-०७, काठमाडौँ
 
 आफ्नो सञ्चारमाध्यम, समयसीमा र आवश्यक कुरा (अन्तर्वार्ता, तथ्याङ्क, लोगो फाइल वा स्क्रिनसट) उल्लेख गरी लेख्नुहोस् — हामी सकेसम्म छिटो, सामान्यतया दुई कार्य दिनभित्र जवाफ दिनेछौं।`
         )
@@ -362,10 +362,10 @@ Tell us your outlet, deadline and what you need (interview, data point, logo fil
         key: 'acceptance',
         title: bi('Acceptance of these terms', 'यी सर्तहरूको स्वीकृति'),
         body: bi(
-          `These Terms of Service ("Terms") govern your access to and use of eKagajSetu's website, applications, document templates and related services (the "Service"), operated by B. and L. Corporate House Pvt. Ltd., Budhanagar Ward no-10, Kathmandu, Nepal.
+          `These Terms of Service ("Terms") govern your access to and use of eKagajSetu's website, applications, document templates and related services (the "Service"), operated by Shree Laxmi Prem Associates Pvt. Ltd., Chabahil-07, Kathmandu.
 
 By creating an account or using the Service, you agree to these Terms and our Privacy Policy. If you use the Service on behalf of a company, firm or other organisation, you confirm that you are authorised to accept these Terms for it. If you do not agree, please do not use the Service.`,
-          `यी सेवाका सर्तहरू ("सर्तहरू") ले eKagajSetu को वेबसाइट, अनुप्रयोग, कागजात टेम्प्लेट र सम्बन्धित सेवाहरू ("सेवा") को पहुँच र प्रयोगलाई नियमन गर्छन्। सेवा बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि., बुढानगर वडा नं. १०, काठमाडौँ, नेपालद्वारा सञ्चालित छ।
+          `यी सेवाका सर्तहरू ("सर्तहरू") ले eKagajSetu को वेबसाइट, अनुप्रयोग, कागजात टेम्प्लेट र सम्बन्धित सेवाहरू ("सेवा") को पहुँच र प्रयोगलाई नियमन गर्छन्। सेवा श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि., चाबहिल-०७, काठमाडौँद्वारा सञ्चालित छ।
 
 खाता खोली वा सेवा प्रयोग गरेपछि तपाईं यी सर्तहरू र हाम्रो गोपनीयता नीतिमा सहमत हुनुहुन्छ। कम्पनी, फर्म वा अन्य संस्थाको तर्फबाट प्रयोग गर्दै हुनुहुन्छ भने तपाईंसँग त्यसको तर्फबाट सर्तहरू स्वीकार गर्ने अधिकार छ भन्ने पुष्टि हुन्छ। सहमत नभएमा सेवा प्रयोग नगर्नुहोस्।`
         )
@@ -496,10 +496,10 @@ These Terms are governed by the laws of Nepal. Any dispute shall first be attemp
         key: 'overview',
         title: bi('Overview and who we are', 'सिंहावलोकन र हामी को हौं'),
         body: bi(
-          `This Privacy Policy explains how B. and L. Corporate House Pvt. Ltd. ("eKagajSetu", "we", "us"), Budhanagar Ward no-10, Kathmandu, Nepal, handles personal information when you use our website, applications and document services.
+          `This Privacy Policy explains how Shree Laxmi Prem Associates Pvt. Ltd. ("eKagajSetu", "we", "us"), Chabahil-07, Kathmandu, handles personal information when you use our website, applications and document services.
 
 We are the controller of the personal data described here. If you have any question or request about privacy, contact us at support@ekagajsetu.com with the subject "Privacy".`,
-          `यो गोपनीयता नीतिले तपाईं हाम्रो वेबसाइट, अनुप्रयोग र कागजात सेवा प्रयोग गर्दा बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि. ("eKagajSetu", "हामी"), बुढानगर वडा नं. १०, काठमाडौँ, नेपालले व्यक्तिगत जानकारीलाई कसरी व्यवस्थापन गर्छ भन्ने स्पष्ट पार्छ।
+          `यो गोपनीयता नीतिले तपाईं हाम्रो वेबसाइट, अनुप्रयोग र कागजात सेवा प्रयोग गर्दा श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि. ("eKagajSetu", "हामी"), चाबहिल-०७, काठमाडौँले व्यक्तिगत जानकारीलाई कसरी व्यवस्थापन गर्छ भन्ने स्पष्ट पार्छ।
 
 यहाँ वर्णित व्यक्तिगत डाटाको नियन्त्रक हामी हौं। गोपनीयतासम्बन्धी कुनै प्रश्न वा अनुरोध भएमा support@ekagajsetu.com मा "Privacy" विषय राखेर सम्पर्क गर्नुहोस्।`
         )
@@ -820,8 +820,8 @@ If a data breach affecting your personal data occurs, we will investigate prompt
         key: 'contact',
         title: bi('Questions about data residency', 'डाटा स्थानसम्बन्धी जिज्ञासा'),
         body: bi(
-          `For questions about where your data is stored, to request a copy of our data-handling practices, or to raise a concern, contact our privacy contact at support@ekagajsetu.com with the subject "Data Residency" or write to us at Budhanagar Ward no-10, Kathmandu, Nepal.`,
-          `तपाईंको डाटा कहाँ भण्डारण हुन्छ भन्ने जिज्ञासा, डाटा व्यवस्थापन अभ्यासको प्रतिलिपि अनुरोध वा गुनासोका लागि support@ekagajsetu.com मा "Data Residency" विषय राखेर सम्पर्क गर्नुहोस् वा बुढानगर वडा नं. १०, काठमाडौँ, नेपालमा लेख्नुहोस्।`
+          `For questions about where your data is stored, to request a copy of our data-handling practices, or to raise a concern, contact our privacy contact at support@ekagajsetu.com with the subject "Data Residency" or write to us at Chabahil-07, Kathmandu.`,
+          `तपाईंको डाटा कहाँ भण्डारण हुन्छ भन्ने जिज्ञासा, डाटा व्यवस्थापन अभ्यासको प्रतिलिपि अनुरोध वा गुनासोका लागि support@ekagajsetu.com मा "Data Residency" विषय राखेर सम्पर्क गर्नुहोस् वा चाबहिल-०७, काठमाडौँमा लेख्नुहोस्।`
         )
       }
     ]
@@ -843,14 +843,14 @@ If a data breach affecting your personal data occurs, we will investigate prompt
           `Our support desk is here to help with any question about eKagajSetu.
 • Email: support@ekagajsetu.com
 • Phone: +977-9863194761 (Sunday–Friday, 10:00–18:00 NPT, except public holidays)
-• Office: Budhanagar Ward no-10, Kathmandu, Nepal
+• Office: Chabahil-07, Kathmandu
 • Contact form: use the contact card in the FAQ section of our home page
 
 You can also check the FAQ on our home page for quick answers about accounts, pricing, data storage and how documents are prepared.`,
           `eKagajSetu सम्बन्धी कुनै पनि प्रश्नका लागि हाम्रो सहयोग डेस्क उपलब्ध छ।
 • इमेल: support@ekagajsetu.com
 • फोन: +९७७-९८६३१९४७६१ (आइतबार–शुक्रबार, १०:००–१८:०० बजे, सार्वजनिक बिदाबाहेक)
-• कार्यालय: बुढानगर वडा नं. १०, काठमाडौँ, नेपाल
+• कार्यालय: चाबहिल-०७, काठमाडौँ
 • सम्पर्क फारम: हाम्रो गृहपृष्ठको जिज्ञासा खण्डमा रहेको सम्पर्क कार्ड प्रयोग गर्नुहोस्
 
 खाता, मूल्य, डाटा भण्डारण र कागजात कसरी तयार हुन्छ भन्ने छिटो उत्तरका लागि गृहपृष्ठको जिज्ञासा खण्ड पनि हेर्नुहोस्।`

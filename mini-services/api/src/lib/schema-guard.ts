@@ -24,6 +24,8 @@ import { runPublicToPrivateCardSeed } from '../db/seed-public-to-private';
 import { runPrivateToPublicCardSeed } from '../db/seed-private-to-public';
 import { runForeignCompanyBranchLiaisonSeed } from '../db/seed-foreign-company-branch-liaison';
 import { runCompanyMergerCardSeed } from '../db/seed-company-merger';
+import { runPublicCompanyMoaAoaCardSeed } from '../db/seed-public-company-moa-aoa';
+import { runFdiProjectProposalCardSeed } from '../db/seed-fdi-project-proposal';
 
 const MIGRATION_NAME = '0021_security_hardening.sql';
 
@@ -125,6 +127,8 @@ async function applySecuritySchema(db: D1Database): Promise<void> {
   try { await runPrivateToPublicCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
   try { await runForeignCompanyBranchLiaisonSeed(db); } catch { /* non-fatal on early bootstrap */ }
   try { await runCompanyMergerCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
+  try { await runPublicCompanyMoaAoaCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
+  try { await runFdiProjectProposalCardSeed(db); } catch { /* non-fatal on early bootstrap */ }
 
   /* Record the migration so `wrangler d1 migrations apply` later sees
      it as applied and does not re-run the ALTER statements. Uses only

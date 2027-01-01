@@ -28,6 +28,18 @@ import {
 import Editor from "@/arena/screens/Editor";
 import { listSavedMergerDocs, deleteSavedMergerDoc, type SavedMergerDoc } from "@/arena/screens/CompanyMerger";
 import {
+  listSavedPublicCompanyDocs,
+  deleteSavedPublicCompanyDoc,
+  getPublicCompanyConfig,
+  type SavedPublicCompanyDoc,
+} from "@/arena/screens/PublicCompanyMoaAoa";
+import {
+  listSavedFdiDocs,
+  deleteSavedFdiDoc,
+  getFdiConfig,
+  type SavedFdiDoc,
+} from "@/arena/screens/FdiProjectProposalNepal";
+import {
   BESPOKE_SERVICE_META,
   BESPOKE_SERVICE_SLUGS,
   isBespokeServiceSlug,
@@ -910,8 +922,16 @@ function DocumentsPage() {
   const [confirmDel, setConfirmDel] = useState<DocumentRecord | null>(null);
   const [mergerDocs, setMergerDocs] = useState<SavedMergerDoc[]>(() => listSavedMergerDocs());
   const [confirmMergerDel, setConfirmMergerDel] = useState<SavedMergerDoc | null>(null);
+  const [publicCoDocs, setPublicCoDocs] = useState<SavedPublicCompanyDoc[]>(() => listSavedPublicCompanyDocs());
+  const [confirmPublicCoDel, setConfirmPublicCoDel] = useState<SavedPublicCompanyDoc | null>(null);
+  const publicCoEnabled = getPublicCompanyConfig().enabled;
+  const [fdiDocs, setFdiDocs] = useState<SavedFdiDoc[]>(() => listSavedFdiDocs());
+  const [confirmFdiDel, setConfirmFdiDel] = useState<SavedFdiDoc | null>(null);
+  const fdiEnabled = getFdiConfig().enabled;
   useEffect(() => {
     setMergerDocs(listSavedMergerDocs());
+    setPublicCoDocs(listSavedPublicCompanyDocs());
+    setFdiDocs(listSavedFdiDocs());
   }, [tab, q]);
 
   return (
@@ -977,6 +997,138 @@ function DocumentsPage() {
               </tr>
             ) : null
           )}
+          {fdiEnabled && (
+            <tr
+              onClick={() => navigate("/app/wizard?svc=fdi-project-proposal-nepal")}
+              className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_4%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_8%,transparent)]"
+            >
+              <td className="px-4 py-3.5">
+                <p className="text-[12.5px] font-semibold text-[var(--ink)]">{p("FDI Project Proposal Nepal", "FDI Project Proposal Nepal")}</p>
+                <p className="font-mono text-[10px] text-[var(--ks-muted)]">fdi-project-proposal-nepal · FITTA · Times New Roman .docx</p>
+              </td>
+              <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">OCR / DOI</td>
+              <td className="px-4 py-3.5"><Badge tone="free">{p("नयाँ", "New")}</Badge></td>
+              <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">—</td>
+              <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                <button onClick={() => navigate("/app/wizard?svc=fdi-project-proposal-nepal")} className={DOC_ACTION_BTN}>
+                  <Icon n="sparkles" className="h-3.5 w-3.5" />
+                  {p("सुरु गर्नुहोस्", "Start")}
+                </button>
+              </td>
+            </tr>
+          )}
+          {fdiDocs
+            .filter((fd) => {
+              const statusOk = tab === "all" || (tab === "generated" ? fd.status === "generated" : fd.status === tab);
+              const text = `${fd.title} ${fd.company_name} ${fd.sector}`.toLowerCase();
+              return statusOk && (!q || text.includes(q.toLowerCase()));
+            })
+            .map((fd) => (
+              <tr
+                key={fd.id}
+                onClick={() => navigate(`/app/wizard?svc=fdi-project-proposal-nepal&doc=${fd.id}&mode=view`)}
+                className="cursor-pointer border-b border-[var(--line)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
+              >
+                <td className="px-4 py-3.5">
+                  <p className="text-[12.5px] font-semibold text-[var(--ink)]">{fd.title}</p>
+                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">fdi-project-proposal-nepal · Times New Roman .docx</p>
+                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">{fd.company_name}</td>
+                <td className="px-4 py-3.5">
+                  <Badge tone={tone[fd.status] ?? "muted"}>
+                    {lang === "ne" ? (statusNe[fd.status] ?? fd.status) : fd.status}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">
+                  {new Date(fd.updated_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => navigate(`/app/wizard?svc=fdi-project-proposal-nepal&doc=${fd.id}&mode=view`)} title={p("हेर्नुहोस्", "View")}
+                      className={DOC_ACTION_BTN} aria-label="view-fdi">
+                      <Icon n="eye" className="h-3.5 w-3.5" />
+                      {p("हेर्नुहोस्", "View")}
+                    </button>
+                    <button onClick={() => navigate(`/app/wizard?svc=fdi-project-proposal-nepal&doc=${fd.id}&mode=edit`)} title={p("सम्पादन", "Edit")}
+                      className={DOC_ACTION_BTN} aria-label="edit-fdi">
+                      <Icon n="pen" className="h-3.5 w-3.5" />
+                      {p("सम्पादन", "Edit")}
+                    </button>
+                    <button onClick={() => setConfirmFdiDel(fd)} title={p("मेटाउनुहोस्", "Delete")}
+                      className={DOC_DANGER_BTN} aria-label="delete-fdi">
+                      <Icon n="trash" className="h-3.5 w-3.5" />
+                      {p("मेटाउनुहोस्", "Delete")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          {publicCoEnabled && (
+            <tr
+              onClick={() => navigate("/app/wizard?svc=public-company-moa-aoa")}
+              className="cursor-pointer border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--brand)_4%,transparent)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_8%,transparent)]"
+            >
+              <td className="px-4 py-3.5">
+                <p className="text-[12.5px] font-semibold text-[var(--ink)]">{p("Public Company MOA & AOA (प्रवन्धपत्र / नियमावली)", "Public Company MOA & AOA (प्रवन्धपत्र / नियमावली)")}</p>
+                <p className="font-mono text-[10px] text-[var(--ks-muted)]">public-company-moa-aoa · अनुसूची-१५, ११ र १ · Kalimati .docx</p>
+              </td>
+              <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">OCR / CAMIS</td>
+              <td className="px-4 py-3.5"><Badge tone="free">{p("नयाँ", "New")}</Badge></td>
+              <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">—</td>
+              <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                <button onClick={() => navigate("/app/wizard?svc=public-company-moa-aoa")} className={DOC_ACTION_BTN}>
+                  <Icon n="sparkles" className="h-3.5 w-3.5" />
+                  {p("सुरु गर्नुहोस्", "Start")}
+                </button>
+              </td>
+            </tr>
+          )}
+          {publicCoDocs
+            .filter((pd) => {
+              const statusOk = tab === "all" || (tab === "generated" ? pd.status === "generated" : pd.status === tab);
+              const text = `${pd.title} ${pd.company_name_np} ${pd.company_name_en}`.toLowerCase();
+              return statusOk && (!q || text.includes(q.toLowerCase()));
+            })
+            .map((pd) => (
+              <tr
+                key={pd.id}
+                onClick={() => navigate(`/app/wizard?svc=public-company-moa-aoa&doc=${pd.id}&mode=view`)}
+                className="cursor-pointer border-b border-[var(--line)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
+              >
+                <td className="px-4 py-3.5">
+                  <p className="text-[12.5px] font-semibold text-[var(--ink)]">{pd.title}</p>
+                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">public-company-moa-aoa · Kalimati .docx</p>
+                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">{pd.company_name_np}</td>
+                <td className="px-4 py-3.5">
+                  <Badge tone={tone[pd.status] ?? "muted"}>
+                    {lang === "ne" ? (statusNe[pd.status] ?? pd.status) : pd.status}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">
+                  {new Date(pd.updated_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => navigate(`/app/wizard?svc=public-company-moa-aoa&doc=${pd.id}&mode=view`)} title={p("हेर्नुहोस्", "View")}
+                      className={DOC_ACTION_BTN} aria-label="view-public-company">
+                      <Icon n="eye" className="h-3.5 w-3.5" />
+                      {p("हेर्नुहोस्", "View")}
+                    </button>
+                    <button onClick={() => navigate(`/app/wizard?svc=public-company-moa-aoa&doc=${pd.id}&mode=edit`)} title={p("सम्पादन", "Edit")}
+                      className={DOC_ACTION_BTN} aria-label="edit-public-company">
+                      <Icon n="pen" className="h-3.5 w-3.5" />
+                      {p("सम्पादन", "Edit")}
+                    </button>
+                    <button onClick={() => setConfirmPublicCoDel(pd)} title={p("मेटाउनुहोस्", "Delete")}
+                      className={DOC_DANGER_BTN} aria-label="delete-public-company">
+                      <Icon n="trash" className="h-3.5 w-3.5" />
+                      {p("मेटाउनुहोस्", "Delete")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
           {mergerDocs
             .filter((md) => {
               const statusOk = tab === "all" || (tab === "generated" ? md.status === "generated" : md.status === tab);
@@ -1155,6 +1307,72 @@ function DocumentsPage() {
                   deleteSavedMergerDoc(confirmMergerDel.id);
                   setMergerDocs(listSavedMergerDocs());
                   setConfirmMergerDel(null);
+                  toast(p("कागजात मेटियो", "Document deleted"), "ok");
+                }}
+              >
+                {p("मेटाउनुहोस्", "Delete")}
+              </Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+      {confirmPublicCoDel && (
+        <div className="fixed inset-0 z-[96] flex items-center justify-center p-4">
+          <div className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm anim-fade" onClick={() => setConfirmPublicCoDel(null)} />
+          <Card className="relative w-full max-w-md p-6 anim-sheet">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-[16px] font-extrabold text-[var(--ink)]">{p("पब्लिक कम्पनी कागजात मेटाउने?", "Delete Public Company document?")}</p>
+                <p className="mt-1 text-[12px] text-[var(--ks-muted)]">{p("यो फिर्ता गर्न सकिँदैन।", "This cannot be undone.")}</p>
+              </div>
+              <button onClick={() => setConfirmPublicCoDel(null)} className="rounded-full border border-[var(--line)] p-1.5 text-[var(--ks-muted)]" aria-label={p("बन्द", "Close")}><Icon n="close" className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
+              <p className="text-[13px] font-semibold text-[var(--ink)]">{confirmPublicCoDel.title}</p>
+              <p className="mt-1 text-[11px] text-[var(--ks-muted)]">{confirmPublicCoDel.company_name_en}</p>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => setConfirmPublicCoDel(null)}>{p("रद्द", "Cancel")}</Btn>
+              <Btn
+                variant="crimson"
+                icon="trash"
+                onClick={() => {
+                  deleteSavedPublicCompanyDoc(confirmPublicCoDel.id);
+                  setPublicCoDocs(listSavedPublicCompanyDocs());
+                  setConfirmPublicCoDel(null);
+                  toast(p("कागजात मेटियो", "Document deleted"), "ok");
+                }}
+              >
+                {p("मेटाउनुहोस्", "Delete")}
+              </Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+      {confirmFdiDel && (
+        <div className="fixed inset-0 z-[96] flex items-center justify-center p-4">
+          <div className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm anim-fade" onClick={() => setConfirmFdiDel(null)} />
+          <Card className="relative w-full max-w-md p-6 anim-sheet">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-[16px] font-extrabold text-[var(--ink)]">{p("FDI प्रस्ताव मेटाउने?", "Delete FDI Project Proposal?")}</p>
+                <p className="mt-1 text-[12px] text-[var(--ks-muted)]">{p("यो फिर्ता गर्न सकिँदैन।", "This cannot be undone.")}</p>
+              </div>
+              <button onClick={() => setConfirmFdiDel(null)} className="rounded-full border border-[var(--line)] p-1.5 text-[var(--ks-muted)]" aria-label={p("बन्द", "Close")}><Icon n="close" className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
+              <p className="text-[13px] font-semibold text-[var(--ink)]">{confirmFdiDel.title}</p>
+              <p className="mt-1 text-[11px] text-[var(--ks-muted)]">{confirmFdiDel.sector}</p>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => setConfirmFdiDel(null)}>{p("रद्द", "Cancel")}</Btn>
+              <Btn
+                variant="crimson"
+                icon="trash"
+                onClick={() => {
+                  deleteSavedFdiDoc(confirmFdiDel.id);
+                  setFdiDocs(listSavedFdiDocs());
+                  setConfirmFdiDel(null);
                   toast(p("कागजात मेटियो", "Document deleted"), "ok");
                 }}
               >

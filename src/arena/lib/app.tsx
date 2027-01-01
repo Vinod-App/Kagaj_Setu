@@ -192,6 +192,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
+  /* Legacy public hash URLs (#/service/..., #/page/...) are promoted
+     to their clean canonical routes so the server-rendered metadata
+     and canonical tag always match the address bar. */
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, "");
+    if (!hash) return;
+    const [rawPath, rawQs] = hash.split("?");
+    const cleanPath = rawPath.replace(/\/+$/, "");
+    if (cleanPath.startsWith("/service/") || cleanPath.startsWith("/page/")) {
+      window.location.replace(`${cleanPath}${rawQs ? `?${rawQs}` : ""}`);
+    }
+  }, []);
+
   /* Keep private hash-routed areas out of search indexes. The public
      landing screen stays indexable; auth/dashboard/admin/account/mobile
      views switch the robots meta tag to noindex,nofollow. */
@@ -217,6 +230,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     const target = to.startsWith("/") ? to : `/${to}`;
+    const [rawPath] = target.split("?");
+    const cleanPath = rawPath.replace(/\/+$/, "") || "/";
+    const isPublic =
+      cleanPath === "/" ||
+      cleanPath.startsWith("/service/") ||
+      cleanPath.startsWith("/page/");
+
+    /* Public pages use real clean-path navigations so Next renders
+       the matching server metadata/canonical/JSON-LD. Private app
+       screens (auth, dashboard, admin) stay on the hash router. */
+    if (isPublic) {
+      const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+      if (cleanPath === currentPath && !window.location.hash) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      window.location.assign(target);
+      return;
+    }
+
     if (parseHash().path === target) {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;

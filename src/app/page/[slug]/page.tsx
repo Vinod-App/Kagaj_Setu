@@ -1,91 +1,72 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import SiteApp from "@/components/site-app";
+import { SeoCmsPageView, JsonLd } from "@/components/seo/public-pages";
+import { getCmsPageSeo, PAGE_META } from "@/lib/seo/catalog";
+import { cmsPageGraph } from "@/lib/seo/schema";
+import {
+  buildPageMetadata,
+  canonicalFor,
+  langFromParam,
+  NOT_FOUND_METADATA,
+  type SeoLang,
+} from "@/lib/seo/metadata";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ lang?: string | string[]; preview?: string | string[] }>;
 }
 
-const PAGE_TITLES: Record<string, { title: string; description: string }> = {
-  about: {
-    title: "About us",
-    description:
-      "eKagajSetu is a Nepal-based bilingual document automation platform by B. and L. Corporate House Pvt. Ltd., Kathmandu.",
-  },
-  blog: {
-    title: "Blog",
-    description: "Guides and updates on Nepali government and legal documentation from eKagajSetu.",
-  },
-  careers: {
-    title: "Careers",
-    description: "Build Nepal's legal-tech future with the eKagajSetu team.",
-  },
-  partners: {
-    title: "Partner advocates",
-    description: "The eKagajSetu Partner Advocates Programme for Nepali legal professionals.",
-  },
-  press: {
-    title: "Press kit",
-    description: "eKagajSetu brand facts, boilerplate and media contact information.",
-  },
-  terms: {
-    title: "Terms of service",
-    description: "Terms of Service for using eKagajSetu documents and services.",
-  },
-  privacy: {
-    title: "Privacy policy",
-    description: "How eKagajSetu collects, uses and protects your information.",
-  },
-  refund: {
-    title: "Refund policy",
-    description: "Refund policy for eKagajSetu plans and paid services.",
-  },
-  data: {
-    title: "Data residency (Nepal)",
-    description: "Where eKagajSetu stores your data and our Nepal data-residency commitment.",
-  },
-  support: {
-    title: "Support",
-    description: "Contact the eKagajSetu help desk for product, billing and legal-policy support.",
-  },
-  "citizen-charter": {
-    title: "Citizen Charter",
-    description: "eKagajSetu Citizen Charter — our service commitments and standards.",
-  },
-  faq: {
-    title: "Frequently Asked Questions",
-    description: "Answers to common questions about eKagajSetu documents, pricing and accounts.",
-  },
-};
-
-function titleFromSlug(slug: string): string {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+async function getParams(searchParams: Props["searchParams"]): Promise<{
+  lang: SeoLang;
+  preview: boolean;
+}> {
+  const params = searchParams ? await searchParams : {};
+  const rawLang = Array.isArray(params.lang) ? params.lang[0] : params.lang;
+  const rawPreview = Array.isArray(params.preview) ? params.preview[0] : params.preview;
+  return { lang: langFromParam(rawLang), preview: rawPreview === "1" };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+function pageTitle(
+  page: NonNullable<Awaited<ReturnType<typeof getCmsPageSeo>>>,
+  lang: SeoLang,
+): string {
+  if (lang === "ne") return page.title.ne || page.title.en || "eKagajSetu";
+  return page.seoTitle || page.title.en || page.title.ne || "eKagajSetu";
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const known = PAGE_TITLES[slug];
-  const title = known?.title ?? titleFromSlug(slug);
-  const description =
-    known?.description ?? `${title} — information and policies from eKagajSetu.`;
-  const path = `/page/${slug}`;
-  return {
-    title: `${title} — eKagajSetu`,
+  const { lang, preview } = await getParams(searchParams);
+  if (preview) return { title: "Draft preview · eKagajSetu", robots: { index: false, follow: false } };
+  const page = await getCmsPageSeo(slug);
+  if (!page) return NOT_FOUND_METADATA;
+  const fallbackDesc = PAGE_META[page.slug]?.description ?? `${page.title.en} — eKagajSetu`;
+  const description = page.seoDescription || fallbackDesc;
+  return buildPageMetadata({
+    title: pageTitle(page, lang),
     description,
-    alternates: {
-      canonical: path,
-      languages: {
-        "en-NP": path,
-        "ne-NP": `${path}?lang=ne`,
-      },
-    },
-  };
+    path: `/page/${page.slug}`,
+    lang,
+  });
 }
 
-/* Real path alias for the hash route /#/page/:slug. */
-export default function CmsPage() {
-  return <SiteApp />;
+/* Real clean-path page for published CMS content (About, Terms, FAQ,
+ * Blog, ...). Admin draft previews (?preview=1) render the SPA only
+ * and remain noindex. */
+export default async function CmsPage({ params, searchParams }: Props) {
+  const { slug } = await params;
+  const { lang, preview } = await getParams(searchParams);
+  if (preview) return <SiteApp />;
+  const page = await getCmsPageSeo(slug);
+  if (!page) notFound();
+  const canonical = canonicalFor(`/page/${page.slug}`, lang);
+  return (
+    <>
+      <SiteApp fallback={<SeoCmsPageView page={page} lang={lang} />} />
+      <JsonLd data={cmsPageGraph(page, canonical, lang)} />
+    </>
+  );
 }

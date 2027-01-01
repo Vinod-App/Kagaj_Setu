@@ -57,6 +57,13 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  /* Tree-shake barrel packages into direct imports for smaller/faster bundles. */
+  experimental: {
+    optimizePackageImports: ["lucide-react", "date-fns"],
+  },
+  compiler: {
+    removeConsole: isProd ? { exclude: ["error", "warn"] } : false,
+  },
   /* allow the sandbox preview proxy origin during development */
   allowedDevOrigins: ["*.space-z.ai", "localhost", "127.0.0.1"],
   async headers() {

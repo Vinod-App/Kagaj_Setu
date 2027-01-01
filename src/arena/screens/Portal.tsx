@@ -11,9 +11,14 @@ import { useApp } from "@/arena/lib/app";
 import { COUNTERS, bi } from "@/arena/lib/data";
 import { useServices, useOffices, useCategories, useHomeCms } from "@/lib/api/hooks";
 import { SERVICES as STATIC_SERVICES } from "@/arena/lib/data";
+import { getPublicCompanyConfig } from "@/arena/screens/PublicCompanyMoaAoa";
+import { getFdiConfig } from "@/arena/screens/FdiProjectProposalNepal";
 import { Badge, Btn, Card, CountUp, Icon, Reveal, SectionHead, Tabs, useParallax } from "@/arena/components/ui";
 import { Footer, Navbar, Page } from "@/arena/components/chrome";
 import { MarketSections } from "@/arena/screens/Market";
+
+/* ── Watch Demo video link ───────────────────────────────────── */
+const WATCH_DEMO_URL = "https://www.facebook.com/share/v/1CDmxnRG1Z/";
 
 /* ── Live activity feed (ambient proof of life) ─────────────── */
 const ACTIVITY = [
@@ -60,7 +65,9 @@ function SmartSearch() {
         (x.slug === "public-to-private" ||
           x.slug === "private-to-public" ||
           x.slug === "foreign-company-branch-liaison" ||
-          x.slug === "company-merger") &&
+          x.slug === "company-merger" ||
+          (x.slug === "public-company-moa-aoa" && getPublicCompanyConfig().enabled) ||
+          (x.slug === "fdi-project-proposal-nepal" && getFdiConfig().enabled)) &&
         !rawServices.some((s) => s.slug === x.slug)
     );
     return extras.length ? [...rawServices, ...extras] : rawServices;
@@ -310,7 +317,7 @@ export function Hero() {
                   onClick={() => navigate(loggedIn ? "/app/wizard" : "/auth?mode=register")}>
                   {cta1}
                 </Btn>
-                <Btn size="lg" variant="outline" icon="play" onClick={() => navigate("/mobile")}>{cta2}</Btn>
+                <Btn size="lg" variant="outline" icon="play" onClick={() => window.open(WATCH_DEMO_URL, "_blank", "noopener,noreferrer")}>{cta2}</Btn>
                 <span className="flex items-center gap-1.5 text-[12px] text-[var(--ks-muted)]">
                   <Icon n="check" className="h-4 w-4 text-[var(--success-fg)]" sw={2.2} />
                   {p("क्रेडिट कार्ड चाहिँदैन · दिनको १ निःशुल्क कागजात", "No credit card · 1 free document every day")}
@@ -393,7 +400,9 @@ export function ServicesGrid() {
         (x.slug === "public-to-private" ||
           x.slug === "private-to-public" ||
           x.slug === "foreign-company-branch-liaison" ||
-          x.slug === "company-merger") &&
+          x.slug === "company-merger" ||
+          (x.slug === "public-company-moa-aoa" && getPublicCompanyConfig().enabled) ||
+          (x.slug === "fdi-project-proposal-nepal" && getFdiConfig().enabled)) &&
         !rawServices.some((s) => s.slug === x.slug)
     );
     return extras.length ? [...rawServices, ...extras] : rawServices;
@@ -512,7 +521,9 @@ export function PopularDocs() {
         (x.slug === "public-to-private" ||
           x.slug === "private-to-public" ||
           x.slug === "foreign-company-branch-liaison" ||
-          x.slug === "company-merger") &&
+          x.slug === "company-merger" ||
+          (x.slug === "public-company-moa-aoa" && getPublicCompanyConfig().enabled) ||
+          (x.slug === "fdi-project-proposal-nepal" && getFdiConfig().enabled)) &&
         !rawServices.some((s) => s.slug === x.slug)
     );
     return extras.length ? [...rawServices, ...extras] : rawServices;

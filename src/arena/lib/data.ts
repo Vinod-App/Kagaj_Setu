@@ -312,13 +312,13 @@ export const SERVICES: Service[] = [
   {
     slug: "power-of-attorney",
     cat: "court", icon: "user-check",
-    title: bi("Power of Attorney (मुख्तियारनामा)", "मुख्तियारनामा"),
+    title: bi("Power of Attorney (अख्तियारनामा)", "अख्तियारनामा"),
     office: "Court / Notary",
-    desc: bi("General or special power of attorney with clearly bounded authority, notarisation block and witness signatures.", "सामान्य वा विशेष मुख्तियारनामा — स्पष्ट अधिकार क्षेत्र, नोटरी खण्ड र साक्षी हस्ताक्षरसहित।"),
+    desc: bi("General or special power of attorney with clearly bounded authority, notarisation block and witness signatures.", "सामान्य वा विशेष अख्तियारनामा — स्पष्ट अधिकार क्षेत्र, नोटरी खण्ड र साक्षी हस्ताक्षरसहित।"),
     free: false, price: 800, mins: 5, docs: 4980,
     requirements: [bi("Principal & attorney details", "प्रधान र मुख्तियारको विवरण"), bi("Scope of authority", "अधिकारको क्षेत्र"), bi("Validity period", "मान्य अवधि"), bi("Two witnesses", "दुई जना साक्षी")],
     steps: [bi("Select general or special POA", "सामान्य वा विशेष छान्नुहोस्"), bi("Define scope & limits", "अधिकार र सीमा तोक्नुहोस्"), bi("Notarise & register if immovable property", "नोटरी गरी अचल सम्पत्ति भएमा दर्ता"), bi("Keep scanned copy in vault", "स्क्यान प्रतिलिपि भल्टमा राख्नुहोस्")],
-    faq: [{ q: bi("Is registration compulsory?", "दर्ता अनिवार्य हो?"), a: bi("For POA involving immovable property, registration at the Malpot office is compulsory; otherwise notarisation is enough.", "अचल सम्पत्ति सम्बन्धी मुख्तियारनामा मालपोत कार्यालयमा दर्ता अनिवार्य छ; अन्य अवस्थामा नोटरी नै पुग्छ।") }],
+    faq: [{ q: bi("Is registration compulsory?", "दर्ता अनिवार्य हो?"), a: bi("For POA involving immovable property, registration at the Malpot office is compulsory; otherwise notarisation is enough.", "अचल सम्पत्ति सम्बन्धी अख्तियारनामा मालपोत कार्यालयमा दर्ता अनिवार्य छ; अन्य अवस्थामा नोटरी नै पुग्छ।") }],
   },
   {
     slug: "rent-agreement",
@@ -595,6 +595,112 @@ export const SERVICES: Service[] = [
         a: bi(
           "Five pages: Merger Application, Joint Board Meeting, Board Meeting, AGM/EGM Minute, and Section 51(1) Return — all formatted in Kalimati Unicode font.",
           "पाँच पृष्ठः निवेदन पत्र, संयुक्त बैठक, संचालक समितिको बैठक, साधारण सभाको निर्णय र दफा ५१(१) बमोजिमको लगत — सबै Kalimati युनिकोड फन्टमा।"
+        ),
+      },
+    ],
+  },
+  {
+    slug: "public-company-moa-aoa",
+    cat: "company",
+    icon: "building",
+    title: bi("Public Company MOA & AOA (प्रवन्धपत्र / नियमावली)", "पब्लिक कम्पनी प्रवन्धपत्र / नियमावली (Public Company MOA & AOA)"),
+    office: "OCR / CAMIS",
+    desc: bi(
+      "Complete statutory Public Limited Company incorporation pack under Companies Act 2063 (Schedule-15 AOA Rules 1–53, Schedule-11 MOA Sections 1–15, Schedule-1 Application Items 1–9) in Nepali Unicode (Kalimati).",
+      "कम्पनी ऐन, २०६३ बमोजिम पब्लिक लिमिटेड कम्पनी दर्ताको पूर्ण प्याक (अनुसूची-१५ नियमावली नियम १–५३, अनुसूची-११ प्रबन्धपत्र दफा १–१५ र अनुसूची-१ संस्थापना निवेदन) Kalimati युनिकोड फन्टमा।"
+    ),
+    free: true,
+    price: 0,
+    mins: 15,
+    tag: bi("New", "नयाँ"),
+    docs: 0,
+    purpose: bi(
+      "Generate ready-to-file Public Limited Company incorporation documents matching OCR statutory templates: AOA (Schedule-15), MOA (Schedule-11), and Incorporation Application (Schedule-1).",
+      "कम्पनी रजिष्ट्रारको कार्यालयमा पेश गर्न सकिने पब्लिक लिमिटेड कम्पनीको नियमावली (अनुसूची-१५), प्रबन्धपत्र (अनुसूची-११) र निवेदन (अनुसूची-१) तयार गर्न।"
+    ),
+    eligibility: bi(
+      "Founders establishing a Public Limited Company under Section 4(1) of the Companies Act, 2063 with at least 7 founders or statutory minimum.",
+      "कम्पनी ऐन, २०६३ को दफा ४(१) बमोजिम पब्लिक लिमिटेड कम्पनी संस्थापना गर्न चाहने संस्थापकहरू।"
+    ),
+    attachments: [
+      bi("MOA & AOA (2 copies each)", "प्रबन्धपत्र तथा नियमावली प्रत्येकको दुई/दुई प्रति"),
+      bi("Citizenship copies of Nepali founders", "नेपाली संस्थापकहरूको नागरिकताको प्रमाणपत्रको प्रतिलिपि"),
+      bi("Pre-incorporation agreement (if any)", "संस्थापना अघि संस्थापकहरूबीच भएको सम्झौताको प्रतिलिपि"),
+      bi("Prior regulatory approval / license (if applicable)", "सम्बन्धित निकायको पूर्व स्वीकृति वा इजाजतपत्र (चाहिने भएमा मात्र)"),
+      bi("Corporate founder / foreign investment documents (if applicable)", "संगठित संस्था वा विदेशी लगानी सम्बन्धी कागजात (लागू भएमा)"),
+    ],
+    requirements: [
+      bi("Company Nepali & English names, district, municipality/ward & nature of business", "कम्पनीको नेपाली/अंग्रेजी नाम, ठेगाना र व्यवसायको प्रकृति"),
+      bi("Authorized, issued, paid-up capital & ordinary/preference share breakdown", "अधिकृत, जारी, चुक्ता पूँजी र शेयर विवरण"),
+      bi("Objectives (a–d), AGM/EGM notice days & quorum rules", "उद्देश्यहरू, साधारण सभा सूचना दिन र गणपूरक संख्या"),
+      bi("Board composition, independent director count, tenure & copy fees", "सञ्चालक समिति संरचना, कार्यकाल र प्रतिलिपि दस्तुर"),
+      bi("Founders & witnesses table (name, address, phone, email, citizenship, shares)", "संस्थापक र साक्षीको पूरा विवरण तथा कबुल शेयर संख्या"),
+    ],
+    steps: [
+      bi("Enter company identity & OCR metadata", "कम्पनी परिचय र कार्यालय विवरण भर्नुहोस्"),
+      bi("Configure capital structure, shares & debentures", "पूँजी संरचना, शेयर र डिबेञ्चर विवरण भर्नुहोस्"),
+      bi("Define objectives, general meetings & quorum", "उद्देश्य, साधारण सभा र गणपूरक संख्या भर्नुहोस्"),
+      bi("Set board members, audit & copy fees", "सञ्चालक समिति, लेखा र दस्तुर विवरण भर्नुहोस्"),
+      bi("Add founders & witnesses and download .docx", "संस्थापक/साक्षी तालिका पूरा गरी .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [
+      {
+        q: bi("Which statutory schedules are included?", "कुन-कुन अनुसूची समावेश छन्?"),
+        a: bi(
+          "Three complete statutory documents in Kalimati Unicode: Schedule-15 (AOA, Rules 1–53), Schedule-11 (MOA, Sections 1–15), and Schedule-1 (Incorporation Application, Items 1–9).",
+          "तीन पूर्ण कानूनी कागजातहरू (Kalimati युनिकोड): अनुसूची-१५ (नियमावली, नियम १–५३), अनुसूची-११ (प्रबन्धपत्र, दफा १–१५), र अनुसूची-१ (संस्थापना निवेदन, तपसिल १–९)।"
+        ),
+      },
+    ],
+  },
+  {
+    slug: "fdi-project-proposal-nepal",
+    cat: "company",
+    icon: "globe",
+    title: bi("FDI Project Proposal Nepal", "वैदेशिक लगानी परियोजना प्रस्ताव (FDI Project Proposal Nepal)"),
+    office: "OCR / CAMIS",
+    desc: bi(
+      "FITTA-compliant English FDI Project Proposal (.docx, Times New Roman, Navy #1E3A8A headers, A4) covering Executive Summary, Investor Profile, Market & Technical Plans, HR Matrix, Project Cost & Financing, 5-Year P&L, KPIs, ESG, Implementation Schedule & Declaration.",
+      "विदेशी लगानी तथा प्रविधि हस्तान्तरण ऐन (FITTA) बमोजिम तयार गरिएको पूर्ण अंग्रेजी वैदेशिक लगानी परियोजना प्रस्ताव (.docx, Times New Roman, A4) — कार्यकारी सारांश, लगानीकर्ता विवरण, बजार/प्राविधिक योजना, जनशक्ति, ५-वर्षे प्रक्षेपण र कार्यान्वयन तालिका सहित।"
+    ),
+    free: true,
+    price: 0,
+    mins: 20,
+    tag: bi("New", "नयाँ"),
+    docs: 0,
+    purpose: bi(
+      "Prepare a structured Foreign Direct Investment approval proposal under FITTA, Government of Nepal, ready for submission to DOI / IBN and Nepal Rastra Bank.",
+      "नेपाल सरकार (उद्योग विभाग / लगानी बोर्ड) र नेपाल राष्ट्र बैंकमा पेश गर्न FITTA बमोजिमको वैदेशिक लगानी परियोजना प्रस्ताव तयार गर्न।"
+    ),
+    eligibility: bi(
+      "Foreign investors, joint-venture partners, and Nepali consultants preparing an FDI approval application under FITTA, 2019.",
+      "वैदेशिक लगानी स्वीकृतिका लागि आवेदन तयार गर्ने विदेशी लगानीकर्ता, संयुक्त उद्यम साझेदार वा परामर्शदाताहरू।"
+    ),
+    attachments: [
+      bi("Investor incorporation / passport documents", "लगानीकर्ताको दर्ता वा राहदानी कागजात"),
+      bi("Joint Venture Agreement (if applicable)", "संयुक्त उद्यम सम्झौता (लागू भएमा)"),
+      bi("Financial commitment / bank reference letter", "वित्तीय प्रतिबद्धता / बैंक सिफारिस पत्र"),
+    ],
+    requirements: [
+      bi("Project particulars & executive summary", "परियोजना विवरण र कार्यकारी सारांश"),
+      bi("Foreign & local investor profiles and shareholding %", "विदेशी र स्थानीय लगानीकर्ताको विवरण तथा शेयर प्रतिशत"),
+      bi("Project scope, market analysis, technical plan & machinery table", "बजार, प्राविधिक योजना र मेसिनरी सूची"),
+      bi("HR employment matrix, project cost & means of financing", "जनशक्ति तालिका, परियोजना लागत र वित्तीय स्रोत"),
+      bi("5-year P&L projections, KPIs, ESG, schedule & signatory", "५-वर्षे प्रक्षेपण, KPI, कार्यान्वयन तालिका र हस्ताक्षरकर्ता"),
+    ],
+    steps: [
+      bi("Enter project particulars & executive summary", "परियोजना विवरण र कार्यकारी सारांश भर्नुहोस्"),
+      bi("Add foreign & local investor profiles", "विदेशी र स्थानीय लगानीकर्ताको विवरण भर्नुहोस्"),
+      bi("Fill scope, market, technical & machinery list", "बजार, प्राविधिक योजना र मेसिनरी विवरण भर्नुहोस्"),
+      bi("Complete HR matrix, cost & means of financing", "जनशक्ति, लागत र वित्तीय स्रोत भर्नुहोस्"),
+      bi("Enter 5-year P&L, KPIs, ESG, schedule & download .docx", "५-वर्षे P&L, KPI, तालिका पूरा गरी .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [
+      {
+        q: bi("What format is generated?", "कुन ढाँचामा कागजात तयार हुन्छ?"),
+        a: bi(
+          "A formatted A4 English .docx in Times New Roman with Navy (#1E3A8A) headers, zebra-striped tables, and soft-blue total rows matching FDI_Project_Proposal_Nepal.docx.",
+          "Times New Roman फन्ट, Navy (#1E3A8A) हेडर र A4 लेआउटमा FITTA अनुरुपको पूर्ण अंग्रेजी .docx तयार हुन्छ।"
         ),
       },
     ],

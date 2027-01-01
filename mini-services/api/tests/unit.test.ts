@@ -217,8 +217,9 @@ describe('footer topic pages content', () => {
   });
   test('contact details use the updated address, email and phone', () => {
     const all = JSON.stringify(FOOTER_TOPIC_PAGES);
-    expect(all).toContain('Budhanagar Ward no-10, Kathmandu');
-    expect(all).toContain('बुढानगर वडा नं. १०, काठमाडौँ');
+    expect(all).toContain('Chabahil-07, Kathmandu');
+    expect(all).toContain('चाबहिल-०७, काठमाडौँ');
+    expect(all).toContain('Shree Laxmi Prem Associates Pvt. Ltd.');
     expect(all).toContain('support@ekagajsetu.com');
     expect(all).toContain('+977-9863194761');
     expect(all).toContain('+९७७-९८६३१९४७६१');

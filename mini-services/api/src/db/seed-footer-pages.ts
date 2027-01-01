@@ -33,21 +33,27 @@ export interface FooterPagesSeedReport {
 /* Contact details corrected after the contact page went live.
    Applied as text replacements so surrounding admin edits survive. */
 const CONTACT_FIXES: Array<[string, string]> = [
-  ['Putalisadak, Kathmandu', 'Budhanagar Ward no-10, Kathmandu'],
-  ['पुतलीसडक, काठमाडौँ', 'बुढानगर वडा नं. १०, काठमाडौँ'],
+  ['B. and L. Corporate House Pvt. Ltd.', 'Shree Laxmi Prem Associates Pvt. Ltd.'],
+  ['बी. एण्ड एल. कर्पोरेट हाउस प्रा.लि.', 'श्री लक्ष्मी प्रेम एसोसिएट्स प्रा.लि.'],
+  ['Putalisadak, Kathmandu', 'Chabahil-07, Kathmandu'],
+  ['पुतलीसडक, काठमाडौँ', 'चाबहिल-०७, काठमाडौँ'],
   ['support@kagajsetu.np', 'support@ekagajsetu.com'],
   ['support@kagazsetu.np', 'support@ekagajsetu.com'],
   ['support@ekagajsetu.np', 'support@ekagajsetu.com'],
   ['support@ekagazsetu.com', 'support@ekagajsetu.com'],
-  ['Budhanagar, Ward 10, Kathmandu, Nepal (Opp. Alpha Beta Mall)', 'Budhanagar Ward no-10, Kathmandu, Nepal'],
-  ['बुद्धनगर-१०, काठमाडौँ, नेपाल (Opp. Alpha Beta Mall)', 'बुढानगर वडा नं. १०, काठमाडौँ, नेपाल'],
+  ['Budhanagar, Ward 10, Kathmandu, Nepal (Opp. Alpha Beta Mall)', 'Chabahil-07, Kathmandu'],
+  ['बुद्धनगर-१०, काठमाडौँ, नेपाल (Opp. Alpha Beta Mall)', 'चाबहिल-०७, काठमाडौँ'],
+  ['Budhanagar Ward no-10, Kathmandu, Nepal', 'Chabahil-07, Kathmandu'],
+  ['बुढानगर वडा नं. १०, काठमाडौँ, नेपाल', 'चाबहिल-०७, काठमाडौँ'],
+  ['Budhanagar Ward no-10, Kathmandu', 'Chabahil-07, Kathmandu'],
+  ['बुढानगर वडा नं. १०, काठमाडौँ', 'चाबहिल-०७, काठमाडौँ'],
   ['+977-1-5912044', '+977-9863194761'],
   ['+९७७-१-५९१२०४४', '+९७७-९८६३१९४७६१']
 ];
 
 /* Canonical footer address, stored in the same (en, ne) key order the
    UI and admin form expect. */
-const FOOTER_ADDRESS = { en: 'Budhanagar Ward no-10, Kathmandu, Nepal', ne: 'बुढानगर वडा नं. १०, काठमाडौँ, नेपाल' };
+const FOOTER_ADDRESS = { en: 'Chabahil-07, Kathmandu', ne: 'चाबहिल-०७, काठमाडौँ' };
 
 function fixContactText(value: string | null): string | null {
   if (value === null) return null;
@@ -170,9 +176,9 @@ export async function runFooterPagesSeed(db: D1Database, now = new Date().toISOS
     if (key === 'footer_address') {
       /* Normalise the address to the bilingual canonical value (and
          repair language keys that older seeds stored swapped). Only
-         touches rows that mention the Budhanagar address. */
+         touches rows that mention the current or legacy address. */
       const candidate = next ?? original;
-      if (candidate && /Budhanagar|बुढानगर|बुद्धनगर/.test(candidate)) {
+      if (candidate && /Budhanagar|बुढानगर|बुद्धनगर|Chabahil|चाबहिल/.test(candidate)) {
         let en = FOOTER_ADDRESS.en;
         let ne = FOOTER_ADDRESS.ne;
         try {
@@ -185,8 +191,8 @@ export async function runFooterPagesSeed(db: D1Database, now = new Date().toISOS
           /* keep canonical defaults */
         }
         if (/[\u0900-\u097F]/.test(en) && !/[\u0900-\u097F]/.test(ne)) [en, ne] = [ne, en];
-        if (!/Nepal/i.test(en)) en = `${en}, Nepal`;
-        if (!/नेपाल/.test(ne)) ne = `${ne}, नेपाल`;
+        en = en.replace(/,\s*Nepal$/i, '').trim();
+        ne = ne.replace(/,\s*नेपाल$/, '').trim();
         const canonical = JSON.stringify({ en, ne });
         if (canonical !== original) next = canonical;
       }

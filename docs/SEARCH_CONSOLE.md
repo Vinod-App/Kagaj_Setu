@@ -1,34 +1,60 @@
 # Search Console & Bing Webmaster verification — eKagajSetu
 
 Target production origin: **https://ekagajsetu.com**
-Code-side SEO is already deployed (metadata, canonical, hreflang, Open Graph,
-Twitter card, JSON-LD `@graph`, `robots.txt`, `sitemap.xml`, OG image).
 
-> **Current DNS status (verified 2026-12-22):** `ekagajsetu.com` and
-> `www.ekagajsetu.com` return NXDOMAIN — the domain is not registered/delegated
-> yet, and the Cloudflare account (`Online.ear2022@gmail.com's Account`) only
-> holds the zone `blcorporatehouse.com.np`. The live deployment is reachable at
-> `https://kagaj-setu.online-ear2022.workers.dev` (web) and
-> `https://kagazsetu-api.online-ear2022.workers.dev` (API). Google Search
-> Console property verification for `ekagajsetu.com` cannot complete until the
-> domain exists and resolves to the web Worker.
+## Current code-side SEO status (updated 2027-01-01)
 
-## 1. Make `ekagajsetu.com` resolve (required first)
+- **Canonical policy:** every public page emits a self-referencing absolute
+  HTTPS canonical (`https://ekagajsetu.com/...`). Service pages canonise to
+  themselves, never to the homepage. The Nepali version (`?lang=ne`) is a
+  distinct, server-rendered language variant with its own self-canonical and
+  reciprocal `hreflang` (`en-NP`, `ne-NP`, `x-default`).
+- **Server-rendered content:** `/`, `/service/<slug>` and `/page/<slug>` return
+  real HTML (H1, descriptions, requirements, steps, FAQs, internal links,
+  JSON-LD) before hydration; the existing app still hydrates over it so
+  login/wizard/dashboard behaviour is unchanged. Unknown/inactive slugs return
+  HTTP 404 with `noindex`.
+- **Sitemap:** `https://ekagajsetu.com/sitemap.xml` lists one canonical URL per
+  public page (homepage, all active services, published CMS pages). It does not
+  list `?lang=ne` duplicates as separate `<loc>` entries; the Nepali URL is
+  declared through `xhtml:link` hreflang alternates. `lastmod` comes from the
+  content's real `updated_at` value and is omitted when unknown (never request
+  time). Private app/auth/admin/API/search/preview URLs are excluded.
+- **robots.txt:** allows public pages and static assets, disallows private areas
+  (`/admin/`, `/dashboard/`, `/api/`, `/account/`, `/app/`, `/auth/`,
+  `/mobile/`, `/search`, `/*?preview=1`) and points to the sitemap.
+- **Origin canonicalisation:** the web Worker redirects plain HTTP and `www.`
+  hosts to `https://ekagajsetu.com` (301) before serving content/API.
+- **Structured data:** Organization + WebSite globally; home page
+  WebPage/BreadcrumbList/SoftwareApplication/Service/FAQPage; service pages
+  WebPage/BreadcrumbList/Service/FAQPage; CMS pages WebPage/AboutPage/
+  ContactPage-style WebPage + BreadcrumbList (+ FAQPage where FAQ sections
+  exist). Only facts present in product data are emitted — no ratings, reviews
+  or invented business details.
+- **Hash routes:** legacy public hash URLs (`#/service/...`, `#/page/...`) are
+  redirected to their clean paths. Private screens stay hash-routed and switch
+  to `noindex, nofollow`.
 
-1. Register/transfer `ekagajsetu.com` and add it as a zone in the Cloudflare
-   account that owns Workers `kagaj-setu` and `kagazsetu-api`.
-2. Attach the custom domain `ekagajsetu.com` (and `www.ekagajsetu.com`) to the
-   **web Worker** `kagaj-setu` (Workers & Pages → kagaj-setu → Settings →
-   Domains & Routes → Add Custom Domain). The web Worker proxies `/api/*` to the
-   API Worker `kagazsetu-api` through the `API` service binding, so no separate
-   API DNS record is needed.
-3. Verify TLS is active and `https://ekagajsetu.com/` returns 200 with the
-   `Strict-Transport-Security`, `Content-Security-Policy` and canonical
-   `https://ekagajsetu.com/` tags.
-4. Canonicalisation: `https://ekagajsetu.com` is canonical in metadata,
-   `sitemap.xml`, `robots.txt` and JSON-LD. Ensure `www` redirects to the apex
-   (Cloudflare Redirect Rule or Worker) and HTTP redirects to HTTPS (Always Use
-   HTTPS / HSTS is already sent).
+> **What this file cannot confirm:** whether Google has indexed any URL and
+> whether the “Alternate page with proper canonical tag” report is clear.
+> Those require access to the live Google Search Console property. Do not claim
+> indexed/ranked status until verified there.
+
+## 1. Verify the origin and redirects
+
+Run after deployment:
+
+```bash
+curl -I http://ekagajsetu.com/            # expect 301 -> https://ekagajsetu.com/
+curl -I https://www.ekagajsetu.com/       # expect 301 -> https://ekagajsetu.com/ (DNS must resolve first)
+curl -I https://ekagajsetu.com/           # expect 200 + HSTS/CSP + canonical https://ekagajsetu.com
+curl -s https://ekagajsetu.com/robots.txt
+curl -s https://ekagajsetu.com/sitemap.xml
+```
+
+`www.ekagajsetu.com` must have a proxied DNS record attached to the `kagaj-setu`
+Worker for the Worker-level `www` redirect to run. If only the apex is attached,
+add the `www` custom domain/route in Cloudflare.
 
 ## 2. Google Search Console — Domain property (DNS TXT, recommended)
 
@@ -63,55 +89,58 @@ environment variable:
 Manual alternative: put the downloaded `google<hash>.html` file in `public/`
 and redeploy (served at `https://ekagajsetu.com/google<hash>.html`).
 
-## 4. Submit sitemap and request indexing
+## 4. Submit sitemap and request validation
 
 1. In Search Console → **Sitemaps** → enter `sitemap.xml` →
    `https://ekagajsetu.com/sitemap.xml` → **Submit**.
-2. Expected sitemap entries (each also listed with `?lang=ne` and
-   `hreflang` alternates for `en-NP` / `ne-NP`):
+2. Expected sitemap contents (single canonical URL per page; `en-NP` / `ne-NP`
+   / `x-default` hreflang alternates attached to each entry):
    - `https://ekagajsetu.com/` (home)
    - `https://ekagajsetu.com/service/<slug>` for every active service
      (e.g. `/service/company-registration`, `/service/share-transfer`)
    - `https://ekagajsetu.com/page/<slug>` for every published CMS page
      (`about`, `blog`, `careers`, `partners`, `press`, `terms`, `privacy`,
      `refund`, `data`, `support`, `citizen-charter`, `faq`)
-3. Use **URL Inspection** → `https://ekagajsetu.com/` → **Request indexing**.
-4. Check **Pages** report after a few days; confirm the public service and
-   topic pages are indexed. Private areas (`/admin/`, `/app/`, `/auth/`,
-   `/account/`, `/mobile/`) are excluded from the sitemap and set
-   `noindex, nofollow`; `robots.txt` also disallows `/admin/`,
-   `/dashboard/`, `/api/`, `/account/`, `/app/`, `/auth/`.
-5. Optional: add the same domain in **Bing Webmaster Tools** (import from
-   Google Search Console is supported) and submit the sitemap.
+3. For the existing **“Alternate page with proper canonical tag”** issue:
+   open **Indexing → Pages → Why pages aren't indexed → Alternate page with
+   proper canonical tag**, click **Validate fix**, then use **URL Inspection**
+   on a representative service URL (e.g. `https://ekagajsetu.com/service/company-registration`)
+   and the homepage. Request indexing only for canonical URLs.
+4. Check that `/service/<slug>?lang=ne` reports “Alternate page with proper
+   canonical tag” or is indexed as the Nepali alternate — it should never be
+   reported as a duplicate of the English URL or canonicalised to the homepage.
+5. Re-check **Pages** and **Sitemaps** after Google recrawls (days to weeks).
 
-## 5. Brand / indexing notes (web search results, 2026-12-22)
+## 5. How to export Search Console evidence (when you have access)
 
-Searches for `"ekagajsetu"`, `"eKagajSetu"`, `"ekagajsetu.com"` and
-`site:ekagajsetu.com` returned **no pages from ekagajsetu.com** (site not
-indexed; domain has no DNS record). Results are dominated by:
+If you need to attach GSC data to this project or send it for review:
 
-- **ekagaj.com** — unrelated Nepali news portal ("ekagaj" = "one paper").
-  This is the main brand-confusion source; always use the full "eKagajSetu /
-  कागज सेतु / ekagajsetu.com" name in titles, copy and backlinks.
-- **ekagajpatra.com** — a related legal-tech brand in Nepal (also strong
-  confusion risk; distinct spelling).
-- **kagajsetu.com** ("Launching soon") and **kagazsetu.com** (Indian Android
-  app) — similar names with different `.com` domains.
-- Indonesian gambling results for "ekajitu" appear on some queries — unrelated.
+1. **Performance report:** Search Console → **Performance** → set date range
+   (e.g. last 3 months) → **Export** (top-right) → **Download CSV** /
+   **Download Excel** / **Google Sheets**.
+2. **Page indexing report:** **Indexing → Pages** → open the issue group
+   (e.g. “Alternate page with proper canonical tag”) → **Export** table.
+3. **URL Inspection:** inspect a URL → **Export** or take a screenshot of the
+   “Page indexing” / “Canonical” / “Crawled as” details.
+4. **Sitemaps:** **Indexing → Sitemaps** → screenshot or export the submitted
+   sitemap status.
+5. Save exports under `docs/` (or share them) with the export date. Do not
+   paste private user data; Search Console query exports are aggregate only.
 
-Recommended after go-live: publish the site, submit the sitemap, build
-authoritative profiles linking to `https://ekagajsetu.com` (LinkedIn/Facebook
-page, GitHub org, Crunchbase/local directories) with consistent
-Organization name "eKagajSetu" + alternateName "कागज सेतु", and monitor Search
-Console brand queries.
+Useful Google references for validating fixes:
+- Canonical URLs: <https://developers.google.com/search/docs/crawling-indexing/canonicalization>
+- Sitemaps hreflang: <https://developers.google.com/search/docs/specialty/international/localized-versions#sitemap>
+- FAQ / structured data: <https://developers.google.com/search/docs/appearance/structured-data>
 
-## 6. What was NOT done (needs account/DNS access)
+## 6. What was NOT done (needs account/DNS/Search Console access)
 
-- Domain registration / DNS zone creation / Workers custom domain attachment.
-- Search Console property creation, DNS TXT or HTML-tag verification, sitemap
-  submission, URL indexing request.
-- Bing Webmaster verification.
+- No Search Console property was accessed, inspected or exported during the
+  code work; the issue status is **unverified** until the owner checks GSC.
+- Search Console property verification, sitemap submission, “Validate fix” and
+  indexing requests require the owner's Google account.
+- Bing Webmaster verification requires the owner's account.
+- DNS records / custom domain / TLS attachment for `ekagajsetu.com` and
+  `www.ekagajsetu.com` are managed in Cloudflare by the account owner.
 
-These require the owner's Cloudflare DNS zone and Google account and must not
-be claimed as complete until the domain resolves and Search Console shows
-"Ownership verified".
+Do not claim that pages are indexed/ranked or that the GSC issue is resolved
+without the corresponding Search Console confirmation.

@@ -4,7 +4,7 @@
    Routes: / · /service/:slug · /auth · /app/* · /admin/* · /mobile
    (Map these 1:1 onto Next.js file-based routes later.)
    ══════════════════════════════════════════════════════════════ */
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AppProvider, useApp } from "@/arena/lib/app";
 import { Ambient, Icon, Toasts } from "@/arena/components/ui";
 import { Navbar, Footer, ScreenDock } from "@/arena/components/chrome";
@@ -35,22 +35,33 @@ function RouteFallback() {
   );
 }
 
-/* reading-progress bar */
+/* reading-progress bar — updates the DOM directly in rAF so scrolling
+   never re-renders the app shell */
 function ScrollProgress() {
-  const [p, setP] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const on = () => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
       const h = document.documentElement.scrollHeight - window.innerHeight;
-      setP(h > 0 ? (window.scrollY / h) * 100 : 0);
+      const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+      if (barRef.current) barRef.current.style.width = `${pct}%`;
     };
-    on();
+    const on = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener("scroll", on, { passive: true });
     window.addEventListener("resize", on);
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+    };
   }, []);
   return (
     <div className="fixed inset-x-0 top-0 z-[95] h-[2px] bg-transparent" aria-hidden>
-      <div className="h-full grad-fill transition-[width] duration-150 ease-out" style={{ width: `${p}%`, boxShadow: "0 0 12px var(--brand)" }} />
+      <div ref={barRef} className="h-full grad-fill transition-[width] duration-150 ease-out" style={{ width: "0%", boxShadow: "0 0 12px var(--brand)" }} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ensureApiService } from "@/lib/ensure-api-service";
+import { organizationWebsiteGraph } from "@/lib/seo/schema";
 
 /* Pre-paint theme resolution — identical to the original Arena index.html
    inline script (localStorage > prefers-color-scheme, default dark). */
@@ -53,13 +54,6 @@ export const metadata: Metadata = {
   creator: "eKagajSetu",
   publisher: "eKagajSetu",
   category: "Business & Legal Documents",
-  alternates: {
-    canonical: "/",
-    languages: {
-      "en-NP": "/",
-      "ne-NP": "/?lang=ne",
-    },
-  },
   robots: {
     index: true,
     follow: true,
@@ -123,120 +117,6 @@ export const viewport: Viewport = {
   themeColor: "#070b18",
 };
 
-/* Structured data (static, truthful, no invented ratings/reviews/articles). */
-function structuredData() {
-  const orgId = `${SITE_URL}/#organization`;
-  const siteId = `${SITE_URL}/#website`;
-  const pageId = `${SITE_URL}/#webpage`;
-  const appId = `${SITE_URL}/#software`;
-  const serviceId = `${SITE_URL}/#service`;
-  return {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": orgId,
-        name: SITE_NAME,
-        alternateName: ["कागज सेतु", "KagajSetu", "eKagaj Setu"],
-        url: SITE_URL,
-        logo: {
-          "@type": "ImageObject",
-          url: `${SITE_URL}/apple-touch-icon.png`,
-          width: 180,
-          height: 180,
-        },
-        image: `${SITE_URL}/og-image.png`,
-        description:
-          "eKagajSetu is a Nepali/English SaaS that helps individuals, companies, lawyers and professionals prepare government and legal documents in official Nepali formats.",
-        areaServed: {
-          "@type": "Country",
-          name: "Nepal",
-        },
-      },
-      {
-        "@type": "WebSite",
-        "@id": siteId,
-        url: SITE_URL,
-        name: SITE_NAME,
-        alternateName: ["कागज सेतु", "KagajSetu"],
-        description: SITE_DESCRIPTION,
-        inLanguage: ["en-NP", "ne-NP"],
-        publisher: { "@id": orgId },
-      },
-      {
-        "@type": "WebPage",
-        "@id": pageId,
-        url: SITE_URL,
-        name: SITE_TITLE,
-        description: SITE_DESCRIPTION,
-        isPartOf: { "@id": siteId },
-        about: [{ "@id": orgId }, { "@id": serviceId }],
-        inLanguage: ["en-NP", "ne-NP"],
-        primaryImageOfPage: {
-          "@type": "ImageObject",
-          url: `${SITE_URL}/og-image.png`,
-          width: 1200,
-          height: 630,
-        },
-      },
-      {
-        "@type": "BreadcrumbList",
-        "@id": `${SITE_URL}/#breadcrumb`,
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Home",
-            item: `${SITE_URL}/`,
-          },
-        ],
-      },
-      {
-        "@type": "SoftwareApplication",
-        "@id": appId,
-        name: SITE_NAME,
-        alternateName: ["कागज सेतु", "KagajSetu"],
-        url: SITE_URL,
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Any modern web browser",
-        description:
-          "Bilingual web application for drafting Nepal government and legal documents with statutory Nepali formats, Bikram Sambat dates and PDF/DOCX export.",
-        inLanguage: ["en-NP", "ne-NP"],
-        publisher: { "@id": orgId },
-        offers: {
-          "@type": "Offer",
-          price: "0",
-          priceCurrency: "NPR",
-          description:
-            "A free plan is available with one free document every day; paid plans cover additional documents and features.",
-          url: SITE_URL,
-        },
-        featureList: [
-          "Government process guides in Nepali and English",
-          "Statutory document drafts with Bikram Sambat dates",
-          "PDF and DOCX export",
-          "Document numbering per office",
-          "Secure account with optional two-factor authentication",
-        ],
-      },
-      {
-        "@type": "Service",
-        "@id": serviceId,
-        name: "Nepal government and legal document preparation",
-        serviceType: "Government and legal document drafting platform",
-        provider: { "@id": orgId },
-        areaServed: {
-          "@type": "Country",
-          name: "Nepal",
-        },
-        description:
-          "Online preparation of applications, company registration documents (MOA/AOA), name and address changes, certified copies, declarations and court documents for submission to Nepali government offices, courts, OCR, IRD and ward offices.",
-        url: SITE_URL,
-      },
-    ],
-  };
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -265,7 +145,9 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationWebsiteGraph()).replace(/</g, "\\u003c"),
+          }}
         />
         {children}
         <Toaster />

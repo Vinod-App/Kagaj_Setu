@@ -1139,13 +1139,13 @@
       "cat": "court",
       "icon": "user-check",
       "title": {
-        "en": "Power of Attorney (मुख्तियारनामा)",
-        "ne": "मुख्तियारनामा"
+        "en": "Power of Attorney (अख्तियारनामा)",
+        "ne": "अख्तियारनामा"
       },
       "office": "Court / Notary",
       "desc": {
         "en": "General or special power of attorney with clearly bounded authority, notarisation block and witness signatures.",
-        "ne": "सामान्य वा विशेष मुख्तियारनामा — स्पष्ट अधिकार क्षेत्र, नोटरी खण्ड र साक्षी हस्ताक्षरसहित।"
+        "ne": "सामान्य वा विशेष अख्तियारनामा — स्पष्ट अधिकार क्षेत्र, नोटरी खण्ड र साक्षी हस्ताक्षरसहित।"
       },
       "free": false,
       "price": 800,
@@ -1195,7 +1195,7 @@
           },
           "a": {
             "en": "For POA involving immovable property, registration at the Malpot office is compulsory; otherwise notarisation is enough.",
-            "ne": "अचल सम्पत्ति सम्बन्धी मुख्तियारनामा मालपोत कार्यालयमा दर्ता अनिवार्य छ; अन्य अवस्थामा नोटरी नै पुग्छ।"
+            "ne": "अचल सम्पत्ति सम्बन्धी अख्तियारनामा मालपोत कार्यालयमा दर्ता अनिवार्य छ; अन्य अवस्थामा नोटरी नै पुग्छ।"
           }
         }
       ]

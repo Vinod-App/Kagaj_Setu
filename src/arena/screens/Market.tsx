@@ -19,6 +19,9 @@ import { useBillingOverview } from "@/lib/api/phase6-hooks";
 import { useAuthStore } from "@/lib/api/auth-store";
 import { Accordion, Badge, Btn, Card, Icon, Meter, Reveal, SectionHead, inputCls } from "@/arena/components/ui";
 
+/* ── Bottom CTA Watch Demo video link ───────────────────────── */
+const WATCH_DEMO_URL = "https://www.facebook.com/share/v/1EJc9EDzBX/";
+
 /* ── Pricing ──────────────────────────────────────────────────
    Three-plan model: Free (1 doc/day) · Daily (NPR 1,000, 5 docs)
    · Monthly (NPR 14,000, 150 docs). Weekly / yearly tiers were
@@ -860,7 +863,7 @@ export function FaqCta() {
                   </p>
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                     <Btn size="lg" variant="primary" iconRight="arrow" className="sheen" onClick={() => navigate(loggedIn ? "/app/wizard" : "/auth?mode=register")}>{t("hero.cta1")}</Btn>
-                    <Btn size="lg" variant="outline" icon="play" onClick={() => navigate("/mobile")}>{t("hero.cta2")}</Btn>
+                    <Btn size="lg" variant="outline" icon="play" onClick={() => window.open(WATCH_DEMO_URL, "_blank", "noopener,noreferrer")}>{t("hero.cta2")}</Btn>
                   </div>
                   <p className="mt-6 text-[11.5px] text-[var(--ks-muted)]">
                     {p("१२,४८० कम्पनी · ७७ जिल्ला · नेपालमै डाटा भण्डारण", "12,480 companies · 77 districts · data stored in Nepal")}

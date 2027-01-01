@@ -62,6 +62,9 @@ import PublicToPrivate from "@/arena/screens/PublicToPrivate";
 import PrivateToPublic from "@/arena/screens/PrivateToPublic";
 import ForeignCompanyBranchLiaison from "@/arena/screens/ForeignCompanyBranchLiaison";
 import CompanyMerger from "@/arena/screens/CompanyMerger";
+import NonProfitCompany, { getNpcConfig } from "@/arena/screens/NonProfitCompany";
+import PublicCompanyMoaAoa from "@/arena/screens/PublicCompanyMoaAoa";
+import FdiProjectProposalNepal from "@/arena/screens/FdiProjectProposalNepal";
 
 /* ── Bikram Sambat helpers ──────────────────────────────────── */
 const BS_YEARS = [2081, 2082, 2083, 2084, 2085];
@@ -171,6 +174,22 @@ const SETUP_MODES = [
     note: {
       ne: "बहु कम्पनी छानियो — यही ढाँचासँग जोडिएको पूरा फारम खुल्छ: कम्पनीको परिचय, ठेगाना र पूँजी विवरणपछि संस्थापक / शेयरधनी तालिका, साक्षी र संचालक विवरण।",
       en: "Multiple companies selected — opens the full form linked to this choice: after the identity, address and capital details, the founders / shareholders table, witnesses and directors.",
+    },
+    linked: true,
+  },
+  {
+    id: "non_profit",
+    icon: "handshake",
+    title: { ne: "मुनाफा वितरण नगर्ने कम्पनी", en: "Non Profit Company" },
+    sub: { ne: "दफा १६६ — प्रबन्धपत्र, नियमावली र निवेदन", en: "Section 166 — MOA, AOA & Application" },
+    points: [
+      { ne: "प्रबन्धपत्र (दफा १८(६)) — दफा १–१७", en: "MOA (Sec. 18(6)) — Sections 1–17" },
+      { ne: "नियमावली (दफा २०(४)) — नियम १–३९", en: "AOA (Sec. 20(4)) — Rules 1–39" },
+      { ne: "संस्थापना निवेदन (दफा ४(१)) र ५ संस्थापक", en: "Application (Sec. 4(1)) & 5 founders" },
+    ],
+    note: {
+      ne: "मुनाफा वितरण नगर्ने कम्पनी छानियो — 'अर्को' क्लिक गर्दा प्रबन्धपत्र, नियमावली र निवेदन सहितको समर्पित चरणबद्ध विजार्ड खुल्छ।",
+      en: "Non Profit Company selected — clicking Next opens the dedicated step-wise wizard for MOA, AOA and Incorporation Application.",
     },
     linked: true,
   },
@@ -1241,7 +1260,15 @@ function FiscalYearPicker({ f, data, onChange, error }: {
 export default function Wizard() {
   const { route, p, lang, toast, navigate } = useApp();
   const authUser = useAuthStore((s) => s.user);
-  const { services } = useServices();
+  const { services: rawServices } = useServices();
+  const services = useMemo(() => {
+    const extras = SERVICES.filter(
+      (x) =>
+        (x.slug === "fdi-project-proposal-nepal" || x.slug === "public-company-moa-aoa") &&
+        !rawServices.some((s) => s.slug === x.slug)
+    );
+    return extras.length ? [...rawServices, ...extras] : rawServices;
+  }, [rawServices]);
   const { companies } = { companies: useMyCompanies().data ?? [] };
   const { data: templates } = useTemplates("approved");
 
@@ -1258,6 +1285,7 @@ export default function Wizard() {
 
   /* doc state */
   const [docId, setDocId] = useState<string | null>(resumeDocId);
+  const [nonProfitOpen, setNonProfitOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [histOpen, setHistOpen] = useState(false);
@@ -2018,6 +2046,10 @@ export default function Wizard() {
        the rest of the wizard renders */
     if (hasSetup && step === 1) {
       const mode = asString(data.entity_mode);
+      if (mode === "non_profit") {
+        setNonProfitOpen(true);
+        return;
+      }
       if (mode !== "single" && mode !== "multiple") {
         setShowErrors(true);
         toast(p("पहिले एकल वा बहु कम्पनी मध्ये छान्नुहोस्", "Choose single or multiple companies first"), "warn");
@@ -2516,6 +2548,28 @@ export default function Wizard() {
   if (initialSlug === "company-merger" || svc?.slug === "company-merger") {
     const mergerMode = route.query.get("mode") === "view" ? "view" : "edit";
     return <CompanyMerger onExit={exitToAllServices} initialDocId={resumeDocId} initialMode={mergerMode} />;
+  }
+
+  if (initialSlug === "public-company-moa-aoa" || svc?.slug === "public-company-moa-aoa") {
+    const pcMode = route.query.get("mode") === "view" ? "view" : "edit";
+    return <PublicCompanyMoaAoa onExit={exitToAllServices} initialDocId={resumeDocId} initialMode={pcMode} />;
+  }
+
+  if (initialSlug === "fdi-project-proposal-nepal" || svc?.slug === "fdi-project-proposal-nepal") {
+    const fdiMode = route.query.get("mode") === "view" ? "view" : "edit";
+    return <FdiProjectProposalNepal onExit={exitToAllServices} initialDocId={resumeDocId} initialMode={fdiMode} />;
+  }
+
+  if ((initialSlug === "company-registration" && route.query.get("mode") === "non-profit") || nonProfitOpen) {
+    return (
+      <NonProfitCompany
+        onExit={() => {
+          setNonProfitOpen(false);
+          exitToAllServices();
+        }}
+        initialDocId={resumeDocId}
+      />
+    );
   }
 
   if (svc?.slug === "company-cancellation") {
@@ -3097,72 +3151,81 @@ export default function Wizard() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {SETUP_MODES.map((m) => {
-                  const on = asString(data.entity_mode) === m.id;
-                  return (
-                    <button key={m.id} type="button" onClick={() => setAndDirty("entity_mode", m.id)}
-                      aria-pressed={on}
-                      className={cn("group relative flex min-h-[220px] flex-col gap-3 rounded-2xl border p-4 text-left transition-all duration-300",
-                        on
-                          ? "border-[color-mix(in_srgb,var(--brand)_55%,transparent)] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)] shadow-[0_18px_38px_-22px_var(--shadow-a)]"
-                          : "border-[var(--line)] bg-[var(--panel)] hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]")}>
-                      {"linked" in m && m.linked && (
-                        <span className="absolute right-3 top-3">
-                          <Badge tone="brand">{p("जोडिएको ढाँचा", "Linked form")}</Badge>
-                        </span>
-                      )}
-                      <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300",
-                        on ? "grad-fill text-white" : "bg-[color-mix(in_srgb,var(--brand)_10%,transparent)] text-[var(--brand-fg)]")}>
-                        <Icon n={m.icon} className="h-5 w-5" />
-                      </span>
-                      <span>
-                        <span className="block font-display text-[14.5px] font-extrabold text-[var(--ink)]">{lang === "ne" ? m.title.ne : m.title.en}</span>
-                        <span className="mt-0.5 block text-[11.5px] font-semibold text-[var(--ks-muted)]">{lang === "ne" ? m.sub.ne : m.sub.en}</span>
-                      </span>
-                      <ul className="space-y-1.5">
-                        {m.points.map((pt) => (
-                          <li key={pt.en} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
-                            <Icon n="check" className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", on ? "text-[var(--success-fg)]" : "text-[var(--ks-muted)]")} sw={2.6} />
-                            {lang === "ne" ? pt.ne : pt.en}
-                          </li>
-                        ))}
-                      </ul>
-                      <span className={cn("mt-auto flex items-center gap-2 rounded-xl border px-3 py-2 text-[11.5px] font-bold transition-all duration-300",
-                        on ? "grad-fill border-transparent text-white" : "border-[var(--line)] bg-[var(--bg)] text-[var(--ks-muted)] group-hover:text-[var(--ink)]")}>
-                        <span className={cn("flex h-4 w-4 items-center justify-center rounded-full border",
-                          on ? "border-white/70 bg-white/20" : "border-[var(--line-strong)]")}>
-                          {on && <Icon n="check" className="h-2.5 w-2.5" sw={3.4} />}
-                        </span>
-                        {on ? p("छानियो — अर्को चरणमा जानुहोस्", "Selected — continue to the next step") : p("यो छान्नुहोस्", "Choose this")}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {(() => {
+                const visibleModes = SETUP_MODES.filter((m) => m.id !== "non_profit" || getNpcConfig().enabled);
+                const selectedMode = asString(data.entity_mode);
+                const isSelectedValid = visibleModes.some((x) => x.id === selectedMode);
+                return (
+                  <>
+                    <div className={cn("grid gap-4", visibleModes.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+                      {visibleModes.map((m) => {
+                        const on = selectedMode === m.id;
+                        return (
+                          <button key={m.id} type="button" onClick={() => setAndDirty("entity_mode", m.id)}
+                            aria-pressed={on}
+                            className={cn("group relative flex min-h-[220px] flex-col gap-3 rounded-2xl border p-4 text-left transition-all duration-300",
+                              on
+                                ? "border-[color-mix(in_srgb,var(--brand)_55%,transparent)] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)] shadow-[0_18px_38px_-22px_var(--shadow-a)]"
+                                : "border-[var(--line)] bg-[var(--panel)] hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--brand)_30%,var(--line))]")}>
+                            {"linked" in m && m.linked && (
+                              <span className="absolute right-3 top-3">
+                                <Badge tone="brand">{p("जोडिएको ढाँचा", "Linked form")}</Badge>
+                              </span>
+                            )}
+                            <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-300",
+                              on ? "grad-fill text-white" : "bg-[color-mix(in_srgb,var(--brand)_10%,transparent)] text-[var(--brand-fg)]")}>
+                              <Icon n={m.icon} className="h-5 w-5" />
+                            </span>
+                            <span>
+                              <span className="block font-display text-[14.5px] font-extrabold text-[var(--ink)]">{lang === "ne" ? m.title.ne : m.title.en}</span>
+                              <span className="mt-0.5 block text-[11.5px] font-semibold text-[var(--ks-muted)]">{lang === "ne" ? m.sub.ne : m.sub.en}</span>
+                            </span>
+                            <ul className="space-y-1.5">
+                              {m.points.map((pt) => (
+                                <li key={pt.en} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
+                                  <Icon n="check" className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", on ? "text-[var(--success-fg)]" : "text-[var(--ks-muted)]")} sw={2.6} />
+                                  {lang === "ne" ? pt.ne : pt.en}
+                                </li>
+                              ))}
+                            </ul>
+                            <span className={cn("mt-auto flex items-center gap-2 rounded-xl border px-3 py-2 text-[11.5px] font-bold transition-all duration-300",
+                              on ? "grad-fill border-transparent text-white" : "border-[var(--line)] bg-[var(--bg)] text-[var(--ks-muted)] group-hover:text-[var(--ink)]")}>
+                              <span className={cn("flex h-4 w-4 items-center justify-center rounded-full border",
+                                on ? "border-white/70 bg-white/20" : "border-[var(--line-strong)]")}>
+                                {on && <Icon n="check" className="h-2.5 w-2.5" sw={3.4} />}
+                              </span>
+                              {on ? p("छानियो — अर्को चरणमा जानुहोस्", "Selected — continue to the next step") : p("यो छान्नुहोस्", "Choose this")}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-              {(asString(data.entity_mode) === "single" || asString(data.entity_mode) === "multiple") && (
-                <div className={cn("rounded-xl border p-3 anim-fade",
-                  asString(data.entity_mode) === "single"
-                    ? "border-[color-mix(in_srgb,var(--brand)_30%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_7%,transparent)]"
-                    : "border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_7%,transparent)]")}>
-                  {(() => {
-                    const m = SETUP_MODES.find((x) => x.id === asString(data.entity_mode))!;
-                    return (
-                      <p className="flex items-start gap-2 text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
-                        <Icon n={asString(data.entity_mode) === "single" ? "building" : "layers"} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-fg)]" />
-                        {lang === "ne" ? m.note.ne : m.note.en}
+                    {isSelectedValid && (
+                      <div className={cn("rounded-xl border p-3 anim-fade",
+                        selectedMode === "single"
+                          ? "border-[color-mix(in_srgb,var(--brand)_30%,var(--line))] bg-[color-mix(in_srgb,var(--brand)_7%,transparent)]"
+                          : "border-[color-mix(in_srgb,var(--success)_30%,var(--line))] bg-[color-mix(in_srgb,var(--success)_7%,transparent)]")}>
+                        {(() => {
+                          const m = visibleModes.find((x) => x.id === selectedMode)!;
+                          return (
+                            <p className="flex items-start gap-2 text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
+                              <Icon n={m.icon} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--brand-fg)]" />
+                              {lang === "ne" ? m.note.ne : m.note.en}
+                            </p>
+                          );
+                        })()}
+                      </div>
+                    )}
+
+                    {showErrors && !isSelectedValid && (
+                      <p className="rounded-xl border border-[color-mix(in_srgb,var(--crimson)_40%,transparent)] bg-[color-mix(in_srgb,var(--crimson)_8%,transparent)] px-3 py-2 text-[11.5px] font-bold text-[var(--crimson-fg)]">
+                        {p("अघि बढ्न पहिले एकल, बहु वा मुनाफा वितरण नगर्ने कम्पनी छान्नुहोस्।", "Pick single, multiple, or non-profit company to continue.")}
                       </p>
-                    );
-                  })()}
-                </div>
-              )}
-
-              {showErrors && asString(data.entity_mode) !== "single" && asString(data.entity_mode) !== "multiple" && (
-                <p className="rounded-xl border border-[color-mix(in_srgb,var(--crimson)_40%,transparent)] bg-[color-mix(in_srgb,var(--crimson)_8%,transparent)] px-3 py-2 text-[11.5px] font-bold text-[var(--crimson-fg)]">
-                  {p("अघि बढ्न पहिले एकल वा बहु कम्पनी छान्नुहोस्।", "Pick single or multiple companies to continue.")}
-                </p>
-              )}
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
 

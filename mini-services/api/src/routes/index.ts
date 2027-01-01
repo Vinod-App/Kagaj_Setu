@@ -48,6 +48,9 @@ import publicToPrivateRoutes from './public-to-private';
 import privateToPublicRoutes from './private-to-public';
 import foreignCompanyBranchLiaisonRoutes from './foreign-company-branch-liaison';
 import companyMergerRoutes from './company-merger';
+import nonProfitCompanyRoutes from './non-profit-company';
+import publicCompanyMoaAoaRoutes from './public-company-moa-aoa';
+import fdiProjectProposalRoutes from './fdi-project-proposal';
 
 export const API_MODULES = [
   'health',
@@ -130,5 +133,8 @@ api.route('/public-to-private', publicToPrivateRoutes);
 api.route('/private-to-public', privateToPublicRoutes);
 api.route('/foreign-company-branch-liaison', foreignCompanyBranchLiaisonRoutes);
 api.route('/company-merger', companyMergerRoutes);
+api.route('/non-profit-company', nonProfitCompanyRoutes);
+api.route('/public-company-moa-aoa', publicCompanyMoaAoaRoutes);
+api.route('/fdi-project-proposal', fdiProjectProposalRoutes);
 
 export default api;
