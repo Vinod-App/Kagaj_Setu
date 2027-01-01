@@ -6,51 +6,68 @@
  * mini-service on port 3001. Every failure is soft: callers fall back
  * to the bundled content dictionary.
  */
-export async function fetchPublicApi<T>(
-  path: string,
-  timeoutMs = 4000,
-): Promise<T | null> {
+interface ApiBinding {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+}
+
+interface ApiAttempt<T> {
+  value: T | null;
+  hadBinding: boolean;
+}
+
+async function attemptFetch<T>(path: string, timeoutMs: number): Promise<ApiAttempt<T>> {
+  let hadBinding = false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    let hadBinding = false;
+    let api: ApiBinding | undefined;
     try {
       const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-      const env = getCloudflareContext().env as unknown as {
-        API?: {
-          fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-        };
-      };
-      const api = env.API;
-      if (api && typeof api.fetch === "function") {
-        hadBinding = true;
-        const res = await api.fetch(
-          new Request(`https://ekagajsetu.com${path}`, {
-            headers: { Accept: "application/json" },
-          }),
-          { signal: controller.signal },
-        );
-        if (res.ok) return (await res.json()) as T;
-        return null;
-      }
+      const env = getCloudflareContext().env as unknown as { API?: ApiBinding };
+      api = env.API;
     } catch {
       /* Not running in a Cloudflare request context (local dev/build). */
     }
 
-    if (!hadBinding) {
-      const res = await fetch(`http://127.0.0.1:3001${path}`, {
-        headers: { Accept: "application/json" },
-        signal: controller.signal,
-        cache: "no-store",
-      });
-      if (res.ok) return (await res.json()) as T;
+    if (api && typeof api.fetch === "function") {
+      hadBinding = true;
+      const res = await api.fetch(
+        new Request(`https://ekagajsetu.com${path}`, {
+          headers: { Accept: "application/json" },
+        }),
+        { signal: controller.signal },
+      );
+      if (res.ok) return { value: (await res.json()) as T, hadBinding: true };
+      return { value: null, hadBinding: true };
     }
+
+    const res = await fetch(`http://127.0.0.1:3001${path}`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (res.ok) return { value: (await res.json()) as T, hadBinding };
   } catch {
-    /* API temporarily unreachable — fall back to static content. */
+    /* Transient binding/network/timeout failure — retried by caller. */
   } finally {
     clearTimeout(timer);
   }
 
-  return null;
+  return { value: null, hadBinding };
+}
+
+export async function fetchPublicApi<T>(
+  path: string,
+  timeoutMs = 4000,
+): Promise<T | null> {
+  /* A cold API Worker isolate or a dropped binding request can fail
+     transiently. One retry prevents a sitemap/landing page from
+     silently dropping live services and falling back to the bundled
+     catalogue. Two failed attempts still fail soft. */
+  const first = await attemptFetch<T>(path, timeoutMs);
+  if (first.value !== null) return first.value;
+
+  const retry = await attemptFetch<T>(path, Math.min(timeoutMs, 2500));
+  return retry.value;
 }
