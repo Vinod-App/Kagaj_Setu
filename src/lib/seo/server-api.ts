@@ -8,7 +8,7 @@
  */
 export async function fetchPublicApi<T>(
   path: string,
-  timeoutMs = 1800,
+  timeoutMs = 4000,
 ): Promise<T | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
