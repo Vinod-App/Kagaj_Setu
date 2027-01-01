@@ -183,8 +183,8 @@ export function Badge({ children, tone = "brand", className }: { children: React
 }
 
 /* ── Section heading ────────────────────────────────────────── */
-export function SectionHead({ eyebrow, title, sub, align = "left", className }: {
-  eyebrow?: string; title: ReactNode; sub?: ReactNode; align?: "left" | "center"; className?: string;
+export function SectionHead({ eyebrow, title, sub, align = "left", className, as: Heading = "h2" }: {
+  eyebrow?: string; title: ReactNode; sub?: ReactNode; align?: "left" | "center"; className?: string; as?: "h1" | "h2";
 }) {
   return (
     <div className={cn("max-w-3xl", align === "center" && "mx-auto text-center", className)}>
@@ -197,7 +197,7 @@ export function SectionHead({ eyebrow, title, sub, align = "left", className }: 
         </Reveal>
       )}
       <Reveal d={60}>
-        <h2 className="text-[clamp(1.75rem,4vw,2.75rem)] font-extrabold leading-[1.08] text-[var(--ink)]">{title}</h2>
+        <Heading className="text-[clamp(1.75rem,4vw,2.75rem)] font-extrabold leading-[1.08] text-[var(--ink)]">{title}</Heading>
       </Reveal>
       {sub && <Reveal d={120}><p className="mt-4 text-[15px] leading-relaxed text-[var(--ks-muted)]">{sub}</p></Reveal>}
     </div>

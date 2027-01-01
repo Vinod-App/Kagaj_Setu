@@ -176,8 +176,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("ks-lang", lang);
     document.documentElement.lang = lang === "ne" ? "ne" : "en";
   }, [lang]);
-  const setLang = useCallback((l: Lang) => setLangState(l), []);
-  const toggleLang = useCallback(() => setLangState((p) => (p === "en" ? "ne" : "en")), []);
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    if (typeof window === "undefined") return;
+    /* On public clean-path pages the language is part of the canonical
+       URL contract (?lang=ne / clean English). Reflect the switch in the
+       address bar with a real navigation so server-rendered metadata,
+       canonical and hreflang stay in sync with the visible language. */
+    const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+    const isPublicPath =
+      pathname === "/" ||
+      pathname.startsWith("/service/") ||
+      pathname.startsWith("/page/");
+    if (!isPublicPath || window.location.hash) return;
+    const url = new URL(window.location.href);
+    const current = url.searchParams.get("lang");
+    if (l === "ne") {
+      if (current === "ne") return;
+      url.searchParams.set("lang", "ne");
+    } else {
+      if (!current) return;
+      url.searchParams.delete("lang");
+    }
+    const qs = url.searchParams.toString();
+    window.location.assign(`${url.pathname}${qs ? `?${qs}` : ""}`);
+  }, []);
+  const toggleLang = useCallback(
+    () => setLang(lang === "en" ? "ne" : "en"),
+    [lang, setLang],
+  );
   const t = useCallback((k: DictKey) => DICT[k][lang === "ne" ? 1 : 0], [lang]);
   /* Bilingual picker. The codebase convention (1300+ call sites) is
      p(nepali, english) — Nepali first. Phase 8: the implementation now
@@ -242,7 +269,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
        screens (auth, dashboard, admin) stay on the hash router. */
     if (isPublic) {
       const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
-      if (cleanPath === currentPath && !window.location.hash) {
+      const targetSearch = target.includes("?") ? target.slice(target.indexOf("?") + 1) : "";
+      const currentSearch = window.location.search.replace(/^\?/, "");
+      if (cleanPath === currentPath && targetSearch === currentSearch && !window.location.hash) {
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
