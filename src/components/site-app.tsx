@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 /* Client mount of the hash-routed eKagajSetu SPA. Shared by the
    root page and the public path routes (/service/[slug], /page/[slug])
@@ -23,11 +23,17 @@ const EKagajSetuApp = dynamic(() => import("@/components/kagaz-app"), {
   ),
 });
 
+const subscribeHydration = () => () => {};
+const getClientHydrated = () => true;
+const getServerHydrated = () => false;
+
 export default function SiteApp({ fallback }: { fallback?: ReactNode }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  if (!mounted && fallback) return <>{fallback}</>;
+  /* false on the server + during hydration, true once hydrated. */
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    getClientHydrated,
+    getServerHydrated,
+  );
+  if (!hydrated && fallback) return <>{fallback}</>;
   return <EKagajSetuApp />;
 }

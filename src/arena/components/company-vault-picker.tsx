@@ -73,7 +73,9 @@ export function CompanyVaultPicker({
 
   /* keep the latest callback without re-firing the fill effect */
   const fillRef = useRef(onFill);
-  fillRef.current = onFill;
+  useEffect(() => {
+    fillRef.current = onFill;
+  }, [onFill]);
 
   useEffect(() => {
     if (!profile) return;
