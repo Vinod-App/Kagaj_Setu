@@ -40,6 +40,11 @@ import {
   type SavedFdiDoc,
 } from "@/arena/screens/FdiProjectProposalNepal";
 import {
+  listSavedEmploymentDocs,
+  deleteSavedEmploymentDoc,
+  type SavedEmploymentDoc,
+} from "@/arena/screens/EmploymentContract";
+import {
   BESPOKE_SERVICE_META,
   BESPOKE_SERVICE_SLUGS,
   isBespokeServiceSlug,
@@ -928,10 +933,13 @@ function DocumentsPage() {
   const [fdiDocs, setFdiDocs] = useState<SavedFdiDoc[]>(() => listSavedFdiDocs());
   const [confirmFdiDel, setConfirmFdiDel] = useState<SavedFdiDoc | null>(null);
   const fdiEnabled = getFdiConfig().enabled;
+  const [empDocs, setEmpDocs] = useState<SavedEmploymentDoc[]>(() => listSavedEmploymentDocs());
+  const [confirmEmpDel, setConfirmEmpDel] = useState<SavedEmploymentDoc | null>(null);
   useEffect(() => {
     setMergerDocs(listSavedMergerDocs());
     setPublicCoDocs(listSavedPublicCompanyDocs());
     setFdiDocs(listSavedFdiDocs());
+    setEmpDocs(listSavedEmploymentDocs());
   }, [tab, q]);
 
   return (
@@ -997,6 +1005,52 @@ function DocumentsPage() {
               </tr>
             ) : null
           )}
+          {empDocs
+            .filter((ed) => {
+              const statusOk = tab === "all" || (tab === "generated" ? ed.status === "generated" : ed.status === tab);
+              const text = `${ed.title} ${ed.company_name_np} ${ed.employee_name}`.toLowerCase();
+              return statusOk && (!q || text.includes(q.toLowerCase()));
+            })
+            .map((ed) => (
+              <tr
+                key={ed.id}
+                onClick={() => navigate(`/app/wizard?svc=employment-contract&doc=${ed.id}&mode=view`)}
+                className="cursor-pointer border-b border-[var(--line)] transition-colors hover:bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
+              >
+                <td className="px-4 py-3.5">
+                  <p className="text-[12.5px] font-semibold text-[var(--ink)]">{ed.title}</p>
+                  <p className="font-mono text-[10px] text-[var(--ks-muted)]">employment-contract · Kalimati .docx</p>
+                </td>
+                <td className="px-4 py-3.5 text-[12px] text-[var(--ks-muted)]">{ed.company_name_np}</td>
+                <td className="px-4 py-3.5">
+                  <Badge tone={tone[ed.status] ?? "muted"}>
+                    {lang === "ne" ? (statusNe[ed.status] ?? ed.status) : ed.status}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3.5 text-[11.5px] text-[var(--ks-muted)]">
+                  {new Date(ed.updated_at).toLocaleDateString(lang === "ne" ? "ne-NP" : "en-GB")}
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button onClick={() => navigate(`/app/wizard?svc=employment-contract&doc=${ed.id}&mode=view`)} title={p("हेर्नुहोस्", "View")}
+                      className={DOC_ACTION_BTN} aria-label="view-employment">
+                      <Icon n="eye" className="h-3.5 w-3.5" />
+                      {p("हेर्नुहोस्", "View")}
+                    </button>
+                    <button onClick={() => navigate(`/app/wizard?svc=employment-contract&doc=${ed.id}&mode=edit`)} title={p("सम्पादन", "Edit")}
+                      className={DOC_ACTION_BTN} aria-label="edit-employment">
+                      <Icon n="pen" className="h-3.5 w-3.5" />
+                      {p("सम्पादन", "Edit")}
+                    </button>
+                    <button onClick={() => setConfirmEmpDel(ed)} title={p("मेटाउनुहोस्", "Delete")}
+                      className={DOC_DANGER_BTN} aria-label="delete-employment">
+                      <Icon n="trash" className="h-3.5 w-3.5" />
+                      {p("मेटाउनुहोस्", "Delete")}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
           {fdiEnabled && (
             <tr
               onClick={() => navigate("/app/wizard?svc=fdi-project-proposal-nepal")}
@@ -1373,6 +1427,39 @@ function DocumentsPage() {
                   deleteSavedFdiDoc(confirmFdiDel.id);
                   setFdiDocs(listSavedFdiDocs());
                   setConfirmFdiDel(null);
+                  toast(p("कागजात मेटियो", "Document deleted"), "ok");
+                }}
+              >
+                {p("मेटाउनुहोस्", "Delete")}
+              </Btn>
+            </div>
+          </Card>
+        </div>
+      )}
+      {confirmEmpDel && (
+        <div className="fixed inset-0 z-[96] flex items-center justify-center p-4">
+          <div className="absolute inset-0 cursor-pointer bg-black/60 backdrop-blur-sm anim-fade" onClick={() => setConfirmEmpDel(null)} />
+          <Card className="relative w-full max-w-md p-6 anim-sheet">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-[16px] font-extrabold text-[var(--ink)]">{p("रोजगार सम्झौता मेटाउने?", "Delete Employment Service Contract?")}</p>
+                <p className="mt-1 text-[12px] text-[var(--ks-muted)]">{p("यो फिर्ता गर्न सकिँदैन।", "This cannot be undone.")}</p>
+              </div>
+              <button onClick={() => setConfirmEmpDel(null)} className="rounded-full border border-[var(--line)] p-1.5 text-[var(--ks-muted)]" aria-label={p("बन्द", "Close")}><Icon n="close" className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
+              <p className="text-[13px] font-semibold text-[var(--ink)]">{confirmEmpDel.title}</p>
+              <p className="mt-1 text-[11px] text-[var(--ks-muted)]">{confirmEmpDel.company_name_np}</p>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => setConfirmEmpDel(null)}>{p("रद्द", "Cancel")}</Btn>
+              <Btn
+                variant="crimson"
+                icon="trash"
+                onClick={() => {
+                  deleteSavedEmploymentDoc(confirmEmpDel.id);
+                  setEmpDocs(listSavedEmploymentDocs());
+                  setConfirmEmpDel(null);
                   toast(p("कागजात मेटियो", "Document deleted"), "ok");
                 }}
               >

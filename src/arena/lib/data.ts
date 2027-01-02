@@ -334,13 +334,30 @@ export const SERVICES: Service[] = [
   {
     slug: "employment-contract",
     cat: "contract", icon: "briefcase",
-    title: bi("Employment Contract", "रोजगार सम्झौता"),
+    title: bi("Employment Service Contract", "रोजगारी तथा सेवा शर्त सम्बन्धी सम्झौतापत्र"),
     office: "Labour Office",
-    desc: bi("Labour Act 2074 compliant appointment letter — probation, working hours, leave, gratuity and termination clauses.", "श्रम ऐन २०७४ अनुसारको नियुक्ति पत्र — परीक्षणकाल, कार्यसमय, बिदा, उपदान र समाप्ति सम्बन्धी व्यवस्था।"),
+    desc: bi(
+      "Labor Act 2074 & Labor Rules 2075 compliant Employment Service Contract in Nepali Unicode (Kalimati, Navy #1E3A8A, A4) with parties table, Clauses 1–12, signatures & witnesses.",
+      "श्रम ऐन, २०७४ तथा श्रम नियमावली, २०७५ बमोजिम Kalimati युनिकोड (Navy #1E3A8A, A4) ढाँचामा पक्षहरूको विवरण, दफा १–१२, हस्ताक्षर र साक्षी तालिका सहितको रोजगारी तथा सेवा शर्त सम्बन्धी सम्झौतापत्र।"
+    ),
     free: false, price: 700, mins: 7, docs: 5460,
-    requirements: [bi("Role, grade & salary", "पद, तह र पारिश्रमिक"), bi("Probation period", "परीक्षणकाल"), bi("Working hours & leave", "कार्यसमय र बिदा"), bi("Social Security Fund (SSF) enrolment", "योगदानमा आधारित सामाजिक सुरक्षा कोष")],
-    steps: [bi("Pick employment type", "रोजगारीको प्रकार छान्नुहोस्"), bi("Enter salary & benefits", "पारिश्रमिक र सुविधा राख्नुहोस्"), bi("Clause library auto-inserts statutory minimums", "ऐनले तोकेका न्यूनतम व्यवस्था स्वतः थपिन्छ"), bi("Send for e-signature", "इ-हस्ताक्षरका लागि पठाउनुहोस्")],
-    faq: [{ q: bi("What is minimum wage for 2082/83?", "२०८२/८३ को न्यूनतम पारिश्रमिक कति?"), a: bi("Rs 17,300 per month as per the Labour Ministry notification — the contract blocks any lower figure.", "श्रम मन्त्रालयको सूचना अनुसार मासिक रु. १७,३०० — सम्झौतामा यसभन्दा कम राख्न मिल्दैन।") }],
+    purpose: bi(
+      "Draft an official Nepali Employment Service Contract under the Labor Act, 2074 and Labor Rules, 2075 covering role, probation, working hours, salary, leave, confidentiality, conflict of interest, discipline, notice period and dispute resolution.",
+      "श्रम ऐन, २०७४ तथा श्रम नियमावली, २०७५ बमोजिम पद, परीक्षणकाल, कामको समय, पारिश्रमिक, बिदा, गोपनीयता, अनुशासन, पूर्व सूचना र विवाद समाधान समेटिएको आधिकारिक रोजगार सम्झौतापत्र तयार गर्न।"
+    ),
+    requirements: [
+      bi("Contract date, place & employer company details (पहिलो पक्ष)", "सम्झौता मिति, स्थान र रोजगारदाता कम्पनी विवरण (पहिलो पक्ष)"),
+      bi("Employee identity, citizenship, address & contact (दोस्रो पक्ष)", "कर्मचारीको परिचय, नागरिकता, ठेगाना र सम्पर्क विवरण (दोस्रो पक्ष)"),
+      bi("Department, job title, employment type, start date, probation & working hours", "विभाग, पद, रोजगारी प्रकृति, नियुक्ति मिति, परीक्षणकाल र कामको समय"),
+      bi("Basic salary, allowances, gross salary, pay day, notice days & 2 witnesses", "आधारभूत तलब, भत्ता, जम्मा पारिश्रमिक, भुक्तानी दिन, सूचना अवधि र २ साक्षी"),
+    ],
+    steps: [
+      bi("Enter contract metadata & employer details", "सम्झौता मिति र रोजगारदाता विवरण भर्नुहोस्"),
+      bi("Enter employee personal & citizenship details", "कर्मचारीको व्यक्तिगत र नागरिकता विवरण भर्नुहोस्"),
+      bi("Set role, tenure, working hours & duties", "पद, कार्यसमय र कर्तव्य विवरण भर्नुहोस्"),
+      bi("Configure salary, notice period & witnesses and download .docx", "पारिश्रमिक, सूचना अवधि र साक्षी विवरण पूरा गरी .docx डाउनलोड गर्नुहोस्"),
+    ],
+    faq: [{ q: bi("What legal framework does this contract follow?", "यो सम्झौता कुन कानून बमोजिम तयार गरिएको छ?"), a: bi("Labor Act, 2074 (श्रम ऐन, २०७४) and Labor Rules, 2075 (श्रम नियमावली, २०७५) — Clauses 1–12 formatted in Kalimati Unicode (Navy #1E3A8A).", "श्रम ऐन, २०७४ तथा श्रम नियमावली, २०७५ बमोजिम — दफा १–१२ सहित Kalimati युनिकोड (Navy #1E3A8A) ढाँचामा।") }],
   },
   {
     slug: "labour-audit",

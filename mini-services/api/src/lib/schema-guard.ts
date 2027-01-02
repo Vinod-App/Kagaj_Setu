@@ -142,6 +142,32 @@ async function applySecuritySchema(db: D1Database): Promise<void> {
        canonical title lives in seed-data.json for future seeds. */
   }
 
+  /* One-off default content fix (idempotent) mirroring migration
+     0023: rename the employment-contract card to "Employment Service
+     Contract". Only the original seeded title is matched, so an
+     admin-edited title is never overwritten. */
+  try {
+    const oldTitle = JSON.stringify({
+      en: 'Employment Contract',
+      ne: 'रोजगार सम्झौता'
+    });
+    const newTitle = JSON.stringify({
+      en: 'Employment Service Contract',
+      ne: 'रोजगार सम्झौता'
+    });
+    await db
+      .prepare(
+        `UPDATE services
+            SET title_json = ?, updated_at = ?
+          WHERE slug = 'employment-contract' AND title_json = ?`
+      )
+      .bind(newTitle, new Date().toISOString(), oldTitle)
+      .run();
+  } catch {
+    /* services table absent (early bootstrap) or read-only — the
+       canonical title lives in seed-data.json for future seeds. */
+  }
+
   /* Ensure the 4 bespoke service cards exist in D1 (INSERT OR IGNORE,
      never overwrites admin edits) so they appear on the Public Portal,
      Visitor Dashboard, and Admin Console on Cloudflare Workers too. */

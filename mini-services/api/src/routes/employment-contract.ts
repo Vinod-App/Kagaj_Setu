@@ -1,117 +1,99 @@
 /* ═══════════════════════════════════════════════════════════════
-   Employment Contract (रोजगार सम्झौता) — visitor-driven generator.
-
-   POST /employment-contract/generate
-     Accepts the visitor's form payload — the company / letterhead /
-     contract metadata, the employee's personal, identification,
-     bank & emergency (Joining KYC) details, the role / terms /
-     compensation / schedule & witnesses and the confirmation /
-     relieving details — then renders the official 4-page
-     Employment Contract suite in Kalimati Unicode font and streams
-     the .docx straight back as a downloadable file:
-
-       1. नियुक्ति पत्र (Appointment Letter)
-       2. रोजगार करारनामा (Employment Contract) — नेपालको श्रम ऐन,
-          २०७४ को दफा ११ तथा श्रम नियमावली, २०७५ बमोजिम
-       3. कर्मचारी व्यक्तिगत विवरण (Joining KYC) तथा गोपनीयता
-          कबुलियतनामा (NDA)
-       4. परीक्षणकाल सम्पन्न / सेवा निरन्तरता पत्र र अनुभव तथा
-          कार्यमुक्ति प्रमाणपत्र
-
-   Fully self-contained: no database rows, no template engine
-   state, no other document format is involved. Adding this
-   module changes nothing elsewhere in the API.
+   Employment Service Contract Pack — dedicated generator route.
+   Reconstructs all 6 pages (Appointment Letter, Sec. 11 Contract,
+   Joining KYC & NDA, Confirmation + Experience/Relieving Letter,
+   and Navy #1E3A8A 12-Clause Employment Service Contract).
    ═══════════════════════════════════════════════════════════════ */
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../types';
 import { ok } from '../lib/response';
 import {
-  buildEmploymentDocx,
-  employmentFileName,
-  type EmploymentPayload
+  buildEmploymentContractDocx,
+  employmentContractFileName,
+  type EmploymentContractPayload
 } from '../lib/engine/employment-contract-docx';
 import { requireAuth } from '../lib/auth';
 import { openServiceGenerationGate } from '../lib/service-generation-gate';
 
-/* ── validation ────────────────────────────────────────────────
-   Every placeholder is a free string; the layout itself decides
-   which optional lines print. Only the essentials are required so
-   a visitor always gets a usable employment contract pack. */
-const optionalText = (max = 3000) => z.string().max(max).optional().default('');
+const opt = (max = 1000) => z.string().max(max).optional().default('');
 
 const generateSchema = z.object({
-  /* company, letterhead & contract metadata */
-  company_name: z.string().min(1, 'company_name is required').max(400),
-  company_address: optionalText(600),
-  reg_number: optionalText(200),
-  pan_number: optionalText(200),
-  company_phone: optionalText(200),
-  fiscal_year: optionalText(120),
-  dispatch_no: optionalText(200),
-  issue_date: optionalText(120),
-  contract_no: z.string().min(1, 'contract_no is required').max(200),
-  contract_date: z.string().min(1, 'contract_date is required').max(120),
-  contract_place: z.string().min(1, 'contract_place is required').max(400),
-  employer_rep: z.string().min(1, 'employer_rep is required').max(300),
-  employer_role: optionalText(300),
-  /* employee personal, identification, bank & emergency (Joining KYC) */
+  contract_date: opt(120),
+  contract_place: opt(200),
+  company_name_np: z.string().min(1, 'company_name_np is required').max(400),
+  company_reg_no: opt(120),
+  company_pan: opt(120),
+  company_address: opt(500),
+  company_phone: opt(120),
+  company_rep_name: opt(300),
+  company_rep_designation: opt(200),
+
   employee_name: z.string().min(1, 'employee_name is required').max(300),
-  employee_guardian: optionalText(300),
-  employee_spouse: optionalText(300),
-  employee_dob: optionalText(120),
-  employee_address: z.string().min(1, 'employee_address is required').max(600),
-  employee_temp_address: optionalText(600),
-  employee_cit_no: optionalText(200),
-  employee_pan: optionalText(200),
-  employee_ssf: optionalText(200),
-  employee_phone: optionalText(200),
-  employee_education: optionalText(600),
-  employee_experience: optionalText(600),
-  bank_name: optionalText(300),
-  bank_account_no: optionalText(200),
-  emergency_contact_name: optionalText(300),
-  emergency_relation: optionalText(200),
-  emergency_phone: optionalText(200),
-  /* role, terms, compensation, schedule & witnesses */
-  job_title: z.string().min(1, 'job_title is required').max(300),
-  job_level: optionalText(200),
-  department: optionalText(300),
-  employment_type: optionalText(300),
-  contract_duration: optionalText(300),
-  probation_period: optionalText(200),
-  joining_date: z.string().min(1, 'joining_date is required').max(120),
-  work_location: optionalText(400),
-  job_duties: optionalText(2000),
-  daily_hours: optionalText(120),
-  weekly_hours: optionalText(120),
-  weekly_off: optionalText(200),
-  basic_salary: optionalText(200),
-  allowances: optionalText(400),
-  gross_salary: optionalText(200),
-  benefits_summary: optionalText(1000),
-  notice_days: optionalText(120),
-  witness_1_name: optionalText(300),
-  witness_1_address: optionalText(600),
-  witness_2_name: optionalText(300),
-  witness_2_address: optionalText(600),
-  /* confirmation & experience / relieving */
-  confirmation_date: optionalText(120),
-  relieving_date: optionalText(120),
-  conduct_remark: optionalText(1000)
+  employee_father_name: opt(300),
+  employee_citizenship_no: opt(120),
+  employee_citizenship_district: opt(120),
+  employee_address: opt(500),
+  employee_phone: opt(100),
+  employee_email: opt(200),
+
+  department: opt(200),
+  job_title: opt(200),
+  job_level: opt(160),
+  employment_type: opt(160),
+  work_location: opt(300),
+  start_date: opt(120),
+  probation_months: opt(60),
+  working_hours: opt(200),
+  duties_note: opt(3000),
+
+  basic_salary: opt(120),
+  allowances: opt(120),
+  gross_salary: opt(120),
+  pay_day: opt(160),
+  notice_days: opt(60),
+  witness_1_name: opt(300),
+  witness_1_addr: opt(400),
+  witness_2_name: opt(300),
+  witness_2_addr: opt(400),
+
+  fiscal_year: opt(60),
+  dispatch_no: opt(120),
+  issue_date: opt(120),
+  contract_no: opt(120),
+  contract_duration: opt(200),
+  daily_hours: opt(60),
+  weekly_hours: opt(60),
+  weekly_off: opt(100),
+  benefits_summary: opt(500),
+  employee_pan: opt(120),
+  employee_ssf: opt(120),
+  employee_dob: opt(120),
+  employee_temp_address: opt(500),
+  employee_spouse: opt(300),
+  employee_education: opt(400),
+  employee_experience: opt(400),
+  bank_name: opt(200),
+  bank_account_no: opt(120),
+  emergency_contact_name: opt(300),
+  emergency_relation: opt(120),
+  emergency_phone: opt(100),
+  confirmation_date: opt(120),
+  relieving_date: opt(120),
+  conduct_remark: opt(400)
 });
 
-const employmentRoutes = new Hono<AppEnv>();
+const employmentContractRoutes = new Hono<AppEnv>();
 
-/* format descriptor — lets the frontend confirm the module is live */
-employmentRoutes.get('/', (c) =>
+employmentContractRoutes.get('/', (c) =>
   ok(c, {
-    format: 'Employment Contract (रोजगार सम्झौता) — Labour Act 2074 Section 11 appointment & employment suite',
-    documents: [
-      'नियुक्ति पत्र (Appointment Letter)',
-      'रोजगार करारनामा (Employment Contract) — श्रम ऐन, २०७४ को दफा ११',
-      'कर्मचारी व्यक्तिगत विवरण (Joining KYC) तथा गोपनीयता कबुलियतनामा (NDA)',
-      'परीक्षणकाल सम्पन्न / सेवा निरन्तरता पत्र र अनुभव तथा कार्यमुक्ति प्रमाणपत्र'
+    format: 'Employment Service Contract Complete Pack (6 pages) — Labor Act 2074 / Labor Rules 2075',
+    pages: [
+      'Page 1: नियुक्ति पत्र (Appointment Letter)',
+      'Page 2: रोजगार करारनामा (Employment Contract — दफा 11)',
+      'Page 3: Joining KYC & NDA (गोपनीयता कबुलियतनामा)',
+      'Page 4: Confirmation Letter + Experience & Relieving Letter',
+      'Pages 5–6: रोजगारी तथा सेवा शर्त सम्बन्धी सम्झौतापत्र (Navy #1E3A8A, Clauses 1–12)'
     ],
     office: 'Labour Office',
     font: 'Kalimati',
@@ -119,51 +101,40 @@ employmentRoutes.get('/', (c) =>
   })
 );
 
-/* ── the auto-generator endpoint ─────────────────────────────── */
-employmentRoutes.post('/generate', requireAuth, async (c) => {
+employmentContractRoutes.post('/generate', requireAuth, async (c) => {
   const json = await c.req.json().catch(() => null);
   if (!json) {
     return c.json(
-      { success: false, error: { code: 'BAD_JSON', message: 'Request body must be JSON' }, requestId: c.get('requestId') ?? '' },
+      { success: false, error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON' } },
       400
     );
   }
-
   const parsed = generateSchema.safeParse(json);
   if (!parsed.success) {
-    const first = parsed.error.issues[0];
     return c.json(
       {
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message: first ? `${first.path.join('.') || 'payload'}: ${first.message}` : 'Invalid payload',
-          details: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))
-        },
-        requestId: c.get('requestId') ?? ''
+          message: parsed.error.issues[0]?.message ?? 'Invalid request payload',
+          details: parsed.error.issues
+        }
       },
-      422
+      400
     );
   }
 
-  const payload: EmploymentPayload = parsed.data;
-  /* ── Phase 2 billing gate (lib/service-generation-gate.ts) ─────
-     Authentication + entitlement + ATOMIC quota reservation + the
-     Free-tier KagajSetu watermark. An active subscription covers
-     this card inside its plan quota; without one the paid one-time
-     service purchase applies (402 PAYMENT_REQUIRED carries the
-     purchase details for the frontend paywall). */
   const gate = await openServiceGenerationGate(c, 'employment-contract');
   let bytes: Uint8Array;
   try {
-    bytes = await gate.markBytes(await buildEmploymentDocx(payload));
+    bytes = await gate.markBytes(await buildEmploymentContractDocx(parsed.data as EmploymentContractPayload));
     await gate.finish();
   } catch (e) {
     await gate.fail();
     throw e;
   }
-  const fileName = employmentFileName(payload);
 
+  const fileName = employmentContractFileName(parsed.data.employee_name);
   return c.body(bytes.buffer as ArrayBuffer, 200, {
     'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'Content-Disposition': `attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
@@ -172,4 +143,4 @@ employmentRoutes.post('/generate', requireAuth, async (c) => {
   });
 });
 
-export default employmentRoutes;
+export default employmentContractRoutes;

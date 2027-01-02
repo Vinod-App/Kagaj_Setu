@@ -2397,7 +2397,8 @@ export default function Wizard() {
      Contract → wizard CTA, and Visitor Dashboard → Generate
      Document → service picker → Employment Contract. */
   if (svc?.slug === "employment-contract") {
-    return <EmploymentContract onExit={exitToAllServices} />;
+    const empMode = route.query.get("mode") === "view" ? "view" : "edit";
+    return <EmploymentContract onExit={exitToAllServices} initialDocId={resumeDocId} initialMode={empMode} />;
   }
 
   /* ═════ शेयर हस्तान्तरण — dedicated visitor-driven auto-generator ═════
