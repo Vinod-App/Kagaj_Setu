@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { useAuthStore } from "@/lib/api/auth-store";
-import { Badge, Btn, Icon, LangToggle, ThemeToggle, Reveal } from "@/arena/components/ui";
+import { Btn, Icon, LangToggle, ThemeToggle, Reveal } from "@/arena/components/ui";
 import { PAYMENTS } from "@/arena/lib/data";
 import { OfficeLoginDialog } from "@/arena/components/office-login";
 import { useCmsNav, useHomeCms, useOffices, useSiteSettings, subscribeNewsletter } from "@/lib/api/hooks";
@@ -306,11 +306,6 @@ export function Footer() {
           <div>
             <Logo size={44} />
             <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-[var(--ks-muted)]">{about}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Badge tone="free">ISO 27001 ready</Badge>
-              <Badge tone="brand">{p("डाटा नेपालमै", "Data in Nepal")}</Badge>
-              <Badge tone="muted">Nepal RAJSWA compliant</Badge>
-            </div>
             <form className="mt-6 max-w-sm" onSubmit={(e) => { e.preventDefault(); void subscribe(); }}>
               <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--ks-muted)]">{p("सरकारी अपडेट पाउनुहोस्", "Get government updates")}</span>
               <div className="flex gap-2">

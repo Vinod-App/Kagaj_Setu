@@ -7,6 +7,7 @@
  */
 import { cache } from "react";
 import { SERVICES, type Bi, type Service } from "@/arena/lib/data";
+import { sortServiceCards } from "@/arena/lib/service-order";
 import { fetchPublicApi } from "./server-api";
 
 export const SITE_URL = "https://ekagajsetu.com";
@@ -265,7 +266,7 @@ export const getAllServicesSeo = cache(async (): Promise<SeoService[]> => {
       seen.add(s.slug);
     }
   }
-  return mapped;
+  return sortServiceCards(mapped);
 });
 
 /** All active public service slugs (used by sitemap + internal links). */

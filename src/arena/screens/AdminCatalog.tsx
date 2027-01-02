@@ -28,8 +28,7 @@ import {
 } from "@/lib/api/admin-hooks";
 import type { ServiceDetail } from "@/lib/api/hooks";
 import { useServiceDetail } from "@/lib/api/hooks";
-import { NonProfitAdminPanel } from "@/arena/screens/NonProfitCompany";
-import { PublicCompanyAdminPanel } from "@/arena/screens/PublicCompanyMoaAoa";
+import { NonProfitAdminPanel, getNpcConfig, saveNpcConfig } from "@/arena/screens/NonProfitCompany";
 
 /* ── bilingual list editor: one "नेपाली | English" per line ──── */
 
@@ -324,6 +323,8 @@ function ServicesTab() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [editing, setEditing] = useState<EditState>(null);
+  const [npcOpen, setNpcOpen] = useState(false);
+  const [npcEnabled, setNpcEnabled] = useState(() => getNpcConfig().enabled);
   /* full detail for the row being edited (purpose / eligibility /
      attachments / related only exist on this endpoint) */
   const detailQ = useServiceDetail(editing?.mode === "edit" ? editing.slug : null);
@@ -333,6 +334,10 @@ function ServicesTab() {
     (cat === "all" || s.cat === cat) &&
     (!q || s.title.en.toLowerCase().includes(q.toLowerCase()) || s.title.ne.includes(q) || s.slug.includes(q.toLowerCase()))
   ), [all, cat, q]);
+  const npcTitle = p("मुनाफा वितरण नगर्ने कम्पनी (कम्पनी सेटअप)", "Non Profit Company (Company Setup)");
+  const npcVisible =
+    (cat === "all" || cat === "company") &&
+    (!q || npcTitle.toLowerCase().includes(q.toLowerCase()) || "non-profit-company".includes(q.toLowerCase()) || npcTitle.includes(q.trim()));
 
   return (
     <Card className="overflow-hidden p-0">
@@ -414,6 +419,44 @@ function ServicesTab() {
             </tr>
           );
         })}
+        {npcVisible && (
+          <tr className="border-b border-[var(--line)] transition-colors last:border-0 hover:bg-[color-mix(in_srgb,var(--admin)_6%,transparent)]">
+            <td className="px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)]", npcEnabled ? "bg-[var(--panel)] text-[var(--admin-fg)]" : "bg-[var(--panel)] text-[var(--ks-muted)] opacity-50")}><Icon n="building" className="h-3.5 w-3.5" /></span>
+                <span>
+                  <span className={cn("block text-[12.5px] font-semibold", npcEnabled ? "text-[var(--ink)]" : "text-[var(--ks-muted)]")}>{npcTitle}</span>
+                  <span className="block font-mono text-[10px] text-[var(--ks-muted)]">company-registration · non-profit</span>
+                </span>
+              </div>
+            </td>
+            <td className="px-4 py-3 text-[11.5px] text-[var(--ks-muted)]">company</td>
+            <td className="px-4 py-3">
+              <button onClick={() => {
+                const next = { ...getNpcConfig(), enabled: !npcEnabled };
+                saveNpcConfig(next);
+                setNpcEnabled(next.enabled);
+                toast(next.enabled ? p("कार्ड सक्षम गरियो।", "Card enabled.") : p("कार्ड लुकाइयो।", "Card hidden."), "ok");
+              }}
+                className={cn("relative h-5 w-9 rounded-full transition-colors", npcEnabled ? "bg-[var(--success)]" : "bg-[color-mix(in_srgb,var(--ks-muted)_30%,transparent)]")} aria-label="toggle">
+                <span className="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all" style={{ left: npcEnabled ? 18 : 2 }} />
+              </button>
+            </td>
+            <td className="px-4 py-3">
+              <div className="flex flex-col items-start gap-1">
+                <Badge tone="muted">{p("सेटअप", "Setup")}</Badge>
+                <span className="text-[10px] font-medium text-[var(--ks-muted)]">{p("कम्पनी सेटअप भित्र", "Inside Company Setup")}</span>
+              </div>
+            </td>
+            <td className="px-4 py-3 font-mono text-[12px] font-bold text-[var(--ks-muted)]">—</td>
+            <td className="px-4 py-3 text-[11.5px] text-[var(--ks-muted)]">—</td>
+            <td className="px-4 py-3">
+              <div className="flex items-center justify-end gap-1.5">
+                <button onClick={() => setNpcOpen(true)} className="rounded-lg border border-[var(--line)] p-1.5 text-[var(--ks-muted)] transition-colors hover:border-[var(--admin)] hover:text-[var(--admin-fg)]" aria-label="Edit"><Icon n="pen" className="h-3.5 w-3.5" /></button>
+              </div>
+            </td>
+          </tr>
+        )}
       </Table>
       {/* new service — blank draft; edit — opens once the FULL detail row
           (incl. purpose / eligibility / attachments / related) has loaded */}
@@ -441,10 +484,11 @@ function ServicesTab() {
           )}
         </Modal>
       )}
-      <div className="space-y-4 border-t border-[var(--line)] p-5">
+      <Modal open={npcOpen} onClose={() => { setNpcOpen(false); setNpcEnabled(getNpcConfig().enabled); }}
+        title={npcTitle}
+        sub={p("पोर्टल/ड्यासबोर्ड देखिने अवस्था, डिफल्ट मानहरू र सुरक्षित रेकर्ड व्यवस्थापन।", "Portal/Dashboard visibility toggle, statutory defaults, and saved records.")} wide>
         <NonProfitAdminPanel />
-        <PublicCompanyAdminPanel />
-      </div>
+      </Modal>
     </Card>
   );
 }
@@ -537,10 +581,6 @@ function OfficesTab() {
           </div>
         </Modal>
       )}
-      <div className="space-y-4 border-t border-[var(--line)] p-5">
-        <NonProfitAdminPanel />
-        <PublicCompanyAdminPanel />
-      </div>
     </Card>
   );
 }
@@ -622,10 +662,6 @@ function CategoriesTab() {
           </div>
         </Modal>
       )}
-      <div className="space-y-4 border-t border-[var(--line)] p-5">
-        <NonProfitAdminPanel />
-        <PublicCompanyAdminPanel />
-      </div>
     </Card>
   );
 }

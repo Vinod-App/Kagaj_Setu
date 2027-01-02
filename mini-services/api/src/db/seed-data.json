@@ -797,8 +797,8 @@
       "cat": "company",
       "icon": "notebook",
       "title": {
-        "en": "Board Meeting Minute",
-        "ne": "सञ्चालक समितिको निर्णय (Minute)"
+        "en": "Annual General Meeting (Sections 51, 111, 92)",
+        "ne": "वार्षिक साधारण सभा (दफा ५१, १११, ९२)"
       },
       "office": "Internal / OCR",
       "desc": {

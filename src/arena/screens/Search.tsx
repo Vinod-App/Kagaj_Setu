@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
+import { sortServiceCards } from "@/arena/lib/service-order";
 import { useCategories, useOffices, usePortalSearch } from "@/lib/api/hooks";
 import { Badge, Btn, Card, Icon, Reveal, SectionHead, Tabs } from "@/arena/components/ui";
 import { Footer, Navbar, Page } from "@/arena/components/chrome";
@@ -40,7 +41,8 @@ export default function Search() {
     free: onlyFree ? true : undefined,
     sort: (sort || undefined) as undefined,
   });
-  const results = search.data?.services ?? [];
+  const rawResults = search.data?.services ?? [];
+  const results = sort ? rawResults : sortServiceCards(rawResults);
   const total = search.data?.meta?.total ?? results.length;
 
   const submit = () => {

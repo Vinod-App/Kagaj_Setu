@@ -251,7 +251,7 @@ export function Benefits() {
     {
       icon: "lock", t: bi("Your papers stay in Nepal", "तपाईंका कागजात नेपालमै"),
       d: bi("AES-256 encryption, Nepal-based data centre, and export or delete everything whenever you like.", "एईएस-२५६ इनक्रिप्शन, नेपालमै डाटा सेन्टर, र जहिले पनि निर्यात वा मेटाउने स्वतन्त्रता।"),
-      m: bi("ISO 27001 तयार", "ISO 27001 ready"), c: "var(--crimson)",
+      m: bi("", ""), c: "var(--crimson)",
     },
   ];
   return (
@@ -273,9 +273,11 @@ export function Benefits() {
                     <div className="min-w-0 flex-1">
                       <h3 className="font-display text-[14.5px] font-bold leading-tight text-[var(--ink)]">{lang === "ne" ? r.t.ne : r.t.en}</h3>
                       <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--ks-muted)]">{lang === "ne" ? r.d.ne : r.d.en}</p>
-                      <p className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: r.c }}>
-                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: r.c }} />{lang === "ne" ? r.m.ne : r.m.en}
-                      </p>
+                      {(lang === "ne" ? r.m.ne : r.m.en) && (
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: r.c }}>
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: r.c }} />{lang === "ne" ? r.m.ne : r.m.en}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </Reveal>

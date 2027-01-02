@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/arena/utils/cn";
 import { useApp } from "@/arena/lib/app";
 import { SERVICES } from "@/arena/lib/data";
+import { sortServiceCards } from "@/arena/lib/service-order";
 import { useServices, useServiceDetail } from "@/lib/api/hooks";
 import { useAddShareholder } from "@/lib/api/phase5-hooks";
 import { useAuthStore } from "@/lib/api/auth-store";
@@ -1267,7 +1268,7 @@ export default function Wizard() {
         (x.slug === "fdi-project-proposal-nepal" || x.slug === "public-company-moa-aoa") &&
         !rawServices.some((s) => s.slug === x.slug)
     );
-    return extras.length ? [...rawServices, ...extras] : rawServices;
+    return sortServiceCards(extras.length ? [...rawServices, ...extras] : rawServices);
   }, [rawServices]);
   const { companies } = { companies: useMyCompanies().data ?? [] };
   const { data: templates } = useTemplates("approved");

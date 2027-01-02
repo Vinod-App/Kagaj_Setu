@@ -257,7 +257,7 @@ export const SERVICES: Service[] = [
   {
     slug: "board-minute",
     cat: "company", icon: "notebook",
-    title: bi("Board Meeting Minute", "सञ्चालक समितिको निर्णय (Minute)"),
+    title: bi("Annual General Meeting (Sections 51, 111, 92)", "वार्षिक साधारण सभा (दफा ५१, १११, ९२)"),
     office: "Internal / OCR",
     desc: bi("Formal minute with quorum, agenda, resolutions and signature block for every director — Nepali legal wording included.", "कोरम, कार्यसूची, प्रस्ताव र हस्ताक्षर खण्डसहित औपचारिक निर्णय पुस्तिका — नेपाली कानुनी शब्दावलीसहित।"),
     free: true, price: 0, mins: 5, docs: 18760,

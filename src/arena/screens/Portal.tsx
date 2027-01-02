@@ -11,6 +11,7 @@ import { useApp } from "@/arena/lib/app";
 import { COUNTERS, bi } from "@/arena/lib/data";
 import { useServices, useOffices, useCategories, useHomeCms } from "@/lib/api/hooks";
 import { SERVICES as STATIC_SERVICES } from "@/arena/lib/data";
+import { sortServiceCards } from "@/arena/lib/service-order";
 import { getPublicCompanyConfig } from "@/arena/screens/PublicCompanyMoaAoa";
 import { getFdiConfig } from "@/arena/screens/FdiProjectProposalNepal";
 import { Badge, Btn, Card, CountUp, Icon, Reveal, SectionHead, Tabs, useParallax } from "@/arena/components/ui";
@@ -70,7 +71,7 @@ function SmartSearch() {
           (x.slug === "fdi-project-proposal-nepal" && getFdiConfig().enabled)) &&
         !rawServices.some((s) => s.slug === x.slug)
     );
-    return extras.length ? [...rawServices, ...extras] : rawServices;
+    return sortServiceCards(extras.length ? [...rawServices, ...extras] : rawServices);
   }, [rawServices]);
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState(false);
@@ -405,7 +406,7 @@ export function ServicesGrid() {
           (x.slug === "fdi-project-proposal-nepal" && getFdiConfig().enabled)) &&
         !rawServices.some((s) => s.slug === x.slug)
     );
-    return extras.length ? [...rawServices, ...extras] : rawServices;
+    return sortServiceCards(extras.length ? [...rawServices, ...extras] : rawServices);
   }, [rawServices]);
   const { categories } = useCategories();
   const [cat, setCat] = useState("all");
